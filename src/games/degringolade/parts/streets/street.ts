@@ -1,7 +1,7 @@
 import { chance, dim, hex, mix, type Paint, type V } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import type { Axis, Prop } from './layout';
-import { texture } from './surfaces';
+import { foliage, texture } from './surfaces';
 
 const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), road = hex(0x606164);
 const gold = hex(0xe5a23c), up: V = [0, 1, 0];
@@ -176,7 +176,7 @@ function tree({ m, detail }: Site, base: V, h: number, compact: boolean, spread:
       x + Math.cos(a) * d - Math.sin(a) * u * size, y + h * (.4 + t * .52) + v * size, z + Math.sin(a) * d + Math.cos(a) * u * size,
     ];
     m.face(dim(shade, 1.16 + .52 * t), [Math.cos(a), 0, Math.sin(a)], at(-1, -1), at(1, -1), at(1, 1), at(-1, 1));
-    texture(m, (i % 4) * 256 + 1, 769, 254, 254);
+    foliage(m, i);
   }
   m.round = null;
 }

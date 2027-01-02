@@ -5,7 +5,7 @@ import type { Sites } from '../parts/streets/part';
 import type { FittedSites } from './shops';
 import type { Tools } from './tools';
 import { prop } from '../parts/streets/street';
-import { texture } from '../parts/streets/surfaces';
+import { foliage } from '../parts/streets/surfaces';
 import { fronts } from './invalidesShops';
 
 type Wall = ReturnType<typeof frame>;
@@ -587,7 +587,7 @@ export default (base: Sites,
         const h = 5.42 + 2.84 * i, a = x + 1.125 * h, b = z - .75 * h;
         const pt = (u: number, v: number): V => [a + r * u, .007 + i * .002, b + r * v];
         m.face(hex(0x91939b), [0,1,0], pt(-1,-1), pt(1,-1), pt(1,1), pt(-1,1));
-        texture(m, (side + i) % 4 * 256 + 1, 769, 254, 254);
+        foliage(m, side + i);
       }
     }
   },

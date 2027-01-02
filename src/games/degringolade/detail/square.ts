@@ -1,5 +1,5 @@
 import { cap, chance, dim, hex, type V } from '../../../cities/mason';
-import { texture } from '../parts/streets/surfaces';
+import { foliage } from '../parts/streets/surfaces';
 import { frame, row, sides } from '../parts/streets/architecture';
 import type { Point } from '../parts/streets/layout';
 import type { Sites } from '../parts/streets/part';
@@ -23,7 +23,7 @@ export function garden(add: Parameters<NonNullable<Sites['banks']>>[0], trees: P
       const a=j*Math.PI/2+.45;
       const point=(d: number,y: number): V => [x+r*(Math.sin(a)*d+.64*Math.cos(a)),y,z+r*(Math.cos(a)*d-.64*Math.sin(a))];
       m.face(green,[Math.cos(a),0,-Math.sin(a)],point(-1,1),point(1,1),point(1,h+.9),point(-1,h+.9));
-      texture(m,j*256+1,769,254,254);
+      foliage(m, j);
     }
     m.round=null;
   });

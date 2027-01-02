@@ -74,4 +74,3 @@ export function hospital(site: Site, y: number) {
     });
   }
 }
-

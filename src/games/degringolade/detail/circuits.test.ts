@@ -55,4 +55,3 @@ for (const id of ['montmartre', 'invalides'] as const) {
     }
   });
 }
-

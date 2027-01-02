@@ -433,6 +433,10 @@ export default (base: Sites): FittedSites => ({
   },
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
+    // The first bend and its buildings hide both mills at the start.
+    // Load them with the surrounding streets, retaining their full
+    // 150 m close views and the basilica's separate sight lines.
+    reach: i < 2 ? 198 : mark.reach,
     draw(site, y, parts, rings, fronts) {
       mark.draw(site, y, parts, rings, fronts);
       if (i === 2) return lanterns(site);

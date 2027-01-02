@@ -4,6 +4,7 @@ import { frame, limestone, recess, row, shade, sides, slate, trim } from '../par
 import type { Sites } from '../parts/streets/part';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
+import { maistre } from './maistre';
 import { fronts } from './montmartreShops';
 import { pavement, placement, treeBed } from './pavement';
 import { foot, shops, type FittedSites } from './shops';
@@ -386,6 +387,7 @@ export default (base: Sites): FittedSites => ({
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);
+    add([-28.64, -21.7], placement('furniture', maistre));
     const cafe = foot([106.444, -164.259], road);
     add([102.74, -164.709], placement('shop', site => tholoze(site, cafe)));
     // The approach to Berthe passes a walled garden on the uphill side.

@@ -106,5 +106,13 @@
     "files": ["src/games/par-les-cornes/memory.ts"],
     "who": "Sentropic",
     "date": "2027-01-01"
+  },
+  {
+    "version": "0.2.224",
+    "comparedWith": "0.2.223",
+    "files": ["src/core/storage.ts", "src/games/flipper/memory.ts", "src/shell/flipperPurchase.ts"],
+    "back": true,
+    "who": "Sentropic",
+    "date": "2027-01-02"
   }
 ]

@@ -40,7 +40,7 @@ async function writeIcon(sharp, output, model) {
 export async function makeStore(browser, games, sceneFor) {
   const sharp = createRequire(`${resolve(process.env.SHARP_FROM ?? 'android/tools')}/package.json`)('sharp');
   // Load the source models and the typeface without adding an artwork route to the published build.
-  const server = await createServer({ configFile: false, server: { host: '127.0.0.1', port: 4175, strictPort: true } });
+  const server = await createServer({ configFile: false, cacheDir: 'tmp/android/artwork-cache', server: { host: '127.0.0.1', port: 4175, strictPort: true } });
   try {
     await server.listen();
     const page = await browser.newPage({ viewport: FEATURE });

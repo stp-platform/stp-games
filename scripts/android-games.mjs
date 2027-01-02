@@ -88,6 +88,14 @@ export function missingGames(games, root, exists = (path) => existsSync(path)) {
   return games.map(({ id }) => id).filter((id) => !exists(join(root, 'src/games', id, 'index.ts')));
 }
 
+/** A dispatch can select one registered app. An empty input keeps the unsigned multi-app trial. */
+export function selectedGames(games, id = '') {
+  if (id === '') return games;
+  const game = games.find(game => game.id === id);
+  if (!game) throw new Error(`Unknown Android game: ${id}`);
+  return [game];
+}
+
 /** XML text, escaped. */
 const escaped = (value) => String(value)
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -220,6 +228,7 @@ if (process.argv[1] === import.meta.filename) {
       console.error(`Not games of the site: ${missing.join(', ')}`);
       process.exit(1);
     }
+    selectedGames(games, process.env.ANDROID_GAME);
     assetLinks(games, fingerprints()); // validates the fingerprints file when there is one
     for (const game of games) console.log(`${game.id}: ${game.package}, code ${game.code}, "${game.titles.fr}" / "${game.titles.en}", ${game.age}`);
   } else if (command === 'res') {

@@ -151,6 +151,16 @@ describe('extract.mjs', () => {
     }
   });
 
+  it('extracts the Flipper lock and keeps the checkout price as a placeholder', () => {
+    expect(byId.get('src/games/flipper/selection/texts.ts::playLock.locked')).toMatchObject({
+      fr: 'Cette table est verrouillée dans l’application.', en: 'This table is locked in the app.',
+    });
+    expect(byId.get('src/games/flipper/purchase/texts.ts::buy')).toMatchObject({
+      fr: 'Ouvrir les huit autres tables pour {price}', en: 'Unlock eight more tables for {price}',
+      slot: 'button', placeholders: [{ name: 'price', samples: ['0.20 CAD', '0.50 CAD'] }],
+    });
+  });
+
   it('extracts gamepad prompts and licence page copy, with samples for dynamic text', () => {
     expect(byId.get('src/core/gamepads.ts::padTexts.missingOne')).toMatchObject({
       codeBuilt: true,
@@ -278,7 +288,7 @@ describe('extract.mjs', () => {
       { id: 'index.html::notice.retry', zh: '重试' },
       { id: 'android/games.json::flipper.title', zh: '故事弹珠台' },
       { id: 'android/games.json::degringolade.title', zh: '极速卡丁车' },
-      { id: 'android/games.json::la-barque-coincee.title', zh: '被困的小船' },
+      { id: 'android/games.json::par-les-cornes.title', zh: '山羊滑雪' },
     ];
     expect(checkBatch(sourceRecords, okTranslated, glossary).ok).toBe(true);
 

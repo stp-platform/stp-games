@@ -1,69 +1,91 @@
 # Google Play store listings — the three apps
 
 Draft texts for the three apps of `android/games.json`, in both languages. The owner pastes them
-into the Play Console; the character counts are verified below each limit. Owner's decisions
-(26 Dec): free, no payment, no ads, no account; one sentence with the address of the free site, no
-button. The declared age is 13+ for the three apps; children keep the site, and the declared age
-can be widened later.
+into the Play Console; the character counts are verified below each limit. All three downloads are free, with no ads or game account. Storybook Pinball’s purchase-enabled
+copy is below. Confirm the target audience in [FORMS.md](FORMS.md) and use the text for the build
+being submitted.
 
 The Android workflow's `android-store-pictures` artifact contains the icon, feature graphics
 and phone pictures for each listing. Chromium renders the icon from the game's 3D models and
-captures the scenes for the feature graphics and phone pictures.
+captures the scenes for the feature graphics and phone pictures. The billing trial captures
+locked tables in the chooser.
 
 ---
 
 ## Flipper des histoires / Storybook Pinball — `ca.senttech.games.flipper`
 
-### Français
+Ten tables verified against the live site’s game packs on 2 January 2027 (web release `0.2.220`) and
+the bilingual names in `src/games/flipper/texts.ts`. Paste one complete pair for the selected build.
+Titles fit 30 characters and short descriptions fit 80.
 
-**Titre (30 max — 21) :** Flipper des histoires
+### A. Internal test, purchases off
 
-**Description courte (80 max — 66) :** Un flipper qui raconte des histoires, gratuit, sans pub ni compte.
+#### Français (Canada)
 
-**Description longue :**
+**Titre** Flipper des histoires
 
-Flipper des histoires est un flipper qui raconte des histoires : sept tables, deux flippers, une
-balle puis plusieurs. Visez, attendez le bon moment, suivez l'histoire jusqu'au bout.
+**Description courte** Dix tables gratuites. Sans achat intégré, publicité ni compte.
 
-Gratuit, sans publicité, sans achat intégré et sans compte. L'application ouvre ce jeu sur
-games.sent-tech.ca, le site de jeux gratuits de l'éditeur.
+**Description longue**
 
-- Sept tables et leurs histoires, en français et en anglais.
-- Se joue hors connexion une fois le premier téléchargement terminé ; chaque table ouverte une fois
-  est ensuite gardée sur l’appareil.
-- Au doigt, sur téléphone ou tablette.
-- L'application ouvre directement le jeu. Le bouton retour ramène des réglages au jeu, puis quitte l'application.
-- Les réglages des parents (mode éducatif, limites de temps) restent accessibles, désactivés par
-  défaut.
-- Les données du jeu restent sur l'appareil : scores, parties en cours, réglages.
-- Comme tout site, l'hébergeur voit les données de connexion habituelles (adresse IP, en-têtes du
-  navigateur) ; à l'ouverture du panneau de notation, la page lui demande si un service de comptes
-  existe — les comptes sont fermés en ligne aujourd'hui.
+Dix tables de flipper gratuites. Sans achat intégré, publicité ni compte de jeu.
 
-### English
+#### English (Canada)
 
-**Title (30 max — 17) :** Storybook Pinball
+**Title** Storybook Pinball
 
-**Short description (80 max — 54) :** A pinball that tells stories, free, no ads or account.
+**Short description** Ten free tables. No in-app purchases, ads or game account.
 
-**Long description :**
+**Full description**
 
-Storybook Pinball is a pinball that tells stories: seven tables, two flippers, one ball then
-several. Aim, wait for the right moment, follow the story to its end.
+Ten free pinball tables. No in-app purchases, ads or game account.
 
-Free, with no ads, no in-app purchases and no account. The app opens this game on
-games.sent-tech.ca, the publisher's free games site.
+### B. Purchase-enabled release
 
-- Seven tables and their stories, in French and in English.
-- Playable offline once the first download has finished; each table opened once is then kept on the
-  device.
-- By touch, on phone or tablet.
-- The app opens straight to the game. Back returns from settings to the game, then leaves the app.
-- Parent settings (learning mode, time limits) stay reachable, off by default.
-- Game data stays on the device: scores, rounds in progress, settings.
-- Like any site, the host sees ordinary connection data (IP address, browser headers); when the
-  rating panel opens, the page asks the host whether an account service exists — accounts are
-  closed online today.
+#### Français (Canada)
+
+**Titre** Flipper des histoires
+
+**Description courte** Deux tables gratuites, huit avec un achat unique. Sans publicité.
+
+**Description longue**
+
+Faites avancer une histoire en jouant au flipper. Lancez la balle, visez les passages de la table et
+terminez les étapes du récit. Découvrez dix tables inspirées de livres, de contes et de mythes.
+
+L’Île au trésor et Vingt mille lieues sous les mers sont gratuites. Un seul achat dans l’application
+ouvre les huit autres tables. Les dix tables restent gratuites sur
+games.sent-tech.ca. Sans publicité ni compte de jeu.
+
+Jouez en français ou en anglais, au doigt, sur téléphone ou tablette. Après son téléchargement, une
+table ouverte peut se jouer hors connexion. Les réglages des parents permettent d’activer le mode
+éducatif et de fixer des limites de temps.
+
+#### English (Canada)
+
+**Title** Storybook Pinball
+
+**Short description** Two free tables, eight with a one-time purchase. No ads.
+
+**Full description**
+
+Play pinball to move a story forward. Launch the ball, aim for passages on the table and finish
+each part of the tale. Explore ten tables inspired by books, folktales and myths.
+
+Treasure Island and Twenty Thousand Leagues Under the Seas are free. One in-app purchase unlocks
+the other eight tables. All ten tables remain free on games.sent-tech.ca. No ads or game account.
+
+Play in English or French with touch controls on a phone or tablet. Once an unlocked table has
+downloaded, you can play it offline. Parent settings include an optional learning mode and time limits.
+
+### One-time product when purchases are enabled
+
+Product ID `flipper_all_tables`. Use one backward-compatible **Buy** option. Set the price in Play Console.
+
+| Language | Product name | Product description |
+| --- | --- | --- |
+| Français | Toutes les tables | Un achat unique ouvre les huit autres tables dans l’application. |
+| English | All tables | One purchase unlocks the other eight tables in the app. |
 
 ---
 
@@ -125,59 +147,38 @@ games.sent-tech.ca, the publisher's free games site.
 
 ---
 
-## La barque coincée / The Stuck Boat — `ca.senttech.games.barque`
+## Par les cornes / By the Horns — `ca.senttech.games.parlescornes`
 
 ### Français
 
-**Titre (30 max — 17) :** La barque coincée
+**Titre** Par les cornes
 
-**Description courte (80 max — 63) :** Un puzzle de bateaux dans le port, gratuit, sans pub ni compte.
+**Description courte** Une course à ski ou en snowboard. Gratuite, sans publicité.
 
-**Description longue :**
+**Description longue**
 
-La barque coincée est un puzzle : les bateaux se serrent dans le port. Faites une place à la
-barque à voile pour qu'elle rejoigne la mer. Prévoyez où chaque bateau pourra passer et dans quel
-ordre les déplacer.
+Dévalez la Corne bleue à ski ou en snowboard. Choisissez l’un des cinq personnages et faites
+la course contre les quatre autres. Prenez un virage sur la neige, sautez du haut d’une bosse et
+retombez sur vos pieds pour charger vos cornes et accélérer.
 
-Gratuit, sans publicité, sans achat intégré et sans compte. L'application ouvre ce jeu sur
-games.sent-tech.ca, le site de jeux gratuits de l'éditeur.
-
-- Des niveaux qui apprennent à prévoir, en français et en anglais.
-- Se joue hors connexion une fois le premier téléchargement terminé ; les niveaux déjà ouverts sont
-  ensuite gardés sur l’appareil.
-- Au doigt, sur téléphone ou tablette.
-- L'application ouvre directement le jeu. Le bouton retour ramène des réglages au jeu, puis quitte l'application.
-- Les réglages des parents (mode éducatif, limites de temps) restent accessibles, désactivés par
-  défaut.
-- Les données du jeu restent sur l'appareil : progression, parties en cours, réglages.
-- Comme tout site, l'hébergeur voit les données de connexion habituelles (adresse IP, en-têtes du
-  navigateur) ; à l'ouverture du panneau de notation, la page lui demande si un service de comptes
-  existe — les comptes sont fermés en ligne aujourd'hui.
+Entraînez-vous avec les leçons de conduite et de figures, puis essayez les trois difficultés.
+Jouez d’un pouce sur téléphone ou tablette, en français ou en anglais. Le premier lancement
+télécharge les ressources du jeu. Gratuit, sans publicité, sans achat intégré et sans compte de jeu.
 
 ### English
 
-**Title (30 max — 14) :** The Stuck Boat
+**Title** By the Horns
 
-**Short description (80 max — 47) :** A harbour boat puzzle, free, no ads or account.
+**Short description** Ski or snowboard in a downhill race. Free, with no ads.
 
-**Long description :**
+**Full description**
 
-The Stuck Boat is a puzzle: the harbour is packed. Make room for the little sailboat to reach the
-sea. Plan where each boat can go and which one to move first.
+Race down Blue Horn on skis or a snowboard. Pick one of five riders and race the other four.
+Carve across the snow, jump off a bump and land a trick to fill your horns for a burst of speed.
 
-Free, with no ads, no in-app purchases and no account. The app opens this game on
-games.sent-tech.ca, the publisher's free games site.
-
-- Levels that teach planning, in French and in English.
-- Playable offline once the first download has finished; the levels already opened are then kept on
-  the device.
-- By touch, on phone or tablet.
-- The app opens straight to the game. Back returns from settings to the game, then leaves the app.
-- Parent settings (learning mode, time limits) stay reachable, off by default.
-- Game data stays on the device: progress, rounds in progress, settings.
-- Like any site, the host sees ordinary connection data (IP address, browser headers); when the
-  rating panel opens, the page asks the host whether an account service exists — accounts are
-  closed online today.
+Practise turns and tricks in the lessons, then try the three difficulty settings. Play with one
+thumb on your phone or tablet, in English or French. The first launch downloads the game files.
+Free, with no ads, in-app purchases or game account.
 
 ---
 
@@ -190,6 +191,8 @@ From the `android-store-pictures` artifact of the Android workflow, in `android/
 - [ ] Phone screenshots: `phone-1-fr.png` … `phone-6-fr.png` and `phone-1-en.png` … `phone-6-en.png`
       (1080 × 1920 PNG) — real captures of the games in play from `scripts/android-shots.mjs`, six
       per game in each language.
-- [ ] Short description, long description, title: the texts above.
+- [ ] Short description, long description, title: the texts above. For the purchase-enabled
+      Flipper listing, review the phone images against the description and add a locked chooser
+      capture from the Play-signed build. Several gameplay images show tables from the unlock.
 - [ ] Privacy policy: the URL of `privacy.html` / `confidentialite.html` on the site (see
       `PRIVACY.en.md` / `PRIVACY.fr.md`), once `CONTACT_EMAIL` is set and the web build is deployed.

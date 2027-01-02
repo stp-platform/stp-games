@@ -17,7 +17,7 @@
     <p>La présente politique couvre le site games.sent-tech.ca et ses trois applications Android, chacune une fenêtre sur un jeu :
       <code>ca.senttech.games.flipper</code> (Flipper des histoires),
       <code>ca.senttech.games.gommebrulee</code> (Gomme brûlée) et
-      <code>ca.senttech.games.barque</code> (La barque coincée).
+      <code>ca.senttech.games.parlescornes</code> (Par les cornes).
       Une application ouvre le site par le navigateur de l’appareil (Trusted Web Activity, ou Custom Tab
       si aucun navigateur ne fait confiance à l’origine) ; elle ne collecte rien par elle-même, retire la
       permission d’identifiant publicitaire et désactive la sauvegarde Android.</p>
@@ -35,6 +35,11 @@
       (<code>?app=&lt;id&gt;</code>) reste dans l’adresse : la page la lit à chaque chargement, et la navigation par ancres comme les rechargements la conservent. Le service worker utilise le cache du navigateur pour conserver les fichiers du site et les jeux téléchargés afin de jouer hors ligne.</p>
     <p>Vous pouvez supprimer une note sur la page du jeu. Dans « Réglages des parents », « Tout effacer » supprime le code, les réglages, les minutes et les temps de jeu. Pour retirer toutes les données sauvegardées et les téléchargements hors ligne, effacez les données du site games.sent-tech.ca dans votre navigateur ou dans celui qui fait fonctionner l’application installée :
       désinstaller une application seule n’efface pas ces données.</p>
+
+    <!-- play-billing -->
+    <h2>Achats dans Flipper des histoires</h2>
+    <p>Lorsque les achats sont activés dans l’application Android, Google Play utilise votre compte Google Play pour traiter l’achat. L’application vérifie l’achat auprès de Google Play et conserve sur l’appareil une indication d’accès aux tables pour jouer hors connexion. Le site de l’éditeur ne reçoit ni jeton d’achat ni renseignements de paiement. Effacer les données du site supprime cette indication. Pour restaurer l’accès en ligne, utilisez le compte Google Play qui a servi à l’achat.</p>
+    <!-- end play-billing -->
 
     <h2>Ce qui passe par le réseau</h2>
     <p>Votre navigateur envoie des requêtes HTTPS à games.sent-tech.ca pour obtenir les pages, scripts, styles, polices, images et fichiers de jeu, et pour vérifier les mises à jour. L’hébergeur reçoit l’URL demandée et les renseignements habituels de connexion et de requête, comme votre adresse IP et les en-têtes du navigateur. Les fichiers demandés peuvent indiquer quels jeux ou quelles langues votre navigateur charge.</p>

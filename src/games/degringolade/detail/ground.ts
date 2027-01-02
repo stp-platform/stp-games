@@ -43,6 +43,12 @@ export function roadway(id: Place, crossings: number[]): Surface {
         }
       }
     }
+    // V2504. The solid line starts below the pylon. Follow the first
+    // lane division through both changes of grade on the bridge deck.
+    if (id === 'iles' && station > 2490 && station < 2617) {
+      const divider = left + a[2] / 3;
+      band(edge, divider - .073, divider + .073, .018);
+    }
     if (detail < 2) return;
     // The long white line beside the counterflow lane, interrupted
     // parking marks and the yellow edge at the Palais corner.

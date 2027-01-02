@@ -31,6 +31,8 @@ for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides'] as const
       return import('./detail/load');
     });
     expect(await local('')).toBe(base);
+    expect(game.meta.weight).not.toBe('large');
+    expect(localReview('paris=' + id).drawing).toBe(name);
     expect(await local('paris=' + (id === 'etoile' ? 'opera' : 'etoile'))).toBe(base);
     for (const mode of ['A', 'B']) expect(await local('paris=' + id + '&facade=' + mode)).toBe(base);
     expect(loaded).toBe(0);

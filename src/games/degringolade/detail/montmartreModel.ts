@@ -367,7 +367,12 @@ export default (base: Sites,
   shopfronts: fronts,
   junctions: slopingFork,
   envelope(site, index, b, y, ground) {
-    if (!forkReturns.has(index)) return gardenGable(site, index, b, y, ground) || lepicBend(site, index, b, y, ground);
+    if (index === 123) { // 87 rue Lepic, OSM way 77937825
+      building(site, { ...b, wall: 0xd4d0c6, fronts: undefined }, y, new Map(), ground);
+      gardenGable(site, b, y);
+      return true;
+    }
+    if (!forkReturns.has(index)) return lepicBend(site, index, b, y, ground);
     const shell = { ...b, ordinary: true, fronts: undefined };
     building({ ...site, detail: site.detail >= 2 ? 1 : 0 }, shell, y, new Map(), ground, 'B');
     return true;
@@ -433,7 +438,8 @@ export default (base: Sites,
       ['bin', 1, 230, 230, 1, 1.39],
       // Garden walls on the climb. Leave both mill gates in view.
       ['tree', -1, 326, 356, 11.4, 3.49, 9], ['tree', -1, 370, 376, 5.82, 4.27, 7],
-      ['tree', -1, 483, 496, 5.78, 2.15, 9.4],
+      // T471 and T492. The garden trees start beyond the iron gate.
+      ['tree', -1, 503, 510, 7, 3.28, 8.7],
       ['terrace', -1, 516, 542, 2.12, .59],
       ['parapet', 1, 557, 571, 2.34, 1.91], ['fence', 1, 557, 571, 2.34, 1.91],
       ['tree', 1, 564, 571, 6.33, 3.1, 7], ['bin', 1, 563, 563, 1, 1.13],

@@ -2,7 +2,8 @@ import { dim, hex } from '../../../cities/mason';
 import { frame, row } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
 import type { Tools } from './tools';
-import { building } from '../parts/streets/building';
+import type { Building } from '../parts/streets/layout';
+import type { Site } from '../../../cities/street';
 
 const navy = hex(0x162844), soot = hex(0x222526), pine = hex(0x384623);
 type Banks = Parameters<NonNullable<Sites['banks']>>;
@@ -11,10 +12,8 @@ const plaster = hex(0xd4d0c6), shutters = hex(0xbebeb2);
 
 // T471 and T492, 87 rue Lepic. The street front has four rows above
 // a plinth. Its return to the garden is blank, with a thin roof edge.
-export const gardenGable: NonNullable<Sites['envelope']> = (site, index, b, y, ground) => {
-  if (index !== 123) return false; // OSM way 77937825
+export function gardenGable(site: Site, b: Building, y: number) {
   const ring = b.rings[0];
-  building(site, { ...b, wall: 0xd4d0c6, fronts: undefined }, y, new Map(), ground);
   for (const [from, to, bays] of [[0, 4, 4], [4, 3, 2], [3, 2, 0]]) {
     const [x, z] = ring[from], [a, c] = ring[to];
     const width = Math.hypot(a - x, c - z);
@@ -33,8 +32,7 @@ export const gardenGable: NonNullable<Sites['envelope']> = (site, index, b, y, g
       });
     }
   }
-  return true;
-};
+}
 
 export function lepic(add: Banks[0], road: Banks[1], foot: Tools['foot'], placement: Tools['placement']) {
   // T492. The iron garden gate abuts the white end wall. The setback

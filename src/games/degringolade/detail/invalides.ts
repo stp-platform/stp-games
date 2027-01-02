@@ -2,6 +2,7 @@ import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { texture } from '../parts/streets/surfaces';
 import { roadway } from './ground';
 import { fronts } from './invalidesShops';
 import { pavement, treeBed } from './pavement';
@@ -347,6 +348,20 @@ export default (base: Sites): Sites => ({
   furniture(site, kind, at, y) {
     treeBed(site, kind, at, y);
     if (kind === 10) entrance(site, at[0], y, at[1]);
+    if (kind === 0 && y === 0 && site.detail >= 2) {
+      // V2060. Project two sprays from each mapped plane tree on the
+      // level boulevard. Use the daylight direction and existing cutout.
+      const { m } = site, [x, z] = at;
+      const side = Math.floor(Math.abs(x + z)) % 4;
+      const r = 2.91 + .63 * Math.sin(3.84 * x);
+      m.use('felt');
+      for (let i = 0; i < 2; i++) {
+        const h = 5.42 + 2.84 * i, a = x + 1.125 * h, b = z - .75 * h;
+        const pt = (u: number, v: number): V => [a + r * u, .007 + i * .002, b + r * v];
+        m.face(hex(0x7c7f86), [0,1,0], pt(-1,-1), pt(1,-1), pt(1,1), pt(-1,1));
+        texture(m, (side + i) % 4 * 256 + 1, 769, 254, 254);
+      }
+    }
   },
   banks(add, road) {
     base.banks?.(add, road);

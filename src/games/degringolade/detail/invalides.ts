@@ -467,6 +467,46 @@ function tourville(site: Site) {
     prop(far, { kind: 0, at: [x, z], height: 12 + 2.11 * Math.sin(z), angle: 0 }, 0, true, 1.39);
 }
 
+// V2661 and V2680. Beyond the turn into La Tour-Maubourg the
+// carriageway runs between two planted strips and parking lanes.
+// The avenue itself belongs to the junction drawing for way 572518389.
+function tourvilleOuest(site: Site) {
+  const { m, detail } = site;
+  const lane = (x: number, z: number, a: number, b: number, kerbs = true) => {
+    const f = frame(site, (x + a) / 2, 0, (z + b) / 2, Math.atan2(b - z, a - x) * 180 / Math.PI);
+    const length = Math.hypot(a - x, b - z);
+    m.use('felt');
+    f.box(hex(0x626264), 0, -.08, 0, length + .3, .154, kerbs ? 5.2 : 4, 'u');
+    if (kerbs) for (const k of sides)
+      f.box(hex(0xa7a197), 0, .016, 2.64 * k, length, .088, .32, 'ufb');
+  };
+  lane(-226.8, 491.6, -296.3, 487.1);
+  lane(-296.3, 487.1, -434.2, 474.6);
+  lane(-434.2, 474.6, -455.2, 487.7, false);
+  lane(-235.4, 504.1, -242.1, 515, false);
+  lane(-242.1, 515, -402.9, 503.6);
+  lane(-402.9, 503.6, -409.2, 490.6, false);
+
+  // The district already has the first five trees on either side.
+  // Use alternating stems in the distance and thin both rows on low.
+  const far: Site = { ...site, detail: 0 };
+  const line = (points: number[][]) => {
+    points.forEach(([x, z], i) => {
+      if ((detail < 2 || x < -300) && i % (detail ? 2 : 3)) return;
+      prop(far, { kind: 0, at: [x, z], height: 12.4 + 1.5 * Math.sin(x), angle: 0 }, 0, true, 1.24);
+    });
+  };
+  line([[-261.2,510.4],[-267,510.4],[-272.5,509.9],[-279.1,509.1],[-284.2,508.8],[-289.9,508.3],
+    [-296,508],[-301.6,507.7],[-307.5,507.2],[-313.3,506.7],[-319.3,506.1],[-324.9,505.8],
+    [-330.4,505.2],[-336.4,504.7],[-343,504.2],[-348.8,503.9],[-355,503.4],[-361,502.8],
+    [-367,502.4],[-372.8,502],[-379.1,501.3],[-384.9,500.9],[-391.2,500.3],[-397.3,499.9]]);
+  line([[-260.6,493.9],[-266.7,493.4],[-273.3,493.1],[-278.8,492.6],[-301.5,490.8],[-307.9,489.9],
+    [-313.6,489.8],[-319.9,489.4],[-325.6,489],[-331.1,488.3],[-336.7,488.1],[-342.5,487.8],
+    [-348,487.1],[-354.1,486.6],[-359.8,486.2],[-365.5,485.6],[-371.7,485.1],[-376.9,484.8],
+    [-391.6,483.6],[-400.3,483.1],[-405.9,482.5],[-411.3,482],[-417,481.7],[-422.7,481.4],
+    [-428.2,481.1]]);
+}
+
 export default (base: Sites): FittedSites => ({
   ...base,
   districtReach: 198,
@@ -506,6 +546,7 @@ export default (base: Sites): FittedSites => ({
   banks(add, road) {
     base.banks?.(add, road);
     add([-152.2, -465.2], placement('furniture', pontDesInvalides));
+    add([-217.05, 505.48], placement('kerb', tourvilleOuest));
     shops([add, road], fronts);
     pavement([add, road], [
       // Tour-Maubourg. Cross-braced rails at the two café corners.

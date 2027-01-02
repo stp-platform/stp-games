@@ -2,10 +2,10 @@ import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { roadway } from './ground';
 import { fronts } from './invalidesShops';
 import { pavement, treeBed } from './pavement';
 import { shops } from './shops';
-import { street } from '../parts/streets/street';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -339,11 +339,11 @@ function entrance(site: Site, x: number, y: number, z: number) {
 
 export default (base: Sites): Sites => ({
   ...base,
-  // The small fan setts continue down Fabert. The broad cross street
-  // along the north terrace is asphalt.
-  surface(site, a, b, c, crossing, s, bridge, kerbs, paving) {
-    street(site, a, b, c, crossing, s, bridge, kerbs, s > 975 && s < 1442 || s > 2530 && s < 2657 ? 'fan' : paving);
-  },
+  surface: roadway('invalides', [
+    171.8, 240.7, 281.9, 341.3, 362.1, 551.2, 569.8, 682.3, 700.5, 830.7, 871,
+    962, 999.6, 1127.5, 1142.1, 1259, 1272.5, 1418.9, 1509.2, 1620, 1706.5, 1751.7,
+    1927.7, 2098.6, 2115.5, 2234.5, 2310.6, 2364.6, 2495.6, 2559.2, 2671.9, 2707.2, 2789.3,
+  ]),
   furniture(site, kind, at, y) {
     treeBed(site, kind, at, y);
     if (kind === 10) entrance(site, at[0], y, at[1]);

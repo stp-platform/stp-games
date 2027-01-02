@@ -2,9 +2,10 @@ import { dim, hex, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { roadway } from './ground';
 import { fronts } from './montmartreShops';
-import { pavement, treeBed } from './pavement';
-import { shops } from './shops';
+import { pavement, placement, treeBed } from './pavement';
+import { foot, shops } from './shops';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -277,12 +278,65 @@ function courtyard(site: Site, y: number) {
   wall.box(trim, .19, 3.88, .64, .35, .48, .44);
 }
 
+// V492. The shutter is set between stone jambs, under a continuous
+// balcony. The exact division between the two parcels is uncertain.
+function carriage(site: Site, y: number) {
+  const f = frame(site, 214.41, y, -138.62, -144.21);
+  const green = hex(0x174338), shade = hex(0x0b2827);
+  f.box(shade, 0, 1.43, .412, 3.97, 3.52, .2, 'lrf');
+  for (const k of sides) f.box(limestone, k * 2, 1.32, .38, .32, 3.63, .77, 'lrf');
+  for (let j = 0; j < 6; j++)
+    f.box(dim(green, 1 - j * .047), 0, .213 + j * .513, .572, 3.68, .461, .118, 'fud');
+  if (site.detail < 2) return;
+  f.box(trim, 0, 3.29, .529, 4.23, .24, .87);
+  f.box(shade, 0, .061, .592, 3.68, .094, .22);
+  for (const k of sides) {
+    f.box(shade, k * 1.845, 1.57, .589, .108, 3.08, .21);
+    f.bar(limestone, k * 1.63, 3.21, .98, k * 1.63, 2.64, .37, .21);
+  }
+}
+
+// CGab1. Leave irregular breaks in the vines to show the rubble wall.
+function gardenWall(site: Site, f: Wall, seed: number) {
+  const { m, detail } = site;
+  const stone = hex(0x948772);
+  f.box(stone, 0, 1.44, 0, 5.26, 3.4, .48, 'lrfu');
+  f.box(limestone, 0, 3.19, .05, 5.26, .18, .69, 'lfur');
+  if (detail < 1) return;
+  for (let j = 0; j < 6; j++) {
+    const u = j * .86 - 2.13, noise = Math.sin(3.11 * seed + j * 2.48);
+    const d = 2.98 + .58 * noise;
+    m.turn(dim(pine, .77 + .29 * noise), f.at(u, d, .34),
+      [[0, -.65], [.48, -.23], [.75, .73], [.54, 1.1], [0, 1.31]], 5);
+    if (detail > 1 && j % 2) f.bar(pine, u, d, .37, u + .18, d - 1.34 - noise, .29, .089);
+  }
+  if (detail < 2) return;
+  for (let j = 0; j < 7; j++) {
+    const t = j % 2 ? .18 : -.21;
+    row(6, 4.84, (u, i) => f.box(dim(stone, 1.19 + .08 * Math.sin(i * 3.57 + j)),
+      u + t, .18 + .38 * j, .269, .778, .352, .09, 'uf'));
+  }
+}
+
 export default (base: Sites): Sites => ({
   ...base,
+  surface: roadway('montmartre', [
+    41.4, 56.5, 167.2, 318.2, 456, 469, 581.3, 625.5, 637.9, 771.8, 783.8,
+    818, 830.3, 989.4, 1026.9, 1066.3, 1076.3, 1149.8, 1162.7, 1181.5, 1273.9, 1288.6,
+    1347, 1367.3, 1385.5,
+  ]),
   furniture: treeBed,
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);
+    // The approach to Berthe passes a walled garden on the uphill side.
+    const step = foot([214.41, -138.62], road);
+    add([214.41, -138.62], placement('shop', site => carriage(site, step)));
+    for (let j = 0; j < 7; j++) {
+      const x = 370.32 + 4.72 * j, z = -22.99 + 2.09 * j;
+      const y = foot([x, z], road);
+      add([x, z], placement('furniture', site => gardenWall(site, frame(site, x, y, z, 23.88), j)));
+    }
     pavement([add, road], [
       // The square at the foot of Lepic and the railings on the bend.
       ['tree', -1, 7, 7, 1, 3.86, 7], ['cross', 1, 172, 190, 1.96, .79],
@@ -294,7 +348,7 @@ export default (base: Sites): Sites => ({
       ['tree', 1, 558, 571, 6.33, 3.1, 8], ['bin', 1, 563, 563, 1, 1.13],
       // White shutters and clipped paving at the blind wall on Gabrielle.
       ['tree', 1, 673, 692, 8.35, 2.25, 6.2], ['tree', -1, 705, 757, 7.33, 3.86, 8],
-      ['parapet', -1, 704, 748, 2.6, 2.34], ['bin', -1, 707, 707, 1, 1.02],
+      ['bin', -1, 707, 707, 1, 1.02],
       ['tree', 1, 828, 832, 7, 2.04, 8], ['tree', 1, 1367, 1374, 6.58, 2.7, 8],
     ], [
       [210, 237, 1, 1.31, 0x919185, 1.43], [256, 311, -1, 1.15, 0x898475, 1.47],

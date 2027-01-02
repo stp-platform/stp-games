@@ -3,12 +3,29 @@ import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { palace, theatre, townHall } from './iles/quays';
 import { boxes, hospital, tournelle } from './iles/river';
+import { roadway } from './ground';
 import { fronts } from './ilesShops';
 import { shops } from './shops';
 import { pavement, treeBed } from './pavement';
 
 export default (base: Sites): Sites => ({
   ...base,
+  // Long diagonal to the eastern end of Notre-Dame across the Seine.
+  hazeDensity: .00069,
+  surface: roadway('iles', [
+    0.1, 105.1, 179.6, 263.8, 290.6, 358, 418.1, 451.3, 531, 661.5, 687.5,
+    853.1, 883, 937.9, 958.1, 1071.1, 1175.3, 1193.8, 1302.1, 1341.1, 1431.4, 1481.8,
+    1582, 1613.6, 1739.5, 1778.1, 1946, 1970.1, 2186.5, 2212.3, 2304.8, 2317.9, 2383.5,
+    2394.8, 2473.4, 2487, 2617.5,
+  ]),
+  // Four plane trees below the second surveyed length of quay. Their
+  // roots are on the lower walk, 4.33 m below the race. Keep the lamp
+  // on top of the wall. This line follows the mapped coping.
+  footing([x, z], kind) {
+    if (kind || x < 177.18 || x > 284.23) return;
+    const distance = 351 + (x - 177.18) * (401.81 - 351) / (284.23 - 177.18) - z;
+    if (distance > 1 && distance < 17) return 2.1;
+  },
   furniture: treeBed,
   banks(add, road) {
     base.banks?.(add, road);
@@ -35,9 +52,6 @@ export default (base: Sites): Sites => ({
   },
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
-    // Keep the view to the towers open across the full loop. On the
-    // distant eastern approach the smaller model carries the louvres.
-    spans: i === 0 ? [[0, 2644]] : mark.spans,
     detailedTo: i === 0 ? 185 : i === 3 ? 232 : mark.detailedTo,
     draw(site, y, parts, rings, fronts) {
       if (site.detail > 1 && i === 0) return cathedral(site, y, parts, rings, fronts);

@@ -91,7 +91,7 @@ for (const id of ['montmartre', 'invalides'] as const) {
   });
 }
 
-for (const [id, count] of [['iles', 45], ['montmartre', 68], ['invalides', 11]] as const) {
+for (const [id, count] of [['iles', 45], ['montmartre', 72], ['invalides', 11]] as const) {
   it(`keeps the ${id} shopfronts on their walls and all fixtures off the roadway`, async () => {
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
@@ -101,16 +101,18 @@ for (const [id, count] of [['iles', 45], ['montmartre', 68], ['invalides', 11]] 
     expect(horizon?.length).toBeGreaterThan(300);
     const sites = await detail(id, { objects: [], sites: [] });
     const shops: Point[] = [], street: Point[] = [];
-    let kerbs = 0;
+    let kerbs = 0, junctions = 0;
     sites.banks!((point, draw) => {
       if (!('kind' in draw)) return;
       expect(point.every(Number.isFinite)).toBe(true);
       if (draw.kind === 'shop') shops.push(point);
       else if (draw.kind === 'furniture') street.push(point);
       else if (draw.kind === 'kerb') kerbs++;
+      else if (draw.kind === 'junction') junctions++;
       else throw new Error('Unknown placement');
     }, road);
     expect(shops).toHaveLength(count);
+    expect(junctions).toBeGreaterThan(20);
     expect(kerbs).toBeGreaterThan(200);
     expect(street.length).toBeGreaterThan(0);
     expect(objects!.length).toBeGreaterThan(20);
@@ -133,3 +135,12 @@ for (const [id, count] of [['iles', 45], ['montmartre', 68], ['invalides', 11]] 
     }
   });
 }
+
+it('plants the four lower Tournelle plane trees below the retaining wall', async () => {
+  const sites = await detail('iles', { objects: [], sites: [] });
+  for (const p of [[226.8, 364.4], [220.6, 360.8], [198.6, 351.2], [192.2, 348.2]] as Point[]) {
+    expect(sites.footing?.(p, 0)).toBe(2.1);
+  }
+  expect(sites.footing?.([269, 394.6], 1)).toBeUndefined();
+  expect(sites.footing?.([224, 377], 0)).toBeUndefined();
+});

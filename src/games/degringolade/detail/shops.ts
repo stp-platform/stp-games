@@ -86,7 +86,7 @@ function joinery(site: Site, f: ReturnType<typeof frame>, h: number, width: numb
   }
 }
 
-function foot([x, z]: Point, road: Axis[]) {
+export function foot([x, z]: Point, road: Axis[]) {
   let best = Infinity, y = 0;
   for (let i = 1; i < road.length; i++) {
     const [a, b, , low] = road[i - 1], [u, v, , high] = road[i];

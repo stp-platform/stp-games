@@ -45,11 +45,13 @@ const daylight: Theme = {
 export interface Sites {
   houses?: number;
   skyline?: Sites['sites'];
+  hazeDensity?: number;
   surface?: typeof street;
   fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number]): NonNullable<Theme['air']>;
   paving?(station: number): 'fan' | 'square' | 'plain';
   frontage?(index: number, b: Building): Point | undefined;
   house?(site: Site, index: number, b: Building, y: number, tops: Map<string, number>, ground: number): void;
+  footing?(at: Point, kind: number): number | undefined;
   furniture?(site: Site, kind: number, p: Point, y: number): void;
   objects: number[][];
   prepare?(): Promise<void>;
@@ -97,10 +99,10 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
   });
   sites?.banks?.((p, draw) => add(nearest(p), draw), road);
   for (const o of objects) {
-    const s = nearest(o.at);
+    const s = nearest(o.at), base = sites?.footing?.(o.at, o.kind) ?? high[s];
     add(s, site => {
-      prop(site, o, high[s], !!sites?.house);
-      sites?.furniture?.(site, o.kind, o.at, high[s]);
+      prop(site, o, base, !!sites?.house);
+      sites?.furniture?.(site, o.kind, o.at, base);
     });
   }
   for (let i = 0; i < road.length - 1; i++) {
@@ -149,7 +151,7 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
   const river = sites?.river?.(water, houses);
   const horizon = marks.some(mark => mark.spans?.length);
   const visible = sites?.skyline ? marks.concat(sites.skyline) : marks;
-  const mood = sites?.skyline ? { ...daylight.mood, haze: { ...daylight.mood.haze!, density: .0014, most: .58 } }
+  const mood = sites?.skyline ? { ...daylight.mood, haze: { ...daylight.mood.haze!, density: sites.hazeDensity ?? .0014, most: .58 } }
     : horizon ? { ...daylight.mood, haze: { ...daylight.mood.haze!, most: .65 } } : daylight.mood;
   // Across the square many avenues fall in the same view. Limit distant
   // blocks at Étoile while the Arc keeps its independent 560 m approach.

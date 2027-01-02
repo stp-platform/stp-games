@@ -48,9 +48,15 @@ export function chevet(site: Site, y: number, parts: Parameters<Sites['sites'][n
     }
   }
   // The eastern pair of louvres of each belfry face the starting grid.
-  for (const [, x, z, , depth] of parts.slice(0, 2)) {
+  for (const [, x, z, width, depth] of parts.slice(0, 2)) {
     const tower = frame(site, x, y, z, a - 90);
-    for (const k of sides) tower.box(dark, k * depth * .19, 54.5, 7.41, 2.75, 16.65, .42);
+    for (const k of sides) {
+      const u = k * depth * .203, d = width / 2 + .44;
+      tower.box(recess, u, 54.3, d, 3.58, 16.8, .35, 'lrf');
+      tower.peak(recess, u, 62.63, d + .18, 1.79, 2.68);
+      tower.box(trim, k * (depth / 2 - .54), 64, d, 1.3, 10, 1.71);
+    }
+    tower.box(shade, 0, 66.7, width / 2 + .54, depth, .82, .3, 'f');
   }
 }
 

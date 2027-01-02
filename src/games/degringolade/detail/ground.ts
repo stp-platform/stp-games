@@ -1,0 +1,84 @@
+import { chance, dim, hex, type Paint, type V } from '../../../cities/mason';
+import type { Sites } from '../parts/streets/part';
+import { street } from '../parts/streets/street';
+
+const up: V = [0, 1, 0];
+const chalk = hex(0xe6e2d6), edge = hex(0xbbb8ad), iron = hex(0x323539);
+const tar = hex(0x494b50), rim = hex(0x757677);
+type Surface = NonNullable<Sites['surface']>;
+type Place = 'iles' | 'montmartre' | 'invalides';
+
+// Stations from mapped crossings. A crossing can straddle two survey
+// links. Cut the bars along the same grade as the playable surface.
+export function roadway(id: Place, crossings: number[]): Surface {
+  return (site, a, b, c, crossing, station, bridge, kerbs, paving) => {
+    const fabert = id === 'invalides' && station > 975 && station < 1442;
+    const fan = fabert || id === 'invalides' && station > 2530 && station < 2657;
+    street(site, a, b, c, crossing, station, bridge, kerbs, fan ? 'fan' : paving);
+    const { m, detail } = site;
+    if (!detail) return;
+    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+    const vx = dx / length, vz = dz / length;
+    const start = station - length / 2;
+    const point = (s: number, u: number, y: number): V =>
+      [a[0] + s * vx - u * vz, a[3] + s * (b[3] - a[3]) / length + y, a[1] + s * vz + u * vx];
+    const band = (t: Paint, l: number, r: number, h: number, p = 0, q = length) => {
+      m.face(t, up, point(p,l,h), point(q,l,h), point(q,r,h), point(p,r,h));
+    };
+    m.base = point(0, 0, 0);
+    m.use('felt');
+    const left = -a[4], right = a[2] + left;
+    const span = id === 'montmartre' ? 1.24 : 1.72;
+    for (const s of crossings) {
+      const p = Math.max(0, s - start - span), q = Math.min(length, s - start + span);
+      if (q - p < .002) continue;
+      const n = Math.max(3, Math.floor(a[2] - .26));
+      for (let j = 0; j < n; j++) {
+        const u = (left + right + 1 - n) / 2 + j;
+        const colour = dim(chalk, .85 + .14 * chance(s, j));
+        band(colour, u - .235, u + .235, .028, p, q);
+        if (detail === 3 && p > 0) {
+          const chip = .16 * chance(s, j, 1);
+          band(tar, u - .16, u - .091, .031, p, Math.min(p + chip, q));
+        }
+      }
+    }
+    if (detail < 2) return;
+    // The long white line beside the counterflow lane, interrupted
+    // parking marks and the yellow edge at the Palais corner.
+    if (id === 'invalides' && station > 280 && station < 830) {
+      band(edge, left + 2.39, left + 2.5, .017);
+      band(edge, left + 2.65, left + 2.73, .017);
+    }
+    if (id === 'iles' && station > 1080 && station < 1186)
+      band(hex(0xe0bc5d), left + .31, left + .49, .022);
+    if (id === 'iles' && station < 282 || id === 'invalides' && station < 273 || fabert) {
+      for (let p = Math.ceil((start - 1.21) / 4.52) * 4.52 - start; p < length; p += 4.52)
+        band(edge, left + .54, left + .65, .017, Math.max(p, 0), Math.min(p + 1.21, length));
+    }
+
+    // Estimated service covers and repaired joints, flush with the
+    // slope. Keep the individual grooves for the nearest district only.
+    const first = Math.ceil((start - 12) / 34.15);
+    const at = first * 34.15 + 12 - start;
+    if (at < 0 || at >= length || crossings.some(s => Math.abs(s - start - at) < 2.4)) return;
+    const u = left + (right - left) * (.26 + .49 * chance(first, 1));
+    const p = (i: number, r: number, h: number) => {
+      const a = Math.PI * i / 6;
+      return point(at + Math.cos(a) * r, u + Math.sin(a) * r, h);
+    };
+    const centre = point(at, u, .011);
+    m.use('satin');
+    for (let j = 0; j < 12; j++) {
+      m.face(iron, up, p(j, .382, .01), p(j + 1, .382, .01), p(j + 1, .318, .011), p(j, .318, .011));
+      m.face(tar, up, p(j, .318, .011), p(j + 1, .318, .011), centre);
+    }
+    if (detail === 3) {
+      for (let i = -3; i <= 3; i++) {
+        const v = u + i * .071, w = Math.sqrt(.082 - (v - u) ** 2);
+        band(rim, v - .012, v + .012, .015, at - w, at + w);
+      }
+      for (const d of [-.152, .152]) band(iron, u - .046, u + .046, .016, at + d - .022, at + d + .022);
+    }
+  };
+}

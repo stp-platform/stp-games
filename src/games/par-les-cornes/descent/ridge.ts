@@ -37,8 +37,8 @@ const NETS = {
 // The meadow spends more columns on the files than on the low banks. Even the coarse mesh hits all four centres.
 const MEADOW_NETS = {
   fine: { columns: columns(8, 3, [.6, 2, 5, 10, 17, 28, 46, 80]), step: 1.22, fine: true, levels: 3 },
-  middle: { columns: columns(8, 2, [1, 5, 12, 28, 48, 80]), step: 1.6, fine: false, levels: 2 },
-  far: { columns: columns(4, 1, [2, 10, 28, 48, 80]), step: 5.3, fine: false, levels: 2 },
+  middle: { columns: columns(8, 2, [1, 6, 18, 46, 80]), step: 2, fine: false, levels: 2 },
+  far: { columns: columns(4, 1, [2, 12, 35, 80]), step: 6.4, fine: false, levels: 2 },
 } as const satisfies Record<string, Net>;
 
 const F = newFrame(), A = newFrame(), B = newFrame(), C: Cross = newCross(), L: Cross = newCross();
@@ -211,16 +211,27 @@ export function createRidge(track: Track, decorate: Decorate, spring = false) {
   const jobs = (list: Job[], k: number, size: number, now: Way, net: Net, few: boolean, both = false) => {
     for (const way of track.ways) {
       const [from, to] = [Math.max(way.from, k * STRIP), Math.min(way.to, (k + size) * STRIP)];
-      // Once in a way of a fork, the other one is behind a wall.
-      if (from < to && (both || way === now || way.from !== now.from || way.to !== now.to)) list.push({ spring, key: `${way.index}:${k}:${size}`, way, from, to, net: net !== nets.far && way.from > now.from && way.to !== track.ways.at(-1)!.to ? (few ? nets.far : nets.middle) : net, few });
+      if (from >= to) continue;
+      // The meadow opens again before the junction. Show the other bank there, even from the low path.
+      const other = way !== now && way.from === now.from && way.to === now.to;
+      const mouth = spring && other && to > way.to - STRIP;
+      if (other && !both && !mouth) continue;
+      const ahead = net !== nets.far && way.from > now.from && way.to !== track.ways.at(-1)!.to;
+      const mesh = mouth ? nets.far : ahead ? (few ? nets.far : nets.middle) : net;
+      list.push({ spring, key: `${way.index}:${k}:${size}`, way, from, to, net: mesh, few: few || mouth });
     }
   };
   const wanted = (s: number, way: number, low: boolean) => {
-    const show: Job[] = [], soon: Job[] = [], here = Math.floor(s / STRIP), now = track.ways[way], edge = 2 * Math.ceil((here + 2) / 2), close = low ? nets.middle : nets.fine;
+    const show: Job[] = [], soon: Job[] = [], here = Math.floor(s / STRIP), now = track.ways[way], close = low ? nets.middle : nets.fine;
+    // Beyond the meadow's fork the wood hides the two bends. Draw both entrances,
+    // and prepare the following strips off screen until the skier picks a side.
+    const split = spring && now.index === 0 ? Math.ceil(now.to / STRIP) : Infinity;
+    const edge = Math.min(split, 2 * Math.ceil((here + 2) / 2));
+    const last = Math.min(split + 2, here + (low ? 7 : 9) - Number(spring));
     // The eye is eight metres behind the rider: the strip behind it is not seen.
     for (let k = Math.max(0, Math.floor((s - BEHIND) / STRIP)); k < edge; k++) jobs(show, k, 1, now, close, low);
     let far = edge;
-    for (; far <= here + (low ? 7 : 9); far += 2) jobs(show, far, 2, now, nets.far, low);
+    for (; far <= last; far += 2) jobs(show, far, 2, now, nets.far, low);
     // What comes next: the far strip that will be cut in two, and the one that comes out of the mist.
     jobs(soon, edge, 1, now, close, low); jobs(soon, edge + 1, 1, now, close, low); jobs(soon, far, 2, now, nets.far, low);
     // Past the meeting of two ways, the eye still sees the mouth of the other one.

@@ -88,13 +88,15 @@ export const meadowDecor: Decorate = (o, way, from, to, fine, few) => {
   if (here(788)) bunting(o, way, 788, read(way.flat, 48) + 1, 7);
   if (here(739)) {
     // Two ways round the wood. The blue chevrons point at the crest, the pink at the moguls.
-    const [x, y, z, angle] = spot(way, 739, 2);
+    const [x, y, z, angle] = spot(way, 739, 0);
     o.put(x, y, z, 0, -angle, 0);
-    o.paint(0x563244).ring(.07, -.2, .07, 5.2, 5);
+    for (const side of [-1, 1]) o.paint(0x563244).ring(.16, -.2, .14, 7.5, 5, 0, 14 * side);
+    o.box(0, 7, 0, 28, .1, .1);
+    o.put(x + 2, y + 7, z);
     for (const side of [-1, 1]) {
-      o.paint(0x221a4b).box(side * 1.32, 5.1, 0, 2.65, 2, .12);
+      o.paint(0x221a4b).box(side * 1.32, 0, 0, 2.65, 2, .12);
       for (const sign of [-1, 1]) o.paint(side < 0 ? 0x27fce2 : 0xff3063, 'matte', .6)
-        .box(side * 1.34, 5.1 + .34 * sign, .09, 1.38, .44, .08, 0, -side * sign * .55);
+        .box(side * 1.34, .34 * sign, .09, 1.38, .44, .08, 0, -side * sign * .55);
     }
   }
   if (here(1270)) bunting(o, way, 1270, 15, 10);

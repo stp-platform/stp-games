@@ -83,6 +83,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Describe the signature awaiting owner approval
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.game != '' && vars.ANDROID_SIGNING == 'enabled' }}
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_STEP_SUMMARY"
+          import { readFileSync } from 'node:fs';
+          const { games } = JSON.parse(readFileSync('android/games.json', 'utf8'));
+          const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+          const app = games.find(game => game.id === process.env.ANDROID_GAME);
+          if (!app) throw new Error('Unknown Android app for signing approval.');
+          console.log(`## Signature Android à approuver / Android signing approval
+
+          | Français | English | Valeur / Value |
+          | --- | --- | --- |
+          | Application | App | ${app.titles.fr} / ${app.titles.en} (${app.package}) |
+          | Nom de version | Version name | ${version} |
+          | Code de version | Version code | ${app.code} |
+          | Commit | Commit | ${process.env.GITHUB_SHA} |`);
+          JS
+
   sign:
     # Signing happens only from main, by hand (workflow_dispatch), through the protected
     # environment `games-android` — which the owner restricts to main with required reviewers —

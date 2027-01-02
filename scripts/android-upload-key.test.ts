@@ -49,16 +49,20 @@ if (args[0] === 'secret' && args[1] === 'set') {
     if (method === 'PUT') {
       const conf = JSON.parse(stream());
       if (!conf.deployment_branch_policy.custom_branch_policies || conf.deployment_branch_policy.protected_branches) process.exit(1);
-      if (conf.reviewers?.length && (conf.reviewers[0].type !== 'User' || conf.reviewers[0].id !== 22 ||
-          process.env.FAKE_GH_REVIEWER_REFUSAL)) process.exit(1);
-      if (conf.reviewers?.length) state.reviewer = 'test-owner'; else delete state.reviewer;
+      if (conf.prevent_self_review !== false || conf.reviewers?.length !== 1 ||
+          conf.reviewers[0].type !== 'User' || conf.reviewers[0].id !== 22 ||
+          process.env.FAKE_GH_REVIEWER_REFUSAL) process.exit(1);
+      state.reviewer = 'test-owner';
       state.environment = true; save();
     } else if (method === 'DELETE') {
       if (state.enabled || state.secrets.length) process.exit(1);
-      state.environment = false; state.branches = []; save();
+      state.environment = false; state.branches = []; delete state.reviewer; save();
     } else if (dated) print('games-android\t' + date + '\t' + date);
     else if (get('--jq').includes('required_reviewers')) {
-      if (state.reviewer) print(get('--jq').includes('.login') ? state.reviewer : 'User\t22');
+      if (state.reviewer) {
+        if (get('--jq').includes('.prevent_self_review')) print(process.env.FAKE_SELF_REVIEW_BLOCKED ? 'true' : 'false');
+        else print(get('--jq').includes('.login') ? state.reviewer : 'User\t22');
+      }
     }
     else print('true');
   } else if (path.endsWith('/secrets')) print(...state.secrets.map(item => dated ? item + '\t' + date + '\t' + date : item));
@@ -91,6 +95,7 @@ const folder = path.dirname(__dirname);
 const options = JSON.parse(fs.readFileSync(path.join(folder, 'callback-options.json'), 'utf8'));
 if (extra.length || !/^\/dev\/shm\/stp-android-upload\.[a-zA-Z0-9]+$/.test(ram) ||
     fs.statSync(ram).mode % 512 !== 448 || process.env.HOME !== ram ||
+    process.env.PATH.split(':')[0] !== path.dirname(process.execPath) ||
     !dest.startsWith(ram + '/') || Object.keys(process.env).some(name => !['TMPDIR', 'HOME', 'PATH', 'PWD'].includes(name))) process.exit(1);
 fs.writeFileSync(path.join(folder, 'last-ram-directory'), ram);
 const write = bytes => fs.writeFileSync(dest, bytes, { mode: 0o600 });
@@ -211,7 +216,7 @@ function fixture() {
     expect(result.status, result.stderr).toBe(0);
     return result.stdout;
   };
-  const setup = () => { pass(['environment', '--no-reviewer']); return pass(['setup', ...args]); };
+  const setup = () => { pass(['environment', '--reviewer', 'test-owner']); return pass(['setup', ...args]); };
   const cleaned = () => {
     const ram = readFileSync(ramLog, 'utf8');
     expect(basename(ram)).toMatch(/^stp-android-upload\./);
@@ -238,7 +243,7 @@ it('saves an RSA 2048 PKCS12 recovery archive, stores four secrets, then enables
   const f = fixture();
   const output = f.setup();
   f.cleaned();
-  expect(f.state()).toEqual({ environment: true, branches: ['main\tbranch'], secrets: signing, enabled: false });
+  expect(f.state()).toEqual({ environment: true, branches: ['main\tbranch'], secrets: signing, enabled: false, reviewer: 'test-owner' });
   expect(readdirSync(f.backupDirectory).sort()).toEqual(['upload-backup.sae1', 'upload-certificate.pem']);
   expect(statSync(f.backup).mode & 0o777).toBe(0o600);
   expect(statSync(f.cert).mode & 0o777).toBe(0o600);
@@ -252,14 +257,14 @@ it('saves an RSA 2048 PKCS12 recovery archive, stores four secrets, then enables
   expect(output).toContain(`Upload certificate SHA-256: ${f.state().fingerprint}`);
   const status = f.pass(['status']);
   expect(status.trim().split('\n').map(row => row.split('\t')[0])).toEqual([
-    'games-android', 'Required reviewers: none', ...signing, 'ANDROID_SIGNING', 'ANDROID_UPLOAD_CERT_SHA256',
+    'games-android', 'Required reviewers: test-owner', 'prevent_self_review: false', ...signing, 'ANDROID_SIGNING', 'ANDROID_UPLOAD_CERT_SHA256',
   ]);
   expect(status).not.toContain('enabled');
 }, 20_000);
 
 it('refuses setup when a signing secret already exists', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   f.write({ ...f.state(), secrets: [signing[0]] });
   const result = f.run(['setup', ...f.args]);
   expect(result.stderr).toContain('already exists');
@@ -269,7 +274,7 @@ it('refuses setup when a signing secret already exists', () => {
 
 it('refuses setup while the signing variable is already set', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   f.write({ ...f.state(), enabled: true });
   const result = f.run(['setup', ...f.args]);
   expect(result.status).toBe(1);
@@ -280,7 +285,7 @@ it('refuses setup while the signing variable is already set', () => {
 it('refuses a deployment rule that allows anything other than main', () => {
   const f = fixture();
   f.write({ ...f.state(), environment: true, branches: ['main\tbranch', '*\ttag'] });
-  expect(f.run(['environment', '--no-reviewer']).stderr).toContain('exactly the main branch');
+  expect(f.run(['environment', '--reviewer', 'test-owner']).stderr).toContain('exactly the main branch');
   expect(f.run(['setup', ...f.args]).stderr).toContain('exactly the main branch');
   expect(existsSync(f.backupDirectory)).toBe(false);
 });
@@ -290,7 +295,7 @@ it.each([
   ['stat reports a disk filesystem', 'echo ext2/ext3'],
 ])('refuses to start when %s', (_, reply) => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   f.executable('stat', `if [ "$1" = -f ]; then ${reply}; fi\nexec /usr/bin/stat "$@"`);
   const failed = f.run(['setup', ...f.args]);
   expect(failed.status).toBe(1);
@@ -302,7 +307,7 @@ it.each([
 
 it('refuses a backup command that is not executable', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const failed = f.run(['setup', ...f.args.slice(0, -1), f.backup]);
   expect(failed.status).toBe(1);
   expect(failed.stderr).toContain('absolute path to an executable file');
@@ -311,7 +316,7 @@ it('refuses a backup command that is not executable', () => {
 
 it('names and preserves a leftover owned RAM directory before creating a key', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const leftover = mkdtempSync('/dev/shm/stp-android-upload.');
   try {
     const refused = f.run(['setup', ...f.args]);
@@ -331,7 +336,7 @@ it.each([
   { label: 'refuses a missing limit', ancestor: '0', leaf: undefined, allowed: false },
 ])('$label with active swap on tmpfs', ({ ancestor, leaf, allowed }) => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   f.mockSwap(ancestor, leaf);
   const failed = f.run(['setup', ...f.args]);
   expect(failed.status).toBe(1);
@@ -363,7 +368,7 @@ it.each([
   ['hang', 'failed or timed out'],
 ])('refuses a bad backup output (%s) before sending secrets', (behavior, message) => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const failed = f.run(['setup', ...f.args], { FAKE_BACKUP: behavior });
   expect(failed.status).toBe(1);
   expect(failed.stderr).toContain(message);
@@ -374,7 +379,7 @@ it.each([
 
 it('erases the clear archive when interrupted while waiting for backup', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const interrupted = f.run(['setup', ...f.args], { FAKE_BACKUP: 'interrupt' });
   expect(interrupted.status).toBe(143);
   expect(f.state().secrets).toEqual([]);
@@ -384,7 +389,7 @@ it('erases the clear archive when interrupted while waiting for backup', () => {
 
 it('rechecks main-only protection after backup and before handing over secrets', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const failed = f.run(['setup', ...f.args], { FAKE_BACKUP: 'policy-changed' });
   expect(failed.status).toBe(1);
   expect(failed.stderr).toContain('exactly the main branch');
@@ -396,7 +401,7 @@ it('rechecks main-only protection after backup and before handing over secrets',
 
 it('keeps the backup and public certificate after partial upload and resumes with the same key', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const failed = f.run(['setup', ...f.args], { FAKE_GH_FAIL: 'ANDROID_KEY_ALIAS' });
   expect(failed.status).toBe(1);
   expect(failed.stderr).toContain('Encrypted backup remains');
@@ -429,7 +434,7 @@ it('refuses a round-trip to a different valid key and removes a failed final rea
     [{ FAKE_FINAL_FAILURE: 'yes' }, 'could not authenticate the backup read-back'],
   ] as const) {
     const f = fixture();
-    f.pass(['environment', '--no-reviewer']);
+    f.pass(['environment', '--reviewer', 'test-owner']);
     const failed = f.run(['setup', ...f.args], options);
     expect(failed.status).toBe(1);
     expect(failed.stderr).toContain(message);
@@ -441,7 +446,7 @@ it('refuses a round-trip to a different valid key and removes a failed final rea
 
 it('stops children left behind by an otherwise successful callback', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const result = f.run(['setup', ...f.args], { FAKE_BACKUP: 'child' });
   expect(result.status, result.stderr).toBe(0);
   const pid = readFileSync(join(f.directory, 'child-pid'), 'utf8');
@@ -450,20 +455,23 @@ it('stops children left behind by an otherwise successful callback', () => {
   f.cleaned();
 });
 
-it('requires an explicit reviewer choice and never falls back when GitHub refuses it', () => {
+it('requires the owner reviewer and verifies GitHub allows the dispatcher to approve', () => {
   const f = fixture();
-  expect(f.run(['environment']).stderr).toContain('explicitly choose');
+  expect(f.run(['environment']).stderr).toContain('must specify');
   const refused = f.run(['environment', '--reviewer', 'test-owner'], { FAKE_GH_REVIEWER_REFUSAL: '1' });
   expect(refused.status).toBe(1);
   expect(refused.stderr).toContain('refused the required reviewer');
   expect(f.state().environment).toBe(false);
+  expect(f.run(['environment', '--reviewer', 'test-owner'], { FAKE_SELF_REVIEW_BLOCKED: '1' }).stderr)
+    .toContain('did not confirm prevent_self_review=false');
   f.pass(['environment', '--reviewer', 'test-owner']);
   expect(f.pass(['status'])).toContain('Required reviewers: test-owner');
+  expect(f.pass(['status'])).toContain('prevent_self_review: false');
 });
 
 it('rolls back the secrets when the policy changes after their write', () => {
   const f = fixture();
-  f.pass(['environment', '--no-reviewer']);
+  f.pass(['environment', '--reviewer', 'test-owner']);
   const result = f.run(['setup', ...f.args], { FAKE_GH_CHANGE: 'secrets' });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('Removed the four secrets just written');

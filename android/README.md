@@ -96,7 +96,13 @@ two artifacts, kept 7 days:
 
 **Signing.** A **manual dispatch on `main`** with a single `game` and repository Actions variable
 `ANDROID_SIGNING=enabled` can sign the one audited bundle. The owner restricts `games-android` to
-`main` and chooses whether approval is required. The job publishes `android-signed` with one
+`main` and is the required reviewer for every signature. The unsigned build posts the app,
+version name, version code and commit in French and English in the run summary. Only the
+signing job uses `games-android`. GitHub holds its secrets until the owner approves that run.
+**Only the owner approves, by hand, in GitHub. Do not approve `games-android` through an API,
+script or workflow.** In the environment settings, turn off administrator bypass. The same
+owner can dispatch and approve because `prevent_self_review` is explicitly `false`.
+The job publishes `android-signed` with one
 AAB that matches `ANDROID_UPLOAD_CERT_SHA256`. Actions supplies the protected secrets to the
 signing step. The step removes their export before launching tools, passes passwords to jarsigner
 through file descriptors, and deletes the decoded PKCS12 as soon as jarsigner returns, with a trap
@@ -121,24 +127,24 @@ requires an RSA upload key of at least 2048 bits, and JDK 21 `jarsigner` reads P
 Run from the checkout. The commands below use a systemd user unit with swap and core dumps
 disabled. The script checks its own cgroup v2 and accepts a readable `memory.swap.max` of `0`
 there or in an ancestor. This allows the existing `/dev/shm` tmpfs with active host swap.
-A writable `noswap` tmpfs or ramfs also works. The owner must choose one reviewer command.
-GitHub refusal of a required reviewer stops setup. `status` shows the active reviewer policy.
+A writable `noswap` tmpfs or ramfs also works. GitHub refusal of the owner reviewer stops
+setup. `status` shows the reviewer and the value of `prevent_self_review`.
 
 ```sh
 KEY_SCRIPT="$(realpath scripts/android-upload-key.sh)"
 KEY_DIR=/home/antoinefa/archives/android-upload-2701
 BACKUP=/home/antoinefa/src/ubuntu/janitor/sae1-copie.sh
 RESTORE=/home/antoinefa/src/ubuntu/janitor/sae1-restauration.sh
-# Run exactly one after the owner decides.
-bash "$KEY_SCRIPT" environment --reviewer OWNER_LOGIN
-bash "$KEY_SCRIPT" environment --no-reviewer
+bash "$KEY_SCRIPT" environment --reviewer rhanka
 ```
 
 ```sh
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  --setenv="PATH=$PATH" \
   bash "$KEY_SCRIPT" setup "$KEY_DIR" --backup-command "$BACKUP" --restore-command "$RESTORE"
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  --setenv="PATH=$PATH" \
   bash "$KEY_SCRIPT" enable "$KEY_DIR" --restore-command "$RESTORE"
 ```
 
@@ -163,7 +169,8 @@ systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
 The backup executable receives two arguments in order, the clear tar path and a fresh ciphertext
 destination. Both are in the private RAM directory. The restore executable receives a ciphertext
 path and a fresh destination in RAM for the authenticated `0600` tar. Each adapter runs in its
-own process group with a 120-second limit. It receives a fixed `PATH` and RAM-backed `HOME`
+own process group with a 120-second limit. It receives a minimal `PATH` starting with the
+directory of the active Node executable, and RAM-backed `HOME`
 and `TMPDIR`, with output suppressed. Use the reviewed adapters. They run as the owner and
 must keep clear data in the supplied RAM directory.
 
@@ -179,9 +186,11 @@ If secret installation fails after the backup is saved, keep the original direct
 ```sh
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  --setenv="PATH=$PATH" \
   bash "$KEY_SCRIPT" resume "$KEY_DIR" --restore-command "$RESTORE"
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  --setenv="PATH=$PATH" \
   bash "$KEY_SCRIPT" enable "$KEY_DIR" --restore-command "$RESTORE"
 ```
 

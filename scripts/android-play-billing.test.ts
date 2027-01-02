@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { GAMES_FILE, readGames } from './android-games.mjs';
 import { billingProofs } from './android-play-billing.mjs';
@@ -39,6 +42,9 @@ it('signs only an explicitly selected and audited app on main through the protec
   expect(workflow.on.workflow_dispatch.inputs.game).toMatchObject({ type: 'string', default: '' });
   expect(workflow.jobs.build.env?.ANDROID_GAME).toBe("${{ inputs.game || '' }}");
   const sign = workflow.jobs.sign;
+  expect(Object.entries(workflow.jobs).filter(([, job]) => job && 'environment' in job).map(([name]) => name)).toEqual(['sign']);
+  expect(workflow.jobs.build).not.toHaveProperty('environment');
+  expect(JSON.stringify(workflow.jobs.build)).not.toContain('secrets.');
   expect(sign).toMatchObject({
     if: "${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.game != '' && vars.ANDROID_SIGNING == 'enabled' }}",
     needs: 'build', environment: 'games-android',
@@ -58,6 +64,32 @@ it('signs only an explicitly selected and audited app on main through the protec
     KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}',
     UPLOAD_CERT_SHA256: '${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}',
   });
+});
+
+it('renders the bilingual approval summary in the unsigned build before the protected job', () => {
+  const [workflow] = loadAll(readFileSync('.github/workflows/android.yml', 'utf8')) as Workflow[];
+  const step = workflow.jobs.build.steps.find(step => step.name === 'Describe the signature awaiting owner approval');
+  expect(step?.if).toBe(workflow.jobs.sign?.if);
+  const app = readGames(readFileSync(GAMES_FILE, 'utf8')).games[0];
+  const commit = '0123456789012345678901234567890123456789';
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  const directory = mkdtempSync(join(tmpdir(), 'games-android-approval-'));
+  const summary = join(directory, 'summary.md');
+  try {
+    const result = spawnSync('bash', ['-c', step!.run!], {
+      env: { ...process.env, ANDROID_GAME: app.id, GITHUB_SHA: commit, GITHUB_STEP_SUMMARY: summary },
+      encoding: 'utf8',
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const text = readFileSync(summary, 'utf8');
+    expect(text).toContain('Signature Android à approuver / Android signing approval');
+    expect(text).toContain(`${app.titles.fr} / ${app.titles.en} (${app.package})`);
+    expect(text).toContain(`| Nom de version | Version name | ${version} |`);
+    expect(text).toContain(`| Code de version | Version code | ${app.code} |`);
+    expect(text).toContain(`| Commit | Commit | ${commit} |`);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 it('discovers both proofs from the Android app list and refuses missing coverage', () => {

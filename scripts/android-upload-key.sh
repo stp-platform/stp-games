@@ -24,6 +24,7 @@ variable_names() { api --paginate "$repo_api/actions/variables" --jq '.variables
 secret_names_present() { api --paginate "$env_api/secrets" --jq '.secrets[].name'; }
 branch_policies() { api --paginate "$env_api/deployment-branch-policies" --jq '.branch_policies[] | [.name,.type] | @tsv'; }
 required_reviewers() { api "$env_api" --jq '.protection_rules[] | select(.type == "required_reviewers") | .reviewers[] | [.type,.reviewer.id] | @tsv'; }
+prevent_self_review() { api "$env_api" --jq '.protection_rules[] | select(.type == "required_reviewers") | .prevent_self_review'; }
 custom_branches() {
   api "$env_api" --jq '.deployment_branch_policy | .protected_branches == false and .custom_branch_policies == true';
 }
@@ -33,9 +34,15 @@ main_only() {
   [[ $policy == true && $branches == $'main\tbranch' ]]
 }
 require_main() { main_only || fail 'The environment must allow exactly the main branch and no tags.'; }
+owner_review_required() {
+  local reviewers self_review
+  reviewers=$(required_reviewers) && self_review=$(prevent_self_review) || return 1
+  [[ $reviewers =~ ^User$'\t'[0-9]+$ && $self_review == false ]]
+}
+require_owner_review() { owner_review_required || fail 'The environment needs one required user reviewer and prevent_self_review=false.'; }
 
 create_environment() {
-  local existing owner_type owner_login owner_id owners reviewer='' config rules='' branches prior_rules='' observed
+  local existing owner_type owner_login owner_id owners reviewer='' config branches observed self_review
   if [[ $# == 2 && $1 == --reviewer ]]; then
     IFS=$'\t' read -r owner_type owner_login owner_id < <(api "$repo_api" --jq '[.owner.type,.owner.login,.owner.id] | @tsv') ||
       fail 'Cannot identify the repository owner.'
@@ -47,31 +54,22 @@ create_environment() {
       reviewer=$owner_id
     fi
     [[ $reviewer =~ ^[0-9]+$ ]] || fail 'The reviewer must be a verified repository owner.'
-  elif [[ $# != 1 || $1 != --no-reviewer ]]; then
-    fail 'The owner must explicitly choose environment --reviewer LOGIN or environment --no-reviewer.'
+  else
+    fail 'The owner must specify environment --reviewer LOGIN. Every signing run requires approval.'
   fi
   existing=$(environment_names) || fail 'Cannot list repository environments.'
   if contains "$environment" "$existing"; then
     [[ $(custom_branches) == true ]] || fail 'The existing environment must limit deployment to exactly the main branch.'
     branches=$(branch_policies) || fail 'Cannot read the existing deployment branch policies.'
     [[ -z $branches || $branches == $'main\tbranch' ]] || fail 'The environment must allow exactly the main branch and no tags.'
-    prior_rules=$(required_reviewers) || fail 'Cannot read the existing reviewer policy.'
   fi
-  config='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}'
-  if [[ -n $reviewer ]]; then
-    printf '{%s,"reviewers":[{"type":"User","id":%s}]}' "$config" "$reviewer" |
-      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused the required reviewer. Setup stopped.'
-    rules=$'User\t'"$reviewer"
-  elif [[ -n $prior_rules ]]; then
-    # An empty reviewer list is explicit, including when reconfiguring an existing environment.
-    printf '{%s,"reviewers":[]}' "$config" |
-      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused the environment without a reviewer.'
-  elif ! contains "$environment" "$existing"; then
-    printf '{%s}' "$config" |
-      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused to create the environment.'
-  fi
+  config='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true},"prevent_self_review":false'
+  printf '{%s,"reviewers":[{"type":"User","id":%s}]}' "$config" "$reviewer" |
+    api --method PUT "$env_api" --input - --silent || fail 'GitHub refused the required reviewer. Setup stopped.'
   observed=$(required_reviewers) || fail 'Cannot read back the reviewer policy.'
-  [[ $observed == "$rules" ]] || fail 'The requested reviewer policy was missing on read-back.'
+  [[ $observed == $'User\t'"$reviewer" ]] || fail 'The requested reviewer policy was missing on read-back.'
+  self_review=$(prevent_self_review) || fail 'Cannot read back prevent_self_review.'
+  [[ $self_review == false ]] || fail 'GitHub did not confirm prevent_self_review=false.'
   [[ $(custom_branches) == true ]] || fail 'GitHub did not record a custom deployment branch policy.'
   branches=$(branch_policies) || fail 'Cannot read the existing deployment branch policies.'
   if [[ -z $branches ]]; then
@@ -208,7 +206,7 @@ open_ram() {
 
 run_callback() {
   set +m
-  setsid timeout --signal=KILL 120s env -i HOME="$ram_dir" PATH=/usr/local/bin:/usr/bin:/bin \
+  setsid timeout --signal=KILL 120s env -i HOME="$ram_dir" PATH="$callback_path" \
     TMPDIR="$ram_dir" "$1" "$2" "$3" </dev/null >/dev/null 2>&1 &
   callback_pid=$!
   local result=0
@@ -351,10 +349,13 @@ require_executable() {
 }
 
 credentials() {
-  local mode=$1
+  local mode=$1 node_path
   shift
   [[ $# -ge 3 ]] || fail 'Expected DIRECTORY and callback options.'
-  need openssl; need git; need tar; need setsid; need timeout
+  need openssl; need git; need tar; need setsid; need timeout; need node
+  node_path=$(node -p 'process.execPath') || fail 'Cannot locate the active Node executable.'
+  [[ $node_path == /* && -x $node_path ]] || fail 'The active Node executable must have an absolute path.'
+  callback_path=${node_path%/*}:/usr/local/bin:/usr/bin:/bin
   directory=$(private_path "$1") || exit 1
   shift
   expected_fingerprint=''
@@ -400,6 +401,7 @@ install_credentials() {
   shift
   credentials "$mode" "$@"
   require_main
+  require_owner_review
   require_signing_disabled
   if [[ $mode == setup ]]; then
     existing=$(secret_names_present) || fail 'Cannot check existing signing secrets.'
@@ -423,12 +425,13 @@ install_credentials() {
   fi
   write_or_check_certificate "$mode"
   require_main
+  require_owner_review
   require_signing_disabled
   openssl base64 -A -in "$ram_dir/upload.p12" | set_secret ANDROID_KEYSTORE
   set_secret ANDROID_STORE_PASSWORD < "$ram_dir/store-password"
   set_secret ANDROID_KEY_ALIAS < "$ram_dir/key-alias"
   set_secret ANDROID_KEY_PASSWORD < "$ram_dir/key-password"
-  if ! main_only || ! signing_disabled; then rollback_secrets; fi
+  if ! main_only || ! owner_review_required || ! signing_disabled; then rollback_secrets; fi
   printf '%s\n' "Encrypted backup: $backup" "Public certificate: $certificate_file" \
     "Upload certificate SHA-256: $fingerprint" 'Four protected secrets set. Signing still requires enable.'
 }
@@ -446,6 +449,7 @@ enable() {
   local existing name variables
   credentials enable "$@"
   require_main
+  require_owner_review
   private_directory
   open_ram enable "$@"
   restore_backup
@@ -453,16 +457,17 @@ enable() {
   existing=$(secret_names_present) || fail 'Cannot list the environment secrets.'
   for name in "${secret_names[@]}"; do contains "$name" "$existing" || fail "Missing $name."; done
   require_main
+  require_owner_review
   require_signing_disabled
   variables=$(variable_names) || fail 'Cannot inspect existing signing variables.'
   ! contains ANDROID_UPLOAD_CERT_SHA256 "$variables" || fail 'ANDROID_UPLOAD_CERT_SHA256 already exists. Resolve it before enabling signing.'
   printf '%s' "$fingerprint" | gh variable set ANDROID_UPLOAD_CERT_SHA256 --repo "github.com/$repo" >/dev/null 2>&1 ||
     fail 'Could not publish the upload certificate fingerprint.'
-  if ! main_only || ! signing_disabled; then rollback_variables ANDROID_UPLOAD_CERT_SHA256; fi
+  if ! main_only || ! owner_review_required || ! signing_disabled; then rollback_variables ANDROID_UPLOAD_CERT_SHA256; fi
   if ! printf '%s' enabled | gh variable set ANDROID_SIGNING --repo "github.com/$repo" >/dev/null 2>&1; then
     rollback_variables ANDROID_UPLOAD_CERT_SHA256
   fi
-  if ! main_only ||
+  if ! main_only || ! owner_review_required ||
     [[ $(api "$repo_api/actions/variables/ANDROID_SIGNING" --jq '.value') != enabled ]] ||
     [[ $(api "$repo_api/actions/variables/ANDROID_UPLOAD_CERT_SHA256" --jq '.value') != "$fingerprint" ]]; then
     rollback_variables ANDROID_SIGNING ANDROID_UPLOAD_CERT_SHA256
@@ -471,13 +476,15 @@ enable() {
 }
 
 status() {
-  local existing reviewers
+  local existing reviewers self_review
   existing=$(environment_names) || fail 'Cannot list repository environments.'
   if contains "$environment" "$existing"; then
     api "$env_api" --jq '[.name,.created_at,.updated_at] | @tsv' || fail 'Cannot read environment metadata.'
     reviewers=$(api "$env_api" --jq '.protection_rules[] | select(.type == "required_reviewers") | .reviewers[] | .reviewer | (.login // .slug // (.id | tostring))') ||
       fail 'Cannot read reviewer policy.'
     printf 'Required reviewers: %s\n' "${reviewers:-none}"
+    self_review=$(prevent_self_review) || fail 'Cannot read prevent_self_review.'
+    printf 'prevent_self_review: %s\n' "${self_review:-unavailable}"
     api --paginate "$env_api/secrets" --jq '.secrets[] | select(.name | IN("ANDROID_KEYSTORE","ANDROID_STORE_PASSWORD","ANDROID_KEY_ALIAS","ANDROID_KEY_PASSWORD")) | [.name,.created_at,.updated_at] | @tsv' ||
       fail 'Cannot read secret metadata.'
   fi
@@ -518,5 +525,5 @@ case ${1:-} in
   setup|resume) install_credentials "$@" ;;
   enable) shift; enable "$@" ;;
   status|undo) [[ $# == 1 ]] || fail 'Unexpected argument.'; "$1" ;;
-  *) fail 'Usage: android-upload-key.sh environment --reviewer LOGIN|--no-reviewer | setup DIRECTORY --backup-command EXECUTABLE --restore-command EXECUTABLE | resume|enable DIRECTORY --restore-command EXECUTABLE | status | undo' ;;
+  *) fail 'Usage: android-upload-key.sh environment --reviewer LOGIN | setup DIRECTORY --backup-command EXECUTABLE --restore-command EXECUTABLE | resume|enable DIRECTORY --restore-command EXECUTABLE | status | undo' ;;
 esac

@@ -181,6 +181,8 @@ function fountain(site: Site, y: number) {
   const f = frame(site, 317.19, y, -127.4, 16.6);
   const { m } = site;
   f.box(hex(0xceaaa0), 0, 3.4, .22, 3.61, 7.01, .58);
+  // Close the underside of the stairs seen uphill from the bend.
+  f.box(shade, 0, -1.38, 1.08, 3.61, 2.82, 3.11, 'lrf');
   if (site.detail < 2) return;
   f.box(shade, 0, 3.62, .53, 2.39, 3.95, .15);
   arch(site, f, 4.65, 1.21, 1.15, .62, limestone);

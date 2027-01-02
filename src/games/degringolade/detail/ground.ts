@@ -1,5 +1,6 @@
 import { chance, dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Sites } from '../parts/streets/part';
+import { texture } from '../parts/streets/surfaces';
 import { street } from '../parts/streets/street';
 
 const up: V = [0, 1, 0];
@@ -13,7 +14,7 @@ type Place = 'iles' | 'montmartre' | 'invalides';
 export function roadway(id: Place, crossings: number[]): Surface {
   return (site, a, b, c, crossing, station, bridge, kerbs, paving) => {
     const fabert = id === 'invalides' && station > 975 && station < 1442;
-    const fan = fabert || id === 'invalides' && station > 2260 && station < 2657;
+    const fan = fabert || id === 'iles' && station > 1194 && station < 1302 || id === 'invalides' && station > 2260 && station < 2657;
     const surface = fan || paving === 'fan' ? 'granite' : paving === 'square' ? 'small' : paving;
     street(site, a, b, c, crossing, station, bridge, kerbs, surface);
     const { m, detail } = site;
@@ -29,6 +30,24 @@ export function roadway(id: Place, crossings: number[]): Surface {
     m.base = point(0, 0, 0);
     m.use('felt');
     const left = -a[4], right = a[2] + left;
+    // Carry the granite across the outside of a bend (Vauban, V2313).
+    // The wedge between adjacent links sits on a level asphalt triangle.
+    if (detail > 1 && (surface === 'granite' || surface === 'small')) {
+      const x = c[0] - b[0], z = c[1] - b[1], next = Math.hypot(x, z);
+      const turn = vx * z - vz * x;
+      if (Math.abs(turn) > .015 * next) {
+        const p = turn > 0 ? left : right, q = turn > 0 ? -b[4] : b[2] - b[4];
+        const from = (r: number) => point(length, p * r, .0035);
+        const to = (r: number): V => [b[0] - z * q * r / next, b[3] + .0035, b[1] + x * q * r / next];
+        const width = Math.hypot(vz * p - z * q / next, vx * p - x * q / next);
+        // Separate radial courses keep the pattern legible at the apex.
+        for (const [l, r] of [[.03,.23],[.23,.54],[.54,1]]) {
+          m.face(hex(0x85817d), up, from(l), to(l), to(r), from(r));
+          texture(m, 899, surface === 'granite' ? 166 : 461,
+            Math.min(121, 16 * width * (r + l)), Math.min(242, 19 * (r - l) * Math.abs(p + q)));
+        }
+      }
+    }
     const span = id === 'montmartre' ? 1.24 : 1.72;
     for (const s of crossings) {
       const p = Math.max(0, s - start - span), q = Math.min(length, s - start + span);

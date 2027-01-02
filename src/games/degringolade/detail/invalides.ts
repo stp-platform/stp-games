@@ -339,9 +339,60 @@ function entrance(site: Site, x: number, y: number, z: number) {
     f.box(dim(shade, .45 + j * .12), 0, .17 + j * .024, .59 + j * .2, 2.16, .048, .19, 'uf');
 }
 
+// Across the river from V845 and V846. Cours la Reine lies beyond
+// the original circuit extract. OSM 822470553, 557–559 and 565 give
+// the Grand Palais drums, the two vaulted roofs and the glass crossing.
+function coursLaReine(site: Site) {
+  const { m, detail } = site;
+  const avenue = frame(site, -157.5, 0, -638.9, -91.95);
+  avenue.box(hex(0x666268), 49, -.06, -3.7, 99, .23, 22, 'u');
+  const quay = frame(site, -157.5, 0, -640, -2.58);
+  for (const side of sides) {
+    quay.box(shade, side * 66, -.78, 0, 113, 3.5, 2.2, 'flru');
+    if (detail) quay.box(trim, side * 66, 1, 0, 113.2, .23, 2.35, 'flru');
+  }
+
+  // Plain envelopes on the west side of the avenue, behind the trees.
+  for (const [x, z, w, d, h] of [[-252, -745, 19, 53, 27], [-223, -726, 39, 12, 22],
+    [-188, -754, 16, 23, 24], [-204, -773, 44, 15, 21]])
+    m.box(limestone, [x, h / 2, z], [w, h, d], .035, 'fru');
+
+  const hall = frame(site, 2.35, 0, -853.3, 4.42);
+  hall.box(limestone, 0, 10, 6, 80, 20, 213, 'flu');
+  hall.box(shade, -66, 10, 0, 56, 20, 102, 'flu');
+  hall.box(trim, 0, 22.5, 0, 57, 5, 205, 'flu');
+  hall.box(limestone, -50, 22.5, 0, 43, 5, 59, 'flu');
+  const glass = hex(0x789d99), ribs = hex(0x375963);
+  m.use('satin');
+  const steps = detail ? 8 : 4;
+  for (const cross of [false, true]) {
+    const point = (i: number, back: boolean) => {
+      const a = i * Math.PI / steps, u = Math.cos(a) * 22, h = 25 + 17 * Math.sin(a);
+      return cross ? hall.at(back ? 40 : -49, h, u) : hall.at(u, h, back ? -94 : 94);
+    };
+    const centre = cross ? hall.at(-49, 25) : hall.at(0, 25, 94);
+    for (let i = 0; i < steps; i++) {
+      m.face(dim(glass, i % 2 ? .91 : 1), [0, 1, 0], point(i, false), point(i + 1, false),
+        point(i + 1, true), point(i, true));
+      m.face(i % 2 ? glass : ribs, cross ? [-1, 0, 0] : hall.out, centre, point(i, false), point(i + 1, false));
+    }
+  }
+  m.turn((i, j) => i === 2 || j % 2 ? ribs : glass, hall.at(0, 25),
+    [[36.6, 0], [31.7, 12.5], [18.3, 21.65], [0, 25]], detail ? 12 : 8);
+  if (detail < 2) return;
+  m.turn(ribs, hall.at(0, 50), [[1.64, 0], [.55, 3.6], [0, 7]], 4);
+  // A second line parallel to the quay, then the return up Roosevelt.
+  const far: Site = { ...site, detail: 0 };
+  for (const [x, z] of [[-128.4, -668.7], [-120.3, -669.3], [-117, -669.4], [-109.3, -669.9],
+    [-101.2, -669.8], [-94.1, -670.1], [-86.9, -670.4], [-79.5, -670.7], [-72.2, -670.9],
+    [-149.7, -734.7], [-150.1, -745.4], [-150.5, -756], [-150.9, -766.7], [-151.3, -777.3]])
+    prop(far, { kind: 0, at: [x, z], height: 15 + Math.sin(x), angle: 0 }, 0, true, 1.38);
+}
+
 // V845, V846. The bridge passes straight ahead when the race turns
 // right. OSM way 183618971, southern abutment to the Cours la Reine.
 function pontDesInvalides(site: Site) {
+  coursLaReine(site);
   const { m, detail } = site, f = frame(site, -153.04, 0, -490, -91.71);
   f.box(hex(0x57565a), 74.4, -.16, 0, 149, .46, 18.75, 'ulrfb');
   for (const side of sides) {
@@ -370,7 +421,7 @@ function pontDesInvalides(site: Site) {
   }
   const far: Site = { ...site, detail: 0 };
   for (const x of [-231,-226,-220.9,-216.2,-211.3,-206.7,-202.1,-196.8,-123.6,-118.1,-110.5,-102.7,-95.5,-88])
-    prop(far, { kind: 0, at: [x, -651.5 - .037 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true);
+    prop(far, { kind: 0, at: [x, -651.5 - .045 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true, 1.25);
 }
 
 // Place Vauban from Tourville. V2313 shows the east plinth in profile.

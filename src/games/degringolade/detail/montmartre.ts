@@ -1,6 +1,7 @@
 import { dim, hex, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
+import { building } from '../parts/streets/building';
 import type { Sites } from '../parts/streets/part';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
@@ -354,13 +355,23 @@ function tholoze(site: Site, y: number) {
 // V4, V56, V1378. At the fork the two side walks meet the level
 // junction off the sloping race lane. Its oak is OSM node 5218708415.
 const fittings = fixtures();
+// The side streets at the fork project onto the two nearest sectors.
+// Even the last plots down Joseph de Maistre used to get the same
+// mouldings as the shop immediately beside the driver. Keep their
+// detached shopfronts and ledges. All eight upper grids are estimates.
+const forkReturns = new Set([2, 3, 4, 5, 11, 56, 57, 59]);
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites): FittedSites => ({
   ...base,
   districtReach: 198,
   shopfronts: fronts,
   junctions: slopingFork,
-  envelope: lepicBend,
+  envelope(site, index, b, y, ground) {
+    if (!forkReturns.has(index)) return lepicBend(site, index, b, y, ground);
+    const shell = { ...b, ordinary: true, fronts: undefined };
+    building({ ...site, detail: site.detail >= 2 ? 1 : 0 }, shell, y, new Map(), ground, 'B');
+    return true;
+  },
   paving(station) {
     if (station < 615 || station > 1270) return 'fan';
     if (station >= 635 && station < 1060) return 'square';

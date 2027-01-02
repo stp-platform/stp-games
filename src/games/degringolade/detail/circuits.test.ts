@@ -181,6 +181,25 @@ it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the c
   }
 });
 
+it('keeps the simplified fork returns away from recorded elevations and the two nearest corners', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const { rows } = await drawings['./data/montmartre.json']();
+  const sites = await detail('montmartre', { objects: [], sites: [] });
+  const fork = [2, 3, 4, 5, 11, 56, 57, 59];
+  for (const i of [...fork, 1, 10]) {
+    const m = new Mason();
+    const special = sites.envelope!({ m, detail: 3 } as Site, i, houses[i], 0, 0);
+    expect(special).toBe(fork.includes(i));
+    if (!special) continue;
+    // Neither a measured wall nor a specific run of shops may go through the distant grid.
+    expect(rows[i]!.every(f => !(f[9] & 4) && !f[6].length)).toBe(true);
+    const mesh = m.model();
+    expect(mesh.indices.length).toBeGreaterThan(0);
+    expect(mesh.indices.length / 3).toBeLessThan(500);
+  }
+});
+
 it('leaves the modern theatre and the plain Fabert block as envelopes', async () => {
   const hill = await drawings['./data/montmartre.json']();
   const square = await drawings['./data/invalides.json']();

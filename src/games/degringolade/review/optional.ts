@@ -15,13 +15,12 @@ type Drawing = [
   { id: string; version: number }, unknown[], unknown[], number[][], number[][], number[][],
 ];
 
-const shared = ['facades', 'sol', 'mobilier', 'trottoirs'].map(s => 'paris-rues-' + s);
-const local = ['modele', 'monuments', 'plan', 'rues0', 'rues1', 'fond0', 'fond1', 'fond2'];
-
 // Only the selected private course lists these sections. The shell's part
 // reader owns each request, including concurrent attempts and offline hits.
 export function optional(id?: string) {
   if (id !== 'paris-iles' && id !== 'paris-montmartre' && id !== 'paris-invalides') return;
+  const shared = ['facades', 'sol', 'mobilier', 'trottoirs'].map(s => 'paris-rues-' + s);
+  const local = ['modele', 'monuments', 'plan', 'rues0', 'rues1', 'fond0', 'fond1', 'fond2'];
   const names = [...shared, ...local.map(s => id + '-' + s)];
   return {
     id, names,

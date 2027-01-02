@@ -85,6 +85,30 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
     expect(city.build(0, 3).model.indices.length).toBeGreaterThan(0);
   });
 
+  it(id + ' discards malformed rows and resumes cancelled preparation on a later grid', async () => {
+    const choice = await course(id, count, selected.extra);
+    let malformed = true;
+    const simple = (await choice.prepare(async name => {
+      const value = await section(name);
+      if (malformed && name === id + '-rues1') {
+        const rows = (value as unknown[]).slice();
+        rows[0] = [[1e5, [1], [1], [0, 5], 'f', [], [], -1, '-', 8, 0]];
+        return rows;
+      }
+      return value;
+    }))!;
+    expect(choice.grid).toBe(simple);
+    expect(await simple.refine!()).toBeUndefined();
+    malformed = false;
+    let checks = 0;
+    expect(await simple.refine!(() => ++checks < 2)).toBeUndefined();
+    expect(choice.ready).toBe(simple);
+    const complete = await simple.refine!(() => true);
+    expect(complete?.theme.id).toBe('streetsDetail');
+    expect(choice.grid).toBe(simple);
+    expect(complete?.circuit).toBe(simple.circuit);
+  });
+
   it(id + ' keeps the original circuit on rejection or a mismatched map', async () => {
     const choice = await course(id, count, selected.extra);
     let reject = true;

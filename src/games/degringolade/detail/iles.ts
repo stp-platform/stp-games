@@ -2,7 +2,7 @@ import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { palace, theatre, townHall } from './iles/quays';
-import { boxes, hospital, tournelle } from './iles/river';
+import { boxes, canopy, hospital, lemoine, saintMichel, tournelle } from './iles/river';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
 import { shops } from './shops';
@@ -70,5 +70,8 @@ export default (base: Sites): Sites => ({
       if (site.detail > 1 && i === 1) palace(site, y);
       if (site.detail > 1 && i === 3) hospital(site, y);
     },
-  })), { at: [-203.46, -365.83], reach: 148, draw: theatre }],
+  })), { at: [-203.46, -365.83], reach: 148, draw: theatre },
+    { at: [301.15, 438.25], reach: 145, draw: canopy },
+    { at: [265.21, 483.96], spans: [[2484, 2644]], detailedTo: 0, draw: lemoine },
+    { at: [-442, -22], spans: [[547, 807]], detailedTo: 0, draw: saintMichel }],
 });

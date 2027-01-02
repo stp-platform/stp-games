@@ -1,7 +1,59 @@
 import { hex } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../../parts/streets/architecture';
+import { prop } from '../../parts/streets/street';
 import { figure } from './tracery';
+
+// TL-C and V2620, the cut corner opposite the south end of the bridge.
+// The more recent top floor stays in the original envelope.
+export function canopy(site: Site) {
+  const f = frame(site, 301.15, 6.4, 438.25, 162.98), iron = hex(0x252832);
+  const { m, detail } = site;
+  m.use('satin');
+  f.box(iron, 0, 1.36, .36, 1.89, 2.79, .17);
+  f.box(trim, 0, 5.43, 1.04, 3.94, .11, 1.61, 'ufd');
+  f.box(iron, 0, 5.36, 1.86, 3.96, .075, .09);
+  for (const k of sides) {
+    f.bar(iron, k * 1.45, 4.63, .29, k * 1.45, 5.43, 1.76, .078);
+    f.box(iron, k * 1.54, 3.68, .53, .13, .1, .62);
+    m.turn(j => j === 1 ? shade : iron, f.at(k * 1.54, 3.32, .82),
+      [[.082, 0], [.17, .25], [.26, .78], [0, 1.06]], 6);
+  }
+  if (detail < 1) return;
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * i / 8, x = 1.48 * Math.cos(a), h = 5.51 + .82 * Math.sin(a);
+    const b = Math.PI * (i + 1) / 8;
+    f.bar(iron, x * .58, 5.53, 1.85, x, h, 1.85, .039);
+    if (i < 8) f.bar(iron, x, h, 1.85, 1.48 * Math.cos(b), 5.51 + .82 * Math.sin(b), 1.85, .071);
+    if (detail >= 2) f.bar(iron, x * 1.27, 5.53, .24, x * 1.27, 5.53, 1.86, .037);
+  }
+}
+
+// View along rue du Cardinal-Lemoine. The green cross axis is boulevard
+// Saint-Germain. These stems and lanterns are beyond the race survey.
+export function lemoine(site: Site) {
+  const far: Site = { ...site, detail: 0 };
+  for (const [x, z] of [[284.5,477.2], [260.3,476], [249.2,475.3], [271.9,493.9], [246.2,491.9], [240,491.8]])
+    prop(far, { kind: 0, at: [x, z], angle: 0, height: 14.5 + 1.8 * Math.sin(x) }, 6.42, true, 1.54);
+  if (site.detail) {
+    for (const [x, z] of [[283.7,441.1], [283.7,464.9], [262.1,476.1], [276.8,494.1], [262.5,501.2]])
+      prop(far, { kind: 1, at: [x, z], height: 5.46, angle: 0 }, 6.4, true);
+  }
+}
+
+// SM-E / V687. A second, recessed profile across the water fills the
+// interval before the bridge's own districts are loaded.
+export function saintMichel(site: Site) {
+  const f = frame(site, -455.25, -1, -1.91, -55.6);
+  f.box(shade, 24.6, 7.02, 0, 49.2, 2.15, 2.5);
+  f.box(limestone, 24.6, 8.21, 0, 49.2, .72, 2.62);
+  row(4, 39.5, u => f.box(shade, u + 24.4, 3.45, 0, 2.86, 6.64, 2.29));
+  const quay = frame(site, -421.28, 0, -43.44, 29.39);
+  quay.box(shade, 54.9, 3.2, -1.9, 111, 6.4, 1.95);
+  quay.box(limestone, 54.9, 6.42, -1.87, 111, .26, 2.03);
+  for (const [x, z] of [[-407.36,-41.15], [-413.31,-44.48], [-419.25,-47.6], [-416.65,-69.17], [-411.44,-76.29]])
+    prop({ ...site, detail: 0 }, { kind: 0, at: [x, z], angle: 0, height: 12 }, 6.53, true);
+}
 
 // HD-BO. Three groups along the mapped upper quay. No pages, lettering
 // or images. The open shutters lean back on diagonal metal stays.

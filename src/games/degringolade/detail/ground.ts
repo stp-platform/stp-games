@@ -14,7 +14,10 @@ type Place = 'iles' | 'montmartre' | 'invalides';
 export function roadway(id: Place, crossings: number[]): Surface {
   return (site, a, b, c, crossing, station, bridge, kerbs, paving) => {
     const fabert = id === 'invalides' && station > 975 && station < 1442;
-    const fan = fabert || id === 'iles' && station > 1194 && station < 1302 || id === 'invalides' && station > 2260 && station < 2657;
+    // T2253, V2207. Small setts laid in fans continuing across Pont Marie.
+    const marie = id === 'iles' && station > 2206 && station < 2308;
+    const fan = fabert || marie || id === 'iles' && station > 1194 && station < 1302 ||
+      id === 'invalides' && station > 2260 && station < 2657;
     const surface = fan || paving === 'fan' ? 'granite' : paving === 'square' ? 'small' : paving;
     street(site, a, b, c, crossing, station, bridge, kerbs, surface);
     const { m, detail } = site;
@@ -70,6 +73,30 @@ export function roadway(id: Place, crossings: number[]): Surface {
       band(edge, divider - .073, divider + .073, .018);
     }
     if (detail < 2) return;
+    if (marie) {
+      // The bedding drains into a dark joint along each kerbstone.
+      band(iron, left + .025, left + .13, .012);
+      band(iron, right - .13, right - .025, .012);
+      // The right-hand cycle lane has its own short, worn edge marks.
+      for (let p = 4.3 * Math.floor(start / 4.3) - start; p < length; p += 4.3) {
+        if (p + 1.78 > 0) band(edge, right - 1.66, right - 1.54, .016, Math.max(p, 0), Math.min(length, p + 1.78));
+      }
+    }
+    // V877 and T915. No lettering on the bridge. Clip the forward
+    // arrows to their links so the paint follows both grades.
+    if (id === 'iles' && station > 879 && station < 937) {
+      const axis = left + (right - left) * .36;
+      band(edge, left + .29, left + .38, .016);
+      for (const tip of [893, 925]) {
+        const s = tip - start, tail = Math.max(0, s - 3.62), neck = Math.min(length, s - 1.18);
+        if (neck > tail) band(chalk, axis - .105, axis + .105, .019, tail, neck);
+        const l = Math.max(0, s - 1.18), r = Math.min(s, length);
+        if (r > l) {
+          const wing = (p: number, k: number) => point(p, axis + k * (.02 + .42 * (s - p)), .019);
+          m.face(chalk, up, wing(l, -1), wing(r, -1), wing(r, 1), wing(l, 1));
+        }
+      }
+    }
     if (id === 'montmartre' && station > 784 && station < 817) {
       for (let p = Math.ceil((start - 1.6) / 5) * 5 - start; p < length; p += 5)
         band(edge, -.087, .087, .017, Math.max(p, 0), Math.min(p + 1.6, length));

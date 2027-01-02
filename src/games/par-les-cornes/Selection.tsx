@@ -1,6 +1,6 @@
 import type { ComponentProps, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Carousel } from '../../carousel/Carousel';
+import { Carousel, type CarouselItem } from '../../carousel/Carousel';
 import { previewTravel } from '../../carousel/pose';
 import type { GameSelection } from '../../core/contract';
 import { GLRenderer } from '../../gl/renderer';
@@ -12,14 +12,14 @@ import { Icon } from '../../shell/theme/Icon';
 import { coverPicture } from './box';
 import { RunRenderer } from './descent/render';
 import { rigLoadFailed } from './descent/rigs';
-import { courses, firstCourse, isCourse, levelOption, type Course } from './index';
+import { courses, levelOption, type Course } from './index';
 import { isRider, RIDER_IDS, type RiderId } from './riders';
 import { createShow } from './show';
 import { texts } from './texts';
 import './selection.css';
 
 const riders = RIDER_IDS.map(id => ({ id, label: texts.riders[id] }));
-const slopes = (Object.keys(courses) as Course[]).map(id => ({ id, label: texts.courses[id] }));
+const publicSlopes = (Object.keys(courses) as Course[]).map(id => ({ id, label: texts.courses[id] }));
 
 function RiderStage({ index, position, redraw, onFallback }: {
   index: number;
@@ -94,10 +94,17 @@ function RiderPicture({ rider }: { rider: RiderId }) {
   return <canvas ref={canvas} class="cornes-picture" />;
 }
 
-export function Selection({ options, onClose, onStart }: ComponentProps<GameSelection['Panel']>) {
+type SelectionProps = ComponentProps<GameSelection['Panel']> & {
+  slopes?: readonly CarouselItem[];
+  title?: string;
+};
+
+export function Selection({ options, onClose, onStart, slopes = publicSlopes, title = texts.selection }: SelectionProps) {
   const initial = RIDER_IDS.indexOf(isRider(options.qui) ? options.qui : 'sacha');
   const [index, setIndex] = useState(initial);
-  const [course, setCourse] = useState(isCourse(options.piste) ? options.piste : firstCourse);
+  const start = Math.max(0, slopes.findIndex(item => item.id === options.piste));
+  const course = useRef(start);
+  const slopePosition = useRef(start);
   const [level, setLevel] = useState(options.niveau ?? levelOption.default);
   const [flat, setFlat] = useState(options.vue === '2d');
   const [moving, setMoving] = useState(false);
@@ -108,7 +115,8 @@ export function Selection({ options, onClose, onStart }: ComponentProps<GameSele
   const heading = useRef<HTMLHeadingElement>(null);
   const rider = RIDER_IDS[index];
   const usePicture = flat || rigLoadFailed.value;
-  const motion = () => setMoving(Math.abs(position.current - selected.current) > .025);
+  const inMotion = () => Math.abs(position.current - selected.current) > .025 || Math.abs(slopePosition.current - course.current) > .025;
+  const motion = () => setMoving(inMotion());
 
   useLayoutEffect(() => heading.current?.focus({ preventScroll: true }), []);
   useEffect(() => {
@@ -122,7 +130,7 @@ export function Selection({ options, onClose, onStart }: ComponentProps<GameSele
   return <main class="g-theme cornes-selection" aria-labelledby="cornes-choose">
     <header class="cornes-selection-head">
       <button type="button" class="g-round" onClick={onClose} aria-label={texts.back}><Icon name="back" /></button>
-      <h1 id="cornes-choose" ref={heading} tabIndex={-1}>{texts.selection}</h1>
+      <h1 id="cornes-choose" ref={heading} tabIndex={-1}>{title}</h1>
     </header>
     <section class="cornes-rider">
       <Carousel label={texts.rider} labels={texts.carousel} items={riders} dots index={initial} instant={usePicture}
@@ -133,12 +141,13 @@ export function Selection({ options, onClose, onStart }: ComponentProps<GameSele
       />
     </section>
     <section class="cornes-options">
-      {slopes.length > 1 && <Carousel label={texts.course} labels={texts.carousel} index={slopes.findIndex(item => item.id === course)}
-        items={slopes.map(item => ({ ...item, content: <p>{item.label}</p> }))}
-        onSettle={value => setCourse(slopes[value].id)} />}
+      {slopes.length > 1 && <Carousel label={texts.course} labels={texts.carousel} index={start}
+        items={slopes.map(item => ({ ...item, content: item.content ?? <p>{item.label}</p> }))}
+        onPosition={value => { slopePosition.current = value; motion(); }}
+        onSettle={value => { course.current = value; motion(); }} />}
       <Chips option={levelOption} value={level} onChange={setLevel} />
       <button type="button" class="g-play" data-round-confirm aria-disabled={moving || undefined} onClick={() => {
-        if (Math.abs(position.current - selected.current) <= .025) onStart({ ...options, qui: RIDER_IDS[selected.current], piste: course, niveau: level });
+        if (!inMotion()) onStart({ ...options, qui: RIDER_IDS[selected.current], piste: slopes[course.current].id, niveau: level });
       }}><Icon name="play" />{texts.play}</button>
     </section>
   </main>;

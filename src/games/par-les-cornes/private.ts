@@ -4,14 +4,14 @@ import { spoken } from '../../core/i18n';
 import { worded } from '../../core/words';
 import { balloons } from './descent/balloons';
 import { meadowDecor, spring } from './descent/spring';
-import game, { descent, type TrialRun } from './index';
+import game, { descent, firstCourse, type TrialRun } from './index';
 import { MEADOW, PRE_DES_BALLONS } from './preDesBallons';
 import { buildTrack, type Track } from './ribbon';
 import { texts } from './texts';
 
 const words = spoken({
-  fr: { run: 'Piste', first: 'La Corne bleue', second: 'Le pré des ballons', fork: 'Crête à gauche, bosses à droite', jump: 'Double saut entre les nacelles !' },
-  en: { run: 'Run', first: 'The Blue Horn', second: 'Balloon Meadow', fork: 'Crest left, bumps right', jump: 'Double jump between the baskets!' },
+  fr: { first: 'La Corne bleue', second: 'Le pré des ballons', fork: 'Crête à gauche, bosses à droite', jump: 'Double saut entre les nacelles !' },
+  en: { first: 'The Blue Horn', second: 'Balloon Meadow', fork: 'Crest left, bumps right', jump: 'Double jump between the baskets!' },
 });
 
 let built: Track | undefined;
@@ -33,13 +33,16 @@ const meadow: TrialRun = {
   },
 };
 
+export const runs = [
+  { value: firstCourse, label: words.first },
+  { value: PRE_DES_BALLONS.id, label: words.second },
+];
+
 const preview: GameModule = {
   ...game,
   meta: {
     ...game.meta,
-    options: [...game.meta.options!, { id: 'piste', label: words.run, default: 'corne-bleue', choices: [
-      { value: 'corne-bleue', label: words.first }, { value: PRE_DES_BALLONS.id, label: words.second },
-    ] }],
+    options: game.meta.options!.map(option => option.id === 'piste' ? { ...option, choices: runs } : option),
   },
   create: (ctx) => descent(ctx, ctx.options.piste === PRE_DES_BALLONS.id ? meadow : undefined),
 };

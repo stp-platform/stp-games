@@ -4,7 +4,9 @@ import glacier from './index';
 import preview from './private';
 
 it('keeps the pictured choice private and the glacier first, even for an unknown run', () => {
-  expect(glacier.meta.options?.some(({ id }) => id === 'piste')).toBe(false);
+  const publicRuns = glacier.meta.options!.filter(({ id }) => id === 'piste');
+  expect(publicRuns.map(option => option.choices.map(({ value }) => value))).toEqual([['corne-bleue']]);
+  expect(preview.meta.options!.filter(({ id }) => id === 'piste')).toHaveLength(1);
   const choice = preview.meta.options!.find(({ id }) => id === 'piste')!;
   expect(choice.default).toBe('corne-bleue');
   expect(choice.choices.map(({ value }) => value)).toEqual(['corne-bleue', 'pre-des-ballons']);

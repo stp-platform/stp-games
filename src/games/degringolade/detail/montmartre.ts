@@ -403,7 +403,16 @@ export default (base: Sites): FittedSites => ({
   canopy: ([x, z]) => oak(x, z) ? 1.4 : x > 360 && z < -13 ? 1.32 : 1,
   banks(add, road) {
     base.banks?.(add, road);
-    shops([add, road], fronts);
+    // Both branches and the last stretch of Abbesses share the near mesh.
+    // Keep the inset doors, glazing, projecting cornices and canvas here.
+    // Skip the 45 mm mouldings and awning rods at the crowded fork.
+    shops([(p, draw) => {
+      if (Math.hypot(...p) > 80) return add(p, draw);
+      add(p, placement('shop', site => {
+        const detail = site.detail === 3 ? 2 : site.detail === 2 ? 1 : site.detail;
+        draw({ ...site, detail });
+      }));
+    }, road], fronts);
     add([-28.64, -21.7], placement('furniture', maistre));
     const cafe = foot([106.444, -164.259], road);
     add([102.74, -164.709], placement('shop', site => tholoze(site, cafe)));

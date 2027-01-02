@@ -1,10 +1,59 @@
-import { dim, hex, type Paint } from '../../../cities/mason';
+import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, shade, slate, trim } from '../parts/streets/architecture';
 import { prop } from '../parts/streets/street';
 import { texture } from '../parts/streets/surfaces';
+import { junctions } from './road';
 
 const asphalt = hex(0x6b6866), wood = hex(0x604a36), stone = hex(0xdbcebd);
+
+// V4 and V1378. The first 19 m of Joseph de Maistre share paving
+// with the sloping start of Lepic. A flat branch through the centre of
+// the fork would rise through the cobbles by more than 30 cm.
+export const slopingFork: typeof junctions = exits => (add, road) => {
+  junctions(exits.filter(([x, z]) => x || z))(add, road);
+  for (const [x, z, a, b, width, length] of exits) {
+    if (x || z) continue;
+    add([x, z], site => {
+      const { m, detail } = site;
+      const { at, out } = frame(site, x, 0, z, Math.atan2(b, a) * 180 / Math.PI);
+      const up: V = [0, 1, 0], w = width / 2;
+      const band = (paint: Paint, l: number, r: number, start: number, y: number) =>
+        m.face(paint, up, at(start, y, l), at(length, y, l), at(length, y, r), at(start, y, r));
+      m.use('felt');
+      const west = b < 0;
+      // Cross sections in the local frame. The inner edge follows the
+      // first two surveyed links of the race, just below the kerbstone.
+      const cuts = west
+        ? [[.68, -2.36, -.02], [9.33, .13, -.27], [19.15, w, -.334], [31, w, -.006]]
+        : [[3.15, w, -.09], [8, w, -.006]];
+      for (let j = 1; j < cuts.length; j++) {
+        const [s, u, h] = cuts[j - 1], [end, v, k] = cuts[j];
+        const n = detail > 1 ? Math.ceil((end - s) / 4) : 1;
+        const edge = (t: number, inside: boolean) =>
+          at(s + t * (end - s), inside ? h + t * (k - h) : -.006, inside ? u + t * (v - u) : -w);
+        for (let i = 0; i < n; i++) {
+          const l = i / n, r = (i + 1) / n;
+          m.face(asphalt, up, edge(l, false), edge(r, false), edge(r, true), edge(l, true));
+          if (detail > 1) texture(m, 899, 166, 121, (w + u + r * (v - u)) * 38);
+        }
+      }
+      band(asphalt, -w, w, cuts.at(-1)![0], -.006);
+      if (west) {
+        // The triangular walk widens into the cafe terrace under the oak.
+        const kerb = (s: number, y: number) => at(s, y, w);
+        m.face(hex(0x827e7b), up, kerb(20.5, -.016), kerb(34, -.016), at(34, -.016, w + 3.8), at(20.5, -.016, w + .14));
+        m.face(shade, [-out[0], 0, -out[2]], kerb(20.5, -.32), kerb(31, -.018), kerb(31, .05), kerb(20.5, -.016));
+      }
+      for (const sign of [-1, 1]) {
+        const i = sign * w, island = west && sign > 0;
+        band(shade, i - sign * .24, i, island ? 31 : 9, -.003);
+        band(hex(0x827e7b), i, i + sign * 3.8, island ? 34 : 9, -.016);
+        band(stone, i, i + sign * .32, island ? 23 : 9, .05);
+      }
+    });
+  }
+};
 
 // V1378, JM and JM-bend. The camera still looks down Joseph de Maistre
 // on the approach to the turn onto Lepic. The road bends at the cemetery.

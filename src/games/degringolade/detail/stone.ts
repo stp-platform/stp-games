@@ -480,7 +480,7 @@ export function decorate(data: Elevations, sites: FittedSites): Sites {
     fixtures: sites.fixtures ?? (data.objects ? fixtures() : undefined),
     banks: data.exits || data.islands || data.stairs || data.fences ? (add,path)=>{
       sites.banks?.(add,path);
-      if (data.exits) junctions(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
+      if (data.exits) (sites.junctions ?? junctions)(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
       if (data.islands || data.stairs || data.fences)
         square(add,data.islands ?? [],data.stairs ?? [],data.fences ?? [],data.hedges);
       if (data.garden) garden(add,data.garden);

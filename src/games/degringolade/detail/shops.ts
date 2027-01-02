@@ -10,7 +10,11 @@ import type { Sites } from '../parts/streets/part';
 export type Shop = [left: Point, right: Point, height: number, widths: string, paint: number, awning?: number, passage?: boolean];
 
 // Only complete, coincident shop walls can replace the generic ground floor.
-export type FittedSites = Sites & { shopfronts?: Shop[]; keepDistantBands?: boolean };
+export type FittedSites = Sites & {
+  shopfronts?: Shop[];
+  keepDistantBands?: boolean;
+  junctions?: (exits: number[][]) => NonNullable<Sites['banks']>;
+};
 
 const pane = hex(0x21343b), iron = hex(0x232b2d), brass = hex(0xd7af69), cream = hex(0xf3e6c8);
 const swatches = [0x115747, 0x214665, 0x872a30, 0x212934, 0x694032, 0x608379, 0xb87536, 0xe3d7bd, 0x067d44, 0x71353b, 0xca2634, 0x6a91bb, 0xc2a16b].map(hex);

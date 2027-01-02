@@ -1,21 +1,21 @@
 # Privacy policy — the three apps (English)
 
 Text for the Play Console privacy policy field of `ca.senttech.games.flipper`,
-`ca.senttech.games.gommebrulee` and `ca.senttech.games.barque`. The same policy is
+`ca.senttech.games.gommebrulee` and `ca.senttech.games.parlescornes`. The same policy is
 published on the site as `privacy.html` (French: `confidentialite.html`). Confirm the live copy
 matches the release before giving the URL to Play Console. Publish the purchase paragraph
 before enabling purchases. The owner confirms the person in charge.
 
 ---
 
-# Privacy policy — Storybook Pinball, Burnt Rubber, The Stuck Boat
+# Privacy policy — Storybook Pinball, Burnt Rubber, By the Horns
 
 Published by 16987231 Canada Inc., Montréal, Québec, Canada.
 Contact: contact@sent-tech.ca
 
 This policy covers the site games.sent-tech.ca and its three Android apps, each a window on one
 game: `ca.senttech.games.flipper` (Storybook Pinball), `ca.senttech.games.gommebrulee`
-(Burnt Rubber) and `ca.senttech.games.barque` (The Stuck Boat). An app opens the site
+(Burnt Rubber) and `ca.senttech.games.parlescornes` (By the Horns). An app opens the site
 through the browser of the device (a Trusted Web Activity, or a Custom Tab if no browser trusts
 the origin). The app removes the advertising identifier permission and disables Android backup.
 

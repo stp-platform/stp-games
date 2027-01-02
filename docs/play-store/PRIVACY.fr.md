@@ -2,22 +2,22 @@
 
 Texte pour le champ « Règles de confidentialité » de la Play Console pour
 `ca.senttech.games.flipper`, `ca.senttech.games.gommebrulee` et
-`ca.senttech.games.barque`. La même politique est publiée sur le site dans
+`ca.senttech.games.parlescornes`. La même politique est publiée sur le site dans
 `confidentialite.html` (anglais : `privacy.html`). Vérifiez que le texte publié correspond à
 la version soumise avant de donner son URL à la Play Console. Publiez le paragraphe sur l’achat
 avant d’activer les achats. Le propriétaire confirme le responsable.
 
 ---
 
-# Politique de confidentialité — Flipper des histoires, Gomme brûlée, La barque coincée
+# Politique de confidentialité — Flipper des histoires, Gomme brûlée, Par les cornes
 
 Publié par 16987231 Canada Inc., Montréal, Québec, Canada.
 Contact : contact@sent-tech.ca
 
 La présente politique couvre le site games.sent-tech.ca et ses trois applications Android, chacune
 une fenêtre sur un jeu : `ca.senttech.games.flipper` (Flipper des histoires),
-`ca.senttech.games.gommebrulee` (Gomme brûlée) et `ca.senttech.games.barque`
-(La barque coincée). Une application ouvre le site par le navigateur de l'appareil (Trusted Web
+`ca.senttech.games.gommebrulee` (Gomme brûlée) et `ca.senttech.games.parlescornes`
+(Par les cornes). Une application ouvre le site par le navigateur de l'appareil (Trusted Web
 Activity, ou Custom Tab si aucun navigateur ne fait confiance à l’origine). Elle retire la
 permission d’identifiant publicitaire et désactive la sauvegarde Android.
 

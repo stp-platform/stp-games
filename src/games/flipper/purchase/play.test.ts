@@ -12,7 +12,7 @@ it('limits billing to the opted-in standalone Flipper launcher', () => {
   expect(isFlipperTwa(true, '?app=flipper', referrer, true)).toBe(false);
   expect(isFlipperTwa(true, query, '', true)).toBe(false);
   expect(isFlipperTwa(true, query, referrer, false)).toBe(false);
-  expect(isFlipperTwa(true, query, 'android-app://ca.senttech.games.barque/', true)).toBe(false);
+  expect(isFlipperTwa(true, query, 'android-app://ca.senttech.games.parlescornes/', true)).toBe(false);
   expect(isFlipperTwa(true, query, 'android-app://ca.senttech.games.flipper.other/', true)).toBe(false);
   expect(READY).toHaveLength(10);
 });

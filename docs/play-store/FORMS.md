@@ -136,11 +136,12 @@ Common to the three apps:
 - `[TO CONFIRM]` the questionnaire's "violence" answers for cartoon slapstick racing; expected
   mild.
 
-**La barque coincée / The Stuck Boat** (`ca.senttech.games.barque`):
+**Par les cornes / By the Horns** (`ca.senttech.games.parlescornes`):
 
-- A harbour puzzle: boats push and block each other so the sailboat can reach the sea. No violence,
-  no weapons, no failure punishment; an educational game about planning
-  (`educational: true`, `src/games/la-barque-coincee/index.ts`).
-- Reading: short instructions in French or English.
+- An animated downhill race on skis or a snowboard. Riders can bump into each other, fall and
+  return to the course. No observed blood, weapons or realistic injury. The owner classifies the
+  contact and falls using the IARC form shown in Console.
+- Short instructions in French and English. The site promotes the game from age seven. Review the
+  proposed 13+ Android audience against the actual intended audience before selecting age bands.
 
 `[TO CONFIRM]` the rating the console computes for each app, and that it matches the audience declared in the Console.

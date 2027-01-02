@@ -20,12 +20,12 @@
       "age": "13+"
     },
     {
-      "id": "la-barque-coincee",
-      "package": "ca.senttech.games.barque",
+      "id": "par-les-cornes",
+      "package": "ca.senttech.games.parlescornes",
       "code": 20189,
-      "titles": { "fr": "La barque coincée", "en": "The Stuck Boat" },
-      "start": "https://games.sent-tech.ca/?app=la-barque-coincee#/jeu/la-barque-coincee",
-      "colours": { "background": "#10465b", "foreground": "#f4e8cc" },
+      "titles": { "fr": "Par les cornes", "en": "By the Horns" },
+      "start": "https://games.sent-tech.ca/?app=par-les-cornes#/jeu/par-les-cornes",
+      "colours": { "background": "#3b1f7a", "foreground": "#f4f1ff" },
       "age": "13+"
     }
   ]

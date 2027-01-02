@@ -9,7 +9,7 @@ and [FORMS.md](FORMS.md).
 | Who | Step | Owner’s yes |
 | --- | --- | --- |
 | Owner | In `stp-platform/stp-games`, create the GitHub environment `games-android`. Restrict deployments to `main` and require approval by the appropriate reviewers. A read-only GitHub check on 2 January 2027 found no environment with that name. | Yes |
-| Owner | Create and back up the upload key using [the owner command and recovery instructions](../../android/README.md#owner-upload-key). The four required environment secrets are `ANDROID_KEYSTORE` (base64 JKS), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. After backup, set the repository Actions variable `ANDROID_SIGNING` to `enabled`. That variable was absent in the same read-only check. | Yes before key generation, setting secrets, or enabling signing |
+| Owner and swarm | Create and back up the shared upload key using [the owner commands and recovery instructions](../../android/README.md#owner-upload-key). The four environment secrets are `ANDROID_KEYSTORE` (base64 PKCS12), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Run the separate `enable` step after backup and secret verification to set `ANDROID_SIGNING`. It was absent in the read-only check. | Owner approved creation. Swarm reviews and runs the setup. Review before enabling signing. |
 | Conductor | Merge the reviewed branch into `main`. The pinball version code is now **20190**, above 20189. Before signing, compare it with the highest code already used for this package in Console and raise it if necessary. `CONTACT_EMAIL` is set to `contact@sent-tech.ca`. Both privacy URLs returned HTTP 200 on 2 January 2027. | Owner confirms any existing Play version code and approves deployment to the signing environment |
 | Conductor | Manually run **Actions → Android → Run workflow** on `main`, set `game` to `flipper` and leave `play_billing` off. Once the protected job is approved, download the sole AAB from `android-signed`. Get the icon, feature graphics and phone captures from `android-store-pictures`. | Yes for the signing approval |
 | Owner | Open or create the free app in Console. Go to **Testing → Internal testing → Create new release**, keep Google’s generated Play signing key, upload the one signed AAB, add the tester list and release notes, then start the internal rollout when the Console allows it. Use listing A if the Console asks for listing fields. | Yes before upload and rollout |
@@ -22,6 +22,16 @@ follow the upload. Use **App integrity → App signing → App signing key certi
 Digital Asset Links. `/.well-known/assetlinks.json` returned HTTP 404 on 2 January 2027. The conductor
 should add the Play fingerprint to `android/fingerprints.json` and deploy it before checking fullscreen
 on an installed build. [Android Play App Signing, checked 2 January 2027](https://developer.android.com/studio/publish/app-signing#configure-play-app-signing)
+
+## Recommendations for the owner’s open decisions
+
+| Point | Recommendation | Basis and owner confirmation |
+| --- | --- | --- |
+| Countries | Start with Canada for the first public rollout. | French and English listings and Canadian-dollar pricing fit the initial market. The owner confirms licensing, distribution, support and any expansion. |
+| Free first and purchase later | First internal pinball build with all ten tables free. Keep the ski and kart apps free. Enable the pinball purchase only after a separate internal billing trial. | The free path avoids merchant setup before first upload. The paid build requires signed-device purchase, refund, parental-gate and Play review checks. |
+| Currency | Use CAD for the initial Canadian offer. Verify both CAD 0.20 and CAD 0.50 in Console before promising them. | Play sets the actual amount. The owner changes the one-time product price after checking sales. |
+| Rating answers | Declare a game with no ads or chat. Describe pinball’s illustrated peril and weapon props, ski falls and contact, and kart slapstick as shown. | The owner classifies the actual content in IARC. Google returns the rating. Use [the proposed answers](FORMS.md). |
+| Age 13+ | Keep 13+ as a proposal until the owner confirms the actual Play audience. | The web ski listing explicitly starts at age seven. If the Play app is also aimed at children, declare the applicable ages and meet Families requirements before launch. |
 
 ## Before promotion or a billing trial
 

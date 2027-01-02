@@ -2,8 +2,8 @@
 
 One Android project (`android/`) builds one Trusted Web Activity per game of `android/games.json`:
 **Flipper des histoires** (`ca.senttech.games.flipper`), **Gomme brûlée**
-(`ca.senttech.games.gommebrulee`) and **La barque coincée**
-(`ca.senttech.games.barque`). Each app opens straight on its game of
+(`ca.senttech.games.gommebrulee`) and **Par les cornes**
+(`ca.senttech.games.parlescornes`). The ski app still needs to be created in Play Console. Each app opens straight on its game of
 `https://games.sent-tech.ca`, full screen (standalone display: no browser bar once the origin is
 verified, system bars kept), with its own name in French and English, its own colours, its own icon
 and its own splash. The downloads are free, without ads or a game account. Flipper has an optional
@@ -24,19 +24,18 @@ The time-up page offers
 no other game and no back link to the game itself; a new version is offered on the idle start
 screen, with its button, since the catalogue that usually offers it never shows there. Without the
 mark the site is unchanged. Sound and full screen come from the site itself (WebAudio, standalone
-display). Offline, the store texts say what is true: the three games are light and come with the
-first download of the visit — which can still be running when the first screen shows — and each
-table, circuit or level opened once is downloaded then and kept on the device.
+display). Flipper and the kart game keep downloaded tables and circuits on the device. The ski
+game has a larger on-demand pack for the course, rider models and scenery.
 
 ## Store pictures
 
 The Android workflow renders the artwork in Chromium and publishes it in the
 `android-store-pictures` artifact. The 512×512 icon and adaptive foreground use close-ups of the
-3D flipper and ball, kart in profile, or red boat. The boat icon uses the model drawn in the game,
-so changes to that model carry through on the next run. Each 1024×500 feature uses a single
+3D flipper and ball, kart in profile, or the dressed Sacha snowboarder from the ski game.
+Each 1024×500 feature uses a single
 wide play scene and its title in the site's Caprasimo typeface, with one graphic per language.
-The six 1080×1920 phone pictures in each language cover different tables, tracks or harbour
-puzzles. The harbour set includes the same hard board in 3D and 2D and a solved board.
+The six 1080×1920 phone pictures in each language cover different tables, kart tracks or ski riders.
+The ski set captures all five riders, with Sacha in two runs.
 The store texts are in `docs/play-store/STORE.md`.
 
 ## `/.well-known/assetlinks.json`
@@ -85,8 +84,9 @@ It covers one app and puts the Play distribution fingerprint after the first sig
    app of one game link the pages.
 3. **Create or open the Google Play Console developer account** and register the three packages;
    create the three app listings.
-4. **Enable Play App Signing** for each app and create its upload keystore. For the first pinball
-   key use the [owner command](../android/README.md#owner-upload-key). Put the keystore
+4. **Enable Play App Signing** for each app. Use the shared upload key made with the
+   [owner commands](../android/README.md#owner-upload-key). Each package gets its own Google-generated
+   distribution key. Put the shared upload keystore
    (base64) and its passwords in the secrets of the protected GitHub environment `games-android`
    (`ANDROID_KEYSTORE`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and
    set `ANDROID_SIGNING` to `enabled` under the repository's Actions variables. Protect the environment with required

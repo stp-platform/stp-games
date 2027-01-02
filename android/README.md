@@ -12,14 +12,14 @@ and its own splash.
 its French and English `titles`, its `start` address (the site, the mark `?app=<id>` that keeps the
 visit on this game alone, and `#/jeu/<id>`), its `colours` and its declared `age`.
 
-**The owner confirmed the three package names on 30 December 2026. A name is permanent once the app is at
-Google.**
+**A package name is permanent once the app is registered. The ski package replaces the boat in this
+project and still needs registration in Play Console.**
 
 | id | package | code | fr | en | age |
 | --- | --- | --- | --- | --- | --- |
 | `flipper` | `ca.senttech.games.flipper` | 20190 | Flipper des histoires | Storybook Pinball | 13+ |
 | `degringolade` | `ca.senttech.games.gommebrulee` | 20189 | Gomme brûlée | Burnt Rubber | 13+ |
-| `la-barque-coincee` | `ca.senttech.games.barque` | 20189 | La barque coincée | The Stuck Boat | 13+ |
+| `par-les-cornes` | `ca.senttech.games.parlescornes` | 20189 | Par les cornes | By the Horns | 13+ (proposed) |
 
 `scripts/android-games.mjs` validates the file and generates Android resources.
 
@@ -97,8 +97,9 @@ two artifacts, kept 7 days:
 **Signing.** A **manual dispatch on `main`** with a single `game` and repository Actions variable
 `ANDROID_SIGNING=enabled` can sign the one audited bundle. The owner restricts `games-android` to
 `main` and sets required reviewers. Following approval, the job makes `android-signed` with one
-AAB. The job passes the passwords to jarsigner through environment variables and removes the
-decoded keystore on exit. It also refuses
+AAB. Actions supplies the protected secrets to the signing step. The step removes their export
+before launching tools, passes passwords to jarsigner through file descriptors, and removes the
+decoded PKCS12 store on exit. It also refuses
 while `CONTACT_EMAIL` is empty in `src/pwa/privacy.ts`
 (`node scripts/android-contact.mjs`): the store listings need the privacy policy URL, and the
 pages and their links stay hidden without a contact. For the first Flipper upload, select `flipper`,
@@ -109,26 +110,50 @@ Locally, with JDK 21 and Gradle, run `node scripts/android-games.mjs check` and
 
 ### Owner upload key
 
-After approving key generation, create the protected `games-android` environment and sign into
-`gh` on the owner’s machine with access to its secrets. From the checkout run one command:
+The owner has approved creation. Swarm reads the script and then runs it on the owner’s machine
+with `gh` authenticated for repository settings. One RSA 2048 upload key with certificate common
+name **16987231 Canada Inc.** will serve all three apps. Google still generates a separate Play
+app-signing key for each package. The script uses OpenSSL, GnuPG, Git and GitHub CLI. Google
+requires an RSA upload key of at least 2048 bits, and JDK 21 `jarsigner` reads PKCS12.
+[Google Play Help](https://support.google.com/googleplay/android-developer/answer/9842756) · [JDK 21 jarsigner manual](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jarsigner.html)
+
+Use the owner’s GPG fingerprint, with the corresponding private key available for verification.
+Run from the checkout. The protected environment is a separate step before key generation.
 
 ```sh
-bash scripts/android-upload-key.sh setup "$HOME/.storybook-pinball-upload"
+bash scripts/android-upload-key.sh environment --reviewer rhanka
+bash scripts/android-upload-key.sh setup "$HOME/.stp-android-upload" --recipient "$OWNER_GPG_FINGERPRINT"
+bash scripts/android-upload-key.sh status
+bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --recipient "$OWNER_GPG_FINGERPRINT"
 ```
 
-The script needs `keytool` from a JDK, `openssl`, `git`, and `gh`. It creates a new private directory
-outside Git worktrees and keeps the JKS, password files, alias file, base64 JKS and public upload
-certificate at mode `0600`. It sends `ANDROID_KEYSTORE`, `ANDROID_STORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to the environment through standard input.
-If a secret upload stops midway, keep the original directory and use `resume` in place of `setup`
-with the same path. Verify existing environment secrets belong to this package before resuming.
+1. `environment` configures the exact `main` branch policy and reads it back. The selected reviewer
+   must be a verified repository owner. GitHub plan restrictions on required reviewers are reported.
+2. `setup` creates a new private directory outside Git and `/tmp`, containing only
+   `upload-backup.gpg` and the public `upload-certificate.pem`, both `0600`. It compares the
+   SHA-256 of the decrypted stream with the original before sending the four secrets over standard
+   input. The raw key, passwords and unwrapped PKCS12 stay in memory and pipes. The two PKCS12 password
+   secrets carry the same generated password because this store uses one password.
+3. `status` prints names and dates only. Copy `upload-backup.gpg` to separate owner-controlled
+   storage and keep access to its decryption key before the next step. Keep the public certificate
+   for Play upload-key registration and recovery.
+4. `enable` opens the backup again, checks the four secrets and the exact `main` policy, then sets
+   `ANDROID_SIGNING=enabled`. Manual dispatch on `main` with one app remains mandatory.
 
-Back up the entire directory to encrypted, owner-controlled storage with a second protected copy.
-Keep permissions `0700` for the directory and `0600` for the files. Keep the backup separate from
-the machine and retain access for future uploads. Never put the directory in Git, attach it to a
-ticket, or paste its contents into Console. Enable `ANDROID_SIGNING` in repository Actions variables
-after the backup. Keep the upload certificate for registration or recovery. Google provides the
-separate distribution certificate after Play App Signing is configured.
+For passphrase encryption, replace `--recipient "$OWNER_GPG_FINGERPRINT"` on both commands with
+`--passphrase-file /absolute/path/to/private-passphrase`. Provide an owner-controlled `0600` or
+`0400` file outside Git and `/tmp`, keep the passphrase in the owner’s password manager and remove
+the input file after use. The script reads that file through a descriptor and does not modify it.
+
+If secret installation stops after backup verification, use `status`, then replace `setup` with
+`resume` and use the original directory and encryption option. Resume installs the same four
+secrets from the original encrypted backup. If backup verification failed, no secrets were sent.
+Retry with a new directory or remove the empty directory before retrying.
+
+To disable signing and remove the GitHub setup, run `bash scripts/android-upload-key.sh undo`.
+It removes the repository variable first, then the four secrets and the dedicated environment.
+It leaves unrelated environment settings alone and reports them. It cannot recall artifacts,
+cancel existing runs, change the upload key registered in Play, or erase backup copies.
 
 ## The Android level Google asks for
 

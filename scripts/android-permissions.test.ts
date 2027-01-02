@@ -95,7 +95,7 @@ const zip = (entries: Entry[]): Buffer => {
 // ---------- The games of the test ----------
 
 const game = (id: string, name: string) => ({ id, package: `ca.senttech.games.${name}` });
-const games = [game('flipper', 'flipper'), game('degringolade', 'gommebrulee'), game('la-barque-coincee', 'barque')];
+const games = [game('flipper', 'flipper'), game('degringolade', 'gommebrulee'), game('par-les-cornes', 'parlescornes')];
 const receiver = (name: string): string => `ca.senttech.games.${name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
 
 // ---------- The manifest reader ----------

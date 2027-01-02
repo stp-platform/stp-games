@@ -158,59 +158,38 @@ games.sent-tech.ca, the publisher's free games site.
 
 ---
 
-## La barque coincée / The Stuck Boat — `ca.senttech.games.barque`
+## Par les cornes / By the Horns — `ca.senttech.games.parlescornes`
 
 ### Français
 
-**Titre (30 max — 17) :** La barque coincée
+**Titre** Par les cornes
 
-**Description courte (80 max — 63) :** Un puzzle de bateaux dans le port, gratuit, sans pub ni compte.
+**Description courte** Une course à ski ou en snowboard. Gratuite, sans publicité.
 
-**Description longue :**
+**Description longue**
 
-La barque coincée est un puzzle : les bateaux se serrent dans le port. Faites une place à la
-barque à voile pour qu'elle rejoigne la mer. Prévoyez où chaque bateau pourra passer et dans quel
-ordre les déplacer.
+Dévalez la Corne bleue à ski ou en snowboard. Choisissez l’un des cinq personnages et faites
+la course contre les quatre autres. Prenez un virage sur la neige, sautez du haut d’une bosse et
+retombez sur vos pieds pour charger vos cornes et accélérer.
 
-Gratuit, sans publicité, sans achat intégré et sans compte. L'application ouvre ce jeu sur
-games.sent-tech.ca, le site de jeux gratuits de l'éditeur.
-
-- Des niveaux qui apprennent à prévoir, en français et en anglais.
-- Se joue hors connexion une fois le premier téléchargement terminé ; les niveaux déjà ouverts sont
-  ensuite gardés sur l’appareil.
-- Au doigt, sur téléphone ou tablette.
-- L'application ouvre directement le jeu. Le bouton retour ramène des réglages au jeu, puis quitte l'application.
-- Les réglages des parents (mode éducatif, limites de temps) restent accessibles, désactivés par
-  défaut.
-- Les données du jeu restent sur l'appareil : progression, parties en cours, réglages.
-- Comme tout site, l'hébergeur voit les données de connexion habituelles (adresse IP, en-têtes du
-  navigateur) ; à l'ouverture du panneau de notation, la page lui demande si un service de comptes
-  existe — les comptes sont fermés en ligne aujourd'hui.
+Entraînez-vous avec les leçons de conduite et de figures, puis essayez les trois difficultés.
+Jouez d’un pouce sur téléphone ou tablette, en français ou en anglais. Le premier lancement
+télécharge les ressources du jeu. Gratuit, sans publicité, sans achat intégré et sans compte de jeu.
 
 ### English
 
-**Title (30 max — 14) :** The Stuck Boat
+**Title** By the Horns
 
-**Short description (80 max — 47) :** A harbour boat puzzle, free, no ads or account.
+**Short description** Ski or snowboard in a downhill race. Free, with no ads.
 
-**Long description :**
+**Full description**
 
-The Stuck Boat is a puzzle: the harbour is packed. Make room for the little sailboat to reach the
-sea. Plan where each boat can go and which one to move first.
+Race down Blue Horn on skis or a snowboard. Pick one of five riders and race the other four.
+Carve across the snow, jump off a bump and land a trick to fill your horns for a burst of speed.
 
-Free, with no ads, no in-app purchases and no account. The app opens this game on
-games.sent-tech.ca, the publisher's free games site.
-
-- Levels that teach planning, in French and in English.
-- Playable offline once the first download has finished; the levels already opened are then kept on
-  the device.
-- By touch, on phone or tablet.
-- The app opens straight to the game. Back returns from settings to the game, then leaves the app.
-- Parent settings (learning mode, time limits) stay reachable, off by default.
-- Game data stays on the device: progress, rounds in progress, settings.
-- Like any site, the host sees ordinary connection data (IP address, browser headers); when the
-  rating panel opens, the page asks the host whether an account service exists — accounts are
-  closed online today.
+Practise turns and tricks in the lessons, then try the three difficulty settings. Play with one
+thumb on your phone or tablet, in English or French. The first launch downloads the game files.
+Free, with no ads, in-app purchases or game account.
 
 ---
 

@@ -4,7 +4,7 @@ import type { Tools } from '../../detail/tools';
 import type { FittedSites } from '../../detail/shops';
 import { checkSurvey } from '../../detail/validate';
 import { survey } from '../../detail/survey';
-import { moreStreetDetail, pairedHorizon, type StreetId } from '../../streetChoices';
+import { moreStreetDetail, pairedElevation, pairedHorizon, type StreetId } from '../../streetChoices';
 import type facades from '../paris-rues-facades';
 import type avenues from '../paris-rues-sol';
 import type fixtures from '../paris-rues-mobilier';
@@ -27,6 +27,10 @@ export function optional(id: Exclude<StreetId, 'paris-etoile'>) {
       const sections = await Promise.all(names.map(name => read(name)));
       if (sections.some(part => !part)) return;
       if (id === 'paris-opera') sections.splice(5, 0, {});
+      if (pairedElevation(id)) {
+        const [map, fronts] = sections[6] as unknown[];
+        sections.splice(6, 1, map, fronts);
+      }
       if (pairedHorizon(id)) {
         const [first, second] = sections[9] as number[][][];
         sections.splice(9, 1, first, second);

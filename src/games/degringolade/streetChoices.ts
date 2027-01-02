@@ -10,9 +10,10 @@ export const sharedStreetDetail = ['facades', 'sol', 'mobilier', 'trottoirs'].ma
 export const etoileDetail = ['arc', 'facades', 'sol', 'rues0', 'rues1', 'fond0', 'fond1'].map(name => 'paris-etoile-' + name);
 // The three smaller horizons can keep their first two data bands together.
 export const pairedHorizon = (id: string) => id !== 'paris-iles';
+export const pairedElevation = (id: string) => id !== 'paris-opera';
 export const moreStreetDetail = (id: string) => [
   ...sharedStreetDetail,
-  ...['modele', ...(id === 'paris-opera' ? [] : ['monuments']), 'plan', 'rues0', 'rues1',
+  ...['modele', ...(id === 'paris-opera' ? [] : ['monuments']), 'plan', ...(pairedElevation(id) ? [] : ['rues0']), 'rues1',
     'fond0', ...(pairedHorizon(id) ? [] : ['fond1']), 'fond2'].map(name => id + '-' + name),
 ];
 export const simpleStreetSections = (id: StreetId) => [

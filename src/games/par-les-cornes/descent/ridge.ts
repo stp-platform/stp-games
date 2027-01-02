@@ -34,11 +34,18 @@ const NETS = {
   far: { columns: columns(2, 4, [1.2, 5, 14, 34, 80]), step: 5.4, fine: false, levels: 5 },
 } as const satisfies Record<string, Net>;
 
+// The meadow spends more columns on the files than on the low banks. Even the coarse mesh hits all four centres.
+const MEADOW_NETS = {
+  fine: { columns: columns(8, 3, [.6, 2, 5, 10, 17, 28, 46, 80]), step: 1.22, fine: true, levels: 3 },
+  middle: { columns: columns(8, 2, [1, 5, 12, 28, 48, 80]), step: 1.6, fine: false, levels: 2 },
+  far: { columns: columns(4, 1, [2, 10, 28, 48, 80]), step: 5.3, fine: false, levels: 2 },
+} as const satisfies Record<string, Net>;
+
 const F = newFrame(), A = newFrame(), B = newFrame(), C: Cross = newCross(), L: Cross = newCross();
 interface Point { x: number; y: number; z: number; a: number; out: number; up: number }
 
 /** A point of the surface. `s` at a break: just before it with `after` false, just after it with true. */
-function pointAt(way: Way, s: number, frame: Frame, { side, at, out }: Column, after: boolean, p: Point): Point {
+function pointAt(way: Way, s: number, frame: Frame, { side, at, out }: Column, after: boolean, p: Point, spring: boolean): Point {
   const i = s - way.from, t = side < 0 ? way.left : way.right;
   const flat = read(way.flat, i), r = read(t.r, i), angle = read(t.angle, i), vert = read(t.vert, i);
   const a = side * (at <= 1 ? flat * at : at <= 2 ? flat + r * angle * (at - 1) : flat + r * angle + vert * (at - 2));
@@ -51,6 +58,14 @@ function pointAt(way: Way, s: number, frame: Frame, { side, at, out }: Column, a
     const reach = frame.bend * side > 1e-4 ? Math.min(out, .72 / (frame.bend * side)) : out, flatOf = 3.6 * deck, d = Math.max(0, reach - flatOf);
     const rock = Math.min(1, d / 9), rough = (ridged(s / 27, side * reach / 21 + 40, 7) * .62 + ridged(s / 9.5, side * reach / 8 + 9, 3) * .3 + noise(s / 3.1, reach / 3, 5) * .08 - .42);
     high = near * Math.min(d, 11) + far * Math.max(0, d - 11) + rock * rough * (3.2 + .34 * d) * (1 - .55 * deck);
+    if (spring) {
+      // Break the long edges into snowy crests and fold the far edge down out of sight.
+      const ridge = ease((reach - 12) / 36);
+      high += ridge * (rough * 25 - 6) - 62 * ease((reach - 48) / 32);
+      if ((way.spec.id === 'crest' && side > 0) || (way.spec.id === 'moguls' && side < 0)) {
+        high -= (1 - ease(Math.min(s - way.from, way.to - s) / 98)) * d * .91;
+      }
+    }
     let px = ux + side * reach;
     if (shell > 0) {
       // Over a tube: a round back of snow, then the slope beside it.
@@ -80,20 +95,20 @@ export class Carver extends Shaper {
 export type Decorate = (o: Carver, way: Way, from: number, to: number, fine: boolean, few: boolean) => void;
 
 /** Sculpts a strip row by row: it can rest after each of them, so that a slow device never waits for a whole strip. */
-function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine, levels } }: Job, decorate: Decorate): Generator<undefined, Model> {
+function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine, levels }, spring }: Job, decorate: Decorate): Generator<undefined, Model> {
   o.clear(); o.put();
   const width = net.length, start = Math.floor(from / STRIP) * STRIP;
   const breaks = [...way.kicks.map((c) => c.s), ...way.gaps.map((g) => g.to)].filter((s) => s > from && s < to).sort((a, b) => a - b);
   const [p, q, e1, e2] = [point(), point(), point(), point()];
   const ends = [from, ...breaks, to];
   const put = (s: number, along: number, c: Column, after: boolean) => {
-    pointAt(way, s, F, c, after, p);
+    pointAt(way, s, F, c, after, p, spring);
     // The normal: from a step along and a step across, on this side of a break.
-    pointAt(way, along, A, c, after, e1);
+    pointAt(way, along, A, c, after, e1, spring);
     const sign = after ? 1 : -1, [tx, ty, tz] = [(e1.x - p.x) * sign, (e1.y - p.y) * sign, (e1.z - p.z) * sign], d = .12;
     const inner = c.out === 0, e = inner ? d / Math.max(1, c.at <= 1 ? 8 : 9) : .4;
     const one = inner ? (c.at >= 3 ? { ...c, at: 3 } : { ...c, at: Math.min(3, c.at + e) }) : { ...c, out: c.out + e }, two = inner ? { ...c, at: Math.max(0, c.at - e) } : { ...c, out: Math.max(0, c.out - e) };
-    pointAt(way, s, F, one, after, e1); pointAt(way, s, F, two, after, e2);
+    pointAt(way, s, F, one, after, e1, spring); pointAt(way, s, F, two, after, e2, spring);
     const [bx, by, bz] = [(e1.x - e2.x) * c.side, (e1.y - e2.y) * c.side, (e1.z - e2.z) * c.side];
     return [by * tz - bz * ty, bz * tx - bx * tz, bx * ty - by * tx] as const;
   };
@@ -112,6 +127,11 @@ function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine
         const steep = out > 2.2 ? clamp((.74 - up - .22 * rough) * 5, 0, 1) : 0, bed = .5 + .5 * Math.sin(y * 1.35 + 3 * rough);
         let solid = steep, color = mix(mix(0x3f3a5e, 0x8a7ca6, bed * .7 + .3 * rough), 0xc79a94, clamp(rough * 1.5 - .6, 0, 1) * .5);
         let cover = out > 1.5 ? -1 : iced - (angle < .6 ? clamp((c.at - 1.25) * 1.6, 0, 1) : 0), shade = 0, deep = 0;
+        if (spring && out > 1.5 && out < 48 && up > .73) {
+          const thaw = ease((rough + .18 * Math.sin(s / 42 + c.side) + .18 * (1 - up) - .42) * 3.7);
+          color = mix(0x346657, 0xbcd954, rough);
+          solid = thaw * ease(out / 6) * .76;
+        }
         if (gap) { cover = 1; deep = 1; solid = 0; }
         // Lines of dye: on the lips of a U, across a take-off and a landing, at the edges of a fast piece.
         const land = out ? undefined : way.gaps.find((g) => s >= g.to - .01 && s < g.to + 9 && (after || s > g.to + .02));
@@ -135,7 +155,11 @@ function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine
         }
         // Between the bumps the evening is already there.
         const field = out ? undefined : way.bumps.find((b) => s > b.from && s < b.to);
-        if (field) shade = Math.max(shade, .62 * (1 - clamp(heightAt(way, s, across) / field.high, 0, 1)) * ease(Math.min(s - field.from, field.to - s) / 12));
+        if (field) {
+          const hollow = 1 - clamp(heightAt(way, s, across) / field.high, 0, 1);
+          const dim = spring ? .84 * hollow * hollow : .62 * hollow;
+          shade = Math.max(shade, dim * ease(Math.min(s - field.from, field.to - s) / 12));
+        }
         if (angle > 2.6 && !out) shade = .55;
         o.paint(color, 'matte');
         o.snow(o.vertex(x, y, z, ...n), cover, s - start, across, shade * .92, deep, solid);
@@ -152,7 +176,7 @@ function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine
     frameAt(way, b, B); frameAt(way, after, F);
     for (let i = 0; i < width; i++) {
       const c = net[i];
-      pointAt(way, b, B, c, false, p); pointAt(way, after, F, c, true, q);
+      pointAt(way, b, B, c, false, p, spring); pointAt(way, after, F, c, true, q, spring);
       for (let j = 0; j <= levels; j++) {
         const t = (j / levels) ** (falls ? 1.8 : 1 / 1.8), y = p.y + (q.y - p.y) * t, depth = Math.abs((falls ? p.y : q.y) - y), jag = depth > .6 ? (ridged(i * .55, y / 7, 31) - .5) * Math.min(3.4, depth * .3) * (falls ? 1 : -1) : 0;
         const x = p.x + (q.x - p.x) * t + F.tx * jag, z = p.z + (q.z - p.z) * t + F.tz * jag, nx = (ridged(i * .55 + .4, y / 7, 31) - ridged(i * .55 - .4, y / 7, 31)) * 1.1, lean = falls ? 1 : -1;
@@ -171,33 +195,34 @@ function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine
   return o.model();
 }
 
-interface Job { readonly key: string; readonly way: Way; readonly from: number; readonly to: number; readonly net: Net; /** For a slow device: one thing in three beside the run. */ readonly few: boolean }
+interface Job { readonly spring: boolean; readonly key: string; readonly way: Way; readonly from: number; readonly to: number; readonly net: Net; /** For a slow device: one thing in three beside the run. */ readonly few: boolean }
 /** Milliseconds of a frame for the strip that is being made: ahead of its time, or when it is missing in the picture. */
 const SHARE = 3;
 /**
  * The strips around a rider: of 32 metres close to them, of 64 metres farther on, so that the whole mountain is about ten calls. They are made ahead,
  * before they are needed, one at a time and a few milliseconds in each frame: no frame waits for the snow.
  */
-export function createRidge(track: Track, decorate: Decorate) {
+export function createRidge(track: Track, decorate: Decorate, spring = false) {
+  const nets = spring ? MEADOW_NETS : NETS;
   interface Slot { key: string; net: Net; few: boolean; readonly name: string; readonly carver: Carver; readonly model: Model & { revision: number } }
   const slots = new Map<string, Slot>(), free: Slot[] = [];
   let names = 0;
-  const fresh = (): Slot => free.pop() ?? { key: '', net: NETS.far, few: false, name: `ridge-${names++}`, carver: new Carver(9000), model: { vertices: new Float32Array(0), indices: new Uint32Array(0), revision: 0 } };
+  const fresh = (): Slot => free.pop() ?? { key: '', net: nets.far, few: false, name: `ridge-${names++}`, carver: new Carver(9000), model: { vertices: new Float32Array(0), indices: new Uint32Array(0), revision: 0 } };
   const jobs = (list: Job[], k: number, size: number, now: Way, net: Net, few: boolean, both = false) => {
     for (const way of track.ways) {
       const [from, to] = [Math.max(way.from, k * STRIP), Math.min(way.to, (k + size) * STRIP)];
       // Once in a way of a fork, the other one is behind a wall.
-      if (from < to && (both || way === now || way.from !== now.from || way.to !== now.to)) list.push({ key: `${way.index}:${k}:${size}`, way, from, to, net: net !== NETS.far && way.from > now.from && way.to !== track.ways.at(-1)!.to ? (few ? NETS.far : NETS.middle) : net, few });
+      if (from < to && (both || way === now || way.from !== now.from || way.to !== now.to)) list.push({ spring, key: `${way.index}:${k}:${size}`, way, from, to, net: net !== nets.far && way.from > now.from && way.to !== track.ways.at(-1)!.to ? (few ? nets.far : nets.middle) : net, few });
     }
   };
   const wanted = (s: number, way: number, low: boolean) => {
-    const show: Job[] = [], soon: Job[] = [], here = Math.floor(s / STRIP), now = track.ways[way], edge = 2 * Math.ceil((here + 2) / 2), close = low ? NETS.middle : NETS.fine;
+    const show: Job[] = [], soon: Job[] = [], here = Math.floor(s / STRIP), now = track.ways[way], edge = 2 * Math.ceil((here + 2) / 2), close = low ? nets.middle : nets.fine;
     // The eye is eight metres behind the rider: the strip behind it is not seen.
     for (let k = Math.max(0, Math.floor((s - BEHIND) / STRIP)); k < edge; k++) jobs(show, k, 1, now, close, low);
     let far = edge;
-    for (; far <= here + (low ? 7 : 9); far += 2) jobs(show, far, 2, now, NETS.far, low);
+    for (; far <= here + (low ? 7 : 9); far += 2) jobs(show, far, 2, now, nets.far, low);
     // What comes next: the far strip that will be cut in two, and the one that comes out of the mist.
-    jobs(soon, edge, 1, now, close, low); jobs(soon, edge + 1, 1, now, close, low); jobs(soon, far, 2, now, NETS.far, low);
+    jobs(soon, edge, 1, now, close, low); jobs(soon, edge + 1, 1, now, close, low); jobs(soon, far, 2, now, nets.far, low);
     // Past the meeting of two ways, the eye still sees the mouth of the other one.
     if (now.to - s < 2 * STRIP) jobs(soon, Math.floor((now.to - BEHIND) / STRIP), 1, now, close, low, true);
     return { show, soon };
@@ -222,7 +247,7 @@ export function createRidge(track: Track, decorate: Decorate) {
     /** Start with a coarse patch under the rider. Detail and the rest of the snow come during the countdown. */
     prime(s: number, way = 0, low = false) {
       const [job] = wanted(s, way, low).show;
-      if (job && !slots.has(job.key)) make({ ...job, net: NETS.far, few: true }, Infinity);
+      if (job && !slots.has(job.key)) make({ ...job, net: nets.far, few: true }, Infinity);
     },
     /** `whole`: in the race no strip of the picture may be missing. One that its turn has not reached is finished at once, whatever its time. Returns how many are missing. */
     draw(r: Renderer3D, s: number, way: number, low: boolean, whole = false) {

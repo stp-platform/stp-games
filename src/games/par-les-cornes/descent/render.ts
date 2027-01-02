@@ -49,10 +49,15 @@ export class RunRenderer extends SteppedRenderer {
     n = vec4(n, 0.0) * m;
   }`);
     fragment = fragment.replace(/float page\s*=\s*round\(vUV\.z\);/, `$&
-  if (page == -5.0) {
+  if (page == -5.0 || page == -6.0) {
     vec4 photo = texture(modelAtlas, vUV.xy);
     if (photo.a < 0.48) discard;
     vec3 srgb = mix(photo.rgb * 12.92, 1.055 * pow(max(photo.rgb, vec3(1e-6)), vec3(1.0 / 2.4)) - 0.055, step(0.00313, photo.rgb));
+    if (page == -6.0) {
+      // Spring on the same mountain range. Keep the pink on the sunny slopes and cool the shadows.
+      float light = dot(srgb, vec3(.28, .52, .20));
+      srgb = mix(vec3(.12,.30,.63), vec3(1.,1.,1.), light) + (srgb - light) * vec3(.56,.36,.55);
+    }
     res = vec4(srgb, 1.0);
     return;
   }

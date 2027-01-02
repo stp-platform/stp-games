@@ -8,7 +8,7 @@ const F: Frame = newFrame(), C = newCross(), TAU = Math.PI * 2, { sin, cos, abs,
 const INKS = [0xff3f7f, 0xffb52e, 0x19c6c9, 0x7a4dff, 0xff6a1a];
 
 /** A place on the run or beside it: `out` metres beyond the lip, `up` over the snow. Returns x, y, z and the heading. */
-function spot(way: Way, s: number, a: number, up = 0, out = 0): [number, number, number, number] {
+export function spot(way: Way, s: number, a: number, up = 0, out = 0): [number, number, number, number] {
   frameAt(way, s, F);
   const side = Math.sign(a) || 1, lip = crossAt(way, s, side * 999, C), beyond = out > 0;
   const c = beyond ? crossAt(way, s, side * lip.lip, C) : crossAt(way, s, a, C);
@@ -27,7 +27,7 @@ export function pine(o: Carver, [x, y, z]: readonly number[], size: number, seed
     o.paint(mix(0xdfe9ff, 0xfff1e6, chance(seed, t, 9))).ring(r * .8, low + .36, .03, high + .1, sides, .42);
   }
 }
-const pole = (o: Carver, [x, y, z, h]: readonly number[], high: number, color: number, flag: number, turn = 0) => {
+export const pole = (o: Carver, [x, y, z, h]: readonly number[], high: number, color: number, flag: number, turn = 0) => {
   o.put(x, y, z, 0, -h, 0).paint(color).ring(.045, -.3, .035, high, 5);
   if (flag) o.net(4, 1, (u, v) => [turn * (.05 + u * 1.15), high - .08 - v * (.62 - .2 * u), .16 * sin(u * 5) * u], flag, true);
 };
@@ -43,7 +43,7 @@ const torch = (o: Carver, p: readonly number[], color = 0xffb347) => {
   o.turned([[.05, 2.25], [.2, 2.45], [.14, 2.85], [0, 3.3]], (_, v) => mix(0xfff3c0, color, v), 7, 1.5);
 };
 /** Someone who watches: arms up, in colours. */
-const fan = (o: Carver, [x, y, z]: readonly number[], turn: number, seed: number) => {
+export const fan = (o: Carver, [x, y, z]: readonly number[], turn: number, seed: number) => {
   const jacket = INKS[Math.floor(chance(seed, 1, 2) * 5)], hat = INKS[Math.floor(chance(seed, 2, 2) * 5)], h = 1.5 + .3 * chance(seed, 3, 2);
   o.put(x, y, z, 0, turn, 0, h / 1.7).turned([[.2, .74], [.27, .82], [.25, 1.1], [.22, 1.36], [.08, 1.46]], jacket, 7);
   for (const s of [-1, 1]) o.tube([[s * .15, -.3, .02], [s * .1, .82, 0]], .095, 0x2b2440, 5, 1);
@@ -58,7 +58,7 @@ export function horns(o: Carver, [x, y, z, h]: readonly number[], wide: number, 
     o.put(x, y, z, 0, -h, 0, size).tube(way, (t) => (.9 * (1 - t) ** .72 + .05) * (1 + .2 * ring(t)), (u) => mix(low, high, ring(u)), fine ? 10 : 6, fine ? 15 : 7, glow);
   }
 }
-const chalet = (o: Carver, [x, y, z]: readonly number[], turn: number, size: number, seed: number) => {
+export const chalet = (o: Carver, [x, y, z]: readonly number[], turn: number, size: number, seed: number) => {
   o.put(x, y, z, 0, turn, 0, size).paint(mix(0x6b3b2c, 0x935a3a, chance(seed, 1, 1))).box(0, 1.4, 0, 5, 3.4, 4.2);
   o.paint(0x54302a).box(0, -.5, 0, 5.3, 1.4, 4.5);
   for (const s of [-1, 1]) o.net(1, 1, (u, v) => [(u - .5) * 6.4, 5.1 - v * 2.4, s * v * 3.1], 0xf4f2ff, true), o.net(1, 1, (u, v) => [(u - .5) * 6.5, 4.96 - v * 2.4, s * v * 3.14], 0x54302a, true);
@@ -76,7 +76,7 @@ const hoop = (o: Carver, [x, y, z, h]: readonly number[], wide: number, high: nu
   const points: Vec[] = Array.from({ length: 9 }, (_, i) => { const a = PI * (i / 8); return [cos(a) * wide * (1 + .08 * (chance(seed, i, 1) - .5)), sin(a) * high - 2 * Number(i === 0 || i === 8), (chance(seed, i, 2) - .5) * 1.6]; });
   o.put(x, y, z, 0, -h, 0).tube(points, (t) => thick * (1 + .5 * abs(t * 2 - 1) + .25 * sin(t * 31 + seed)), (u, v) => mix(0x3db7e4, 0xeafaff, .5 + .5 * sin(v * TAU + u * 9)), fine ? 9 : 6, fine ? 3 : 2, .12);
 };
-const banner = (o: Carver, way: Way, s: number, wide: number, high: number, one: number, two: number) => {
+export const banner = (o: Carver, way: Way, s: number, wide: number, high: number, one: number, two: number) => {
   const [x, y, z, h] = spot(way, s, 0);
   o.put(x, y, z, 0, -h, 0);
   for (const e of [-1, 1]) o.paint(0x2b2440).ring(.16, -1, .12, high + 1, 7, 0, e * wide, 0);

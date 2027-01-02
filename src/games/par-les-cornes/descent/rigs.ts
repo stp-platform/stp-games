@@ -91,10 +91,10 @@ export function retainRigs(play = false): () => void {
   };
 }
 
-export function createHorizon() {
+export function createHorizon(spring = false) {
   const lifetime = new AbortController();
   const horizon = new URL('./assets/horizon.webp', import.meta.url).href;
-  const far = streamed(horizon, lifetime.signal, async (reply) => band(await createImageBitmap(await reply.blob(), { premultiplyAlpha: 'none' })), (model) => model.atlas?.close());
+  const far = streamed(horizon, lifetime.signal, async (reply) => band(await createImageBitmap(await reply.blob(), { premultiplyAlpha: 'none' }), spring), (model) => model.atlas?.close());
   return {
     horizon: (): Model | undefined => far(),
     dispose() { lifetime.abort(); far()?.atlas?.close(); },

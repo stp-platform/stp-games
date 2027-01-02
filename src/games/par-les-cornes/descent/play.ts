@@ -2,7 +2,7 @@
 import { perspective } from '../../../gl3d/matrix';
 import { MODEL_FLOATS, type Model } from '../../../gl3d/renderer';
 import { half } from '../../../gl3d/bake';
-import type { EyeView, Renderer3D } from '../../../gl3d/types';
+import type { EyeView, Renderer3D, SceneLook } from '../../../gl3d/types';
 import { CREW, SIGNED } from './crew';
 import { decorate } from './decor';
 import { blendPoses, JOINTS, POSES } from './rig';
@@ -10,8 +10,8 @@ import { type Outfit, raceOutfits, wardrobe } from './wardrobe';
 import { DT, type Race, type Rider, speedOf } from '../race';
 import { RIDERS } from '../riders';
 import { chance, clamp, crossAt, ease, type Frame, frameAt, isGap, liftAt, newCross, newFrame, newLift, read, type Under, underAt } from '../ribbon';
-import { createRidge } from './ridge';
-import { look } from './light';
+import { createRidge, type Decorate } from './ridge';
+import { look as dusk } from './light';
 
 const near = (v: number, to: number, rate: number, dt: number) => v + (to - v) * (1 - Math.exp(-rate * dt));
 const { sin, cos, atan2, hypot, max, min, abs, PI } = Math, TAU = PI * 2;
@@ -45,8 +45,15 @@ function discsFor(riders: number): Model & { revision: number } {
 interface Figure { clothes?: readonly [Outfit, Outfit]; readonly weights: Float32Array<ArrayBuffer>; readonly world: Float32Array<ArrayBuffer>; readonly trail: number[][]; readonly tail: Tail; /** The track has grown since it was last drawn. */ grown: boolean; sign: number; swing: number; swingV: number; lastY: number }
 interface Flake { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; kind: 0 | 1 | 2; tint: number; seed: number }
 
-export function createPlay(race: Race, seat: number, clothes = wardrobe) {
-  const crafts = race.riders.map((r) => RIDERS[r.id].craft), ridge = createRidge(race.track, decorate(race.shut)), sheet = sheetFor(race.riders.length), discs = discsFor(race.riders.length);
+export interface Valley {
+  readonly light: SceneLook;
+  readonly decorate: Decorate;
+  readonly sky: (track: Race['track']) => (r: Renderer3D, s: number, time: number, low: boolean) => void;
+}
+
+export function createPlay(race: Race, seat: number, clothes = wardrobe, valley?: Valley) {
+  const look = valley?.light ?? dusk, sky = valley?.sky(race.track);
+  const crafts = race.riders.map((r) => RIDERS[r.id].craft), ridge = createRidge(race.track, valley?.decorate ?? decorate(race.shut), !!valley), sheet = sheetFor(race.riders.length), discs = discsFor(race.riders.length);
   let slow = false;
   const figures = race.riders.map((): Figure => ({ weights: new Float32Array(POSES), world: new Float32Array(JOINTS * 4), trail: [], tail: newTail(), grown: false, sign: 0, swing: 0, swingV: 0, lastY: 0 }));
   const wanted = raceOutfits(race.riders.map((r) => r.id), race.riders[seat].id);
@@ -180,6 +187,7 @@ export function createPlay(race: Race, seat: number, clothes = wardrobe) {
       const low = slow = r3.level === 'low' || r3.level === 'plain';
       r3.begin(camera, look);
       if (far) { r3.push(); r3.translate(...eye); r3.still('far', () => far, () => {}, far); r3.pop(); }
+      sky?.(r3, me.s, race.time, low);
       // A lesson begins anywhere: there the snow comes strip by strip, as before the start.
       const missing = ridge.draw(r3, me.s, me.way, low, race.time > 0 && race.riders.length > 1);
 

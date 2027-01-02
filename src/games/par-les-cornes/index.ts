@@ -3,7 +3,7 @@ import type { GameContext, GameInstance, GameModule, GameShape, Outcome } from '
 import { worded } from '../../core/words';
 import { box, coverPicture } from './box';
 import { CORNE_BLEUE, MARKS } from './corneBleue';
-import { createPlay } from './descent/play';
+import { createPlay, type Valley } from './descent/play';
 import { RunRenderer } from './descent/render';
 import { createHorizon, retainRigs, rigLoadFailed } from './descent/rigs';
 import { createHand } from './hand';
@@ -53,19 +53,27 @@ function tipOf(race: Race): Tip | '' {
   return '';
 }
 
-function create(ctx: GameContext): GameInstance {
+/** Only the private entry can supply another run. Lessons and the catalogue still use the glacier. */
+export interface TrialRun {
+  readonly track: () => Track;
+  readonly valley: Valley;
+  tip(race: Race): string;
+}
+
+export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
   const level = (ctx.options.niveau in LEVELS ? ctx.options.niveau : 'tranquille') as Level, hero: RiderId = isRider(ctx.options.qui) ? ctx.options.qui : 'sacha';
   const flat = ctx.prepared === COVER, lesson = LESSONS[ctx.prepared ?? ''], memory = recall(ctx.progress);
+  const run = lesson || flat ? undefined : trial;
   const needsPicture = typeof window !== 'undefined';
   // A text of a later version says that the game is known, and nothing else.
   const races = memory.sealed ? HELPED : memory.races;
   const others = RIDER_IDS.filter((id) => id !== hero);
   for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(ctx.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-  const help = lesson ? LEVELS.tranquille : races === 0 ? FIRST : LEVELS[level];
-  const race = createRace(track(), lesson ? [hero] : [hero, ...others], Math.floor(ctx.random() * 1e9), help), me = race.riders[0];
+  const help = lesson ? LEVELS.tranquille : !run && races === 0 ? FIRST : LEVELS[level];
+  const race = createRace(run?.track() ?? track(), lesson ? [hero] : [hero, ...others], Math.floor(ctx.random() * 1e9), help), me = race.riders[0];
   const status = signal(texts.ready), outcome = signal<Outcome | null>(null), progress = signal(ctx.progress ?? ''), tension = signal(0);
   const hand = createHand(), own = idle(), commands = race.riders.map((_, i) => (i ? null : own)), sounds = createSounds(ctx), note = { text: '', big: false, age: 99 };
-  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, tip: Tip | '' = '', done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
+  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, tip = '', done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
   let scene: ReturnType<typeof createPlay> | undefined, horizon: ReturnType<typeof createHorizon> | undefined, snowReady = false;
   const releaseRigs = flat ? undefined : retainRigs(true);
   const startError = computed(() => releaseRigs && rigLoadFailed.value ? texts.ridersMissing : '');
@@ -134,13 +142,16 @@ function create(ctx: GameContext): GameInstance {
       }
       tell();
       tension.value = Math.round(Math.min(1, me.s / race.track.length) * 20) / 20;
-      const next = races < HELPED ? tipOf(race) : '';
-      if (next !== tip) { tip = next; if (tip) status.value = worded(texts.tips[tip]); }
+      const key = !run && races < HELPED ? tipOf(race) : '';
+      const next = run ? run.tip(race) : key ? worded(texts.tips[key]) : '';
+      if (next !== tip) { tip = next; if (tip) status.value = tip; }
       if (me.finish === null) return;
       if (done === null) {
-        const kept = after(memory, level, me.finish);
-        record = kept.record;
-        if (!memory.sealed) progress.value = written(kept.memory);
+        if (!run) {
+          const kept = after(memory, level, me.finish);
+          record = kept.record;
+          if (!memory.sealed) progress.value = written(kept.memory);
+        }
         status.value = me.rank ? texts.atFinish(texts.places[me.rank]) : texts.first;
       }
       done = (done ?? 0) + DT;
@@ -157,12 +168,12 @@ function create(ctx: GameContext): GameInstance {
       }
       // On a flat screen the page tells the result where the board was.
       if (cloud > 0) r.rect(-shape.width, -shape.height, shape.width * 3, shape.height * 3, [...CLOUD.color, Math.min(1, cloud)]);
-      drawHud(r, race, { seat: 0, note, tip: tip && worded(texts.tips[tip]), best: memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
+      drawHud(r, race, { seat: 0, note, tip, best: run ? undefined : memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
     },
     render3d: flat ? undefined : (r3) => {
       calm = r3.reducedMotion;
-      if (!scene) { scene = createPlay(race, 0); scene.prime(r3.level === 'low' || r3.level === 'plain'); }
-      horizon ??= createHorizon();
+      if (!scene) { scene = createPlay(race, 0, undefined, run?.valley); scene.prime(r3.level === 'low' || r3.level === 'plain'); }
+      horizon ??= createHorizon(!!run);
       const since = clock - drawn;
       snowReady = scene.draw(r3, Math.min(.1, since), clock * 1000, horizon.horizon());
       if (lesson) cloud = snowReady ? Math.max(0, cloud - since / CLOUD.seconds) : 1;
@@ -198,7 +209,7 @@ const game: GameModule = {
     ],
     tutorial: Object.keys(LESSONS).map((prepared, i) => ({ ...texts.lessons[i], start: { prepared }, action: prepared })),
   },
-  create,
+  create: (ctx) => descent(ctx),
   createShowcase: createShow,
   kept(progress) {
     const times = Object.values(recall(progress).best);

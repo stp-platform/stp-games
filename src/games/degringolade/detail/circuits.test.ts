@@ -3,7 +3,7 @@ import { assemble, unpack, type Point, type Sections } from '../parts/streets/la
 import { section } from '../testStreets';
 import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
-import type { Elevations } from './stone';
+import { splitParcel, type Elevations } from './stone';
 
 const drawings = import.meta.glob<Elevations>('./data/*.json', { import: 'default' });
 
@@ -30,6 +30,24 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
     });
   });
 }
+
+it('steps the upper floors back from the shop row on rue Lepic at every level of detail', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const { rows, setbacks } = await drawings['./data/montmartre.json']();
+  const b = houses[71], ring = b.rings[0];
+  const [rear, shops] = splitParcel(b, setbacks![71]);
+  expect(shops.height).toBe(6.82);
+  expect(rear.height).toBe(b.height);
+  expect(shops.rings[0].slice(0, 3)).toEqual(ring.slice(0, 3));
+  expect(shops.rings[0].slice(3).reverse()).toEqual(rear.rings[0].slice(0, 3));
+  for (let i = 0; i <= 2; i++) {
+    const [x, z] = rear.rings[0][i];
+    expect(x).toBeLessThan(ring[i][0]);
+    expect(Math.hypot(x - ring[i][0], z - ring[i][1])).toBeCloseTo(5.8);
+  }
+  for (const f of rows[71]!.slice(0, 2)) expect(f[3].at(-1)).toEqual(shops.height);
+});
 
 it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the corner', async () => {
   const { rows } = await drawings['./data/invalides.json']();

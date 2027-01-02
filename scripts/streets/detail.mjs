@@ -119,7 +119,7 @@ export function compile(dir) {
   const plan = join(out,'premier-plan.json');
   const first = id==='montmartre' && existsSync(plan) ?
     new Set(read(plan).records.map(r => r.id+'/'+r.edge)) : null;
-  const sheets = [], rows = [], colours = [], bases = {};
+  const sheets = [], rows = [], colours = [], bases = {}, setbacks = {};
   const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
     const index = ordered.indexOf(record), b = houses[index], edit = edits.buildings?.[record.id] ?? {};
@@ -197,6 +197,17 @@ export function compile(dir) {
       }
       drawings.push(drawing);
     }
+    if (edit.setback) {
+      // A low run of shops may share one footprint with a taller rear block.
+      const [start,end,depth,height] = edit.setback;
+      assert(!excluded && Number.isInteger(start) && Number.isInteger(end));
+      assert(start>=0 && start<=end && end+1<ring.length && depth>0 && height>0 && height<b.height);
+      assert(distance(ring[start],ring[end+1])>0);
+      for(let i=start;i<=end;i++) assert(drawings.some(f=>f[0]===i && f[3].at(-1)===height));
+      assert(!drawings.some(f=>(f[9]&4) && (f[0]<start || f[0]>end)));
+      sheet.setback={start,end,depth,height,source:'estimated'};
+      setbacks[index]=edit.setback;
+    }
     for(const f of edit.faces??[]) assert(sheet.faces.some(s=>s.sourceEdges.includes(f.edge)),record.id+' missing edge '+f.edge);
     rows.push(excluded ? null : drawings);
   }
@@ -239,7 +250,8 @@ export function compile(dir) {
     return [x,z];
   });
   const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,islands,stairs,fences,garden,bases:Object.keys(bases).length?bases:undefined,
-    lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined})+'\n';
+    lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined,
+    setbacks:Object.keys(setbacks).length?setbacks:undefined})+'\n';
   const dest = root+'/detail/data';
   mkdirSync(out,{recursive:true});
   mkdirSync(dest,{recursive:true});

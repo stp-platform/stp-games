@@ -12,6 +12,7 @@ import { garden, square } from './square';
 import { fixtures } from './fixtures';
 
 type Drawing = [...Front, flags: number, stacks: number, fronts?: number[][]];
+type Setback = [start: number, end: number, depth: number, height: number];
 export interface Elevations {
   version: number;
   id: string;
@@ -20,6 +21,7 @@ export interface Elevations {
   objects?: number[][];
   exits?: number[][];
   bases?: Record<number,number[]>;
+  setbacks?: Record<number, Setback>;
   islands?: Point[][];
   stairs?: number[][];
   fences?: Point[][];
@@ -401,6 +403,22 @@ function furniture({ m, detail }: Site, kind: number, [x, z]: Point, y: number) 
   }
 }
 
+// The mapped outer ring runs right to left along the street. Move the
+// high part inward along its normal. Both roofs use the same seam.
+export function splitParcel(b: Building, [start, end, depth, height]: Setback): [Building, Building] {
+  const [ring, ...holes] = b.rings;
+  const [x, z] = ring[start], [u, v] = ring[end + 1];
+  const k = depth / Math.hypot(u - x, v - z);
+  const front = ring.slice(start, end + 2);
+  const seam = front.map(([a, c]): Point => [a - (v - z) * k, c + (u - x) * k]);
+  const rear = [...ring.slice(0, start), ...seam, ...ring.slice(end + 2)];
+  const shell = { ...b, ordinary: true, fronts: undefined };
+  return [
+    { ...shell, rings: [rear, ...holes] },
+    { ...shell, height, rise: 0, floors: 2, rings: [[...front, ...seam.slice().reverse()]] },
+  ];
+}
+
 export function decorate(data: Elevations, sites: Sites): Sites {
   // In the cheaper tiers the existing atlas shares stone, slate and glazing
   // across houses. Short returns keep their glazing when the corner passes.
@@ -456,6 +474,18 @@ export function decorate(data: Elevations, sites: Sites): Sites {
       const faces = data.rows[index];
       const finish = data.colours?.[index];
       const b = finish ? { ...original, wall: finish[0], roof: finish[1] } : original;
+      const step = data.setbacks?.[index];
+      if (faces && step) {
+        // T131, rue Lepic. The tall block is behind a single upper storey.
+        // Keep the rear block inexpensive even on the near mesh.
+        const [rear, front] = splitParcel(b, step);
+        const far = { ...site, detail: 0 as const };
+        building(far, rear, y, tops, ground, 'B');
+        building(far, front, y, tops, ground, site.detail < 2 ? 'B' : undefined);
+        const low = { ...b, height: step[3], rise: 0 };
+        for (const f of faces) if (f[0] >= step[0] && f[0] <= step[1]) facade(site, low, y, f, finish);
+        return;
+      }
       if (faces && site.detail < 2) {
         // At the far end of the avenue the atlas already has the shadow
         // of each course. Omit the duplicate extruded bands on returns.

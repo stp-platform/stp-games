@@ -35,7 +35,7 @@ afterAll(() => vi.unstubAllEnvs());
 const original = ['', '-0', '-1', '-sites'].map(suffix => 'degringolade/paris-etoile' + suffix);
 const extras = ['arc', 'facades', 'sol', 'rues0', 'rues1', 'fond0', 'fond1'].map(name => 'degringolade/paris-etoile-' + name);
 const streetPacks = [...original, ...extras].sort();
-const skiPrints = (files: Bundle) => ['descent-light', 'descent-dark', 'turn-light', 'turn-dark'].map((name) => {
+const skiPrints = (files: Bundle) => ['descent-light', 'descent-dark', 'turn-light', 'turn-dark', 'meadow'].map((name) => {
   const paths = Object.keys(files).filter(path => new RegExp(`^assets/place-${name}-[\\w-]{8}\\.webp$`).test(path));
   expect(paths, name).toHaveLength(1);
   return paths[0];
@@ -319,6 +319,11 @@ it('gives each game a file of its own, within the limits, and none to the page',
   // Every world of Petit Saut is kept with the app, whole. The parts of the other games wait for the player.
   const kept = findKept(plan(files), games);
   const choices = [...findParts(plan(files), games)];
+  const meadow = 'par-les-cornes/pre-des-ballons';
+  const meadowFiles = packs.get(meadow)!;
+  expect(meadowFiles).toEqual(expect.arrayContaining(choices.find(([name]) => name === meadow)![1]));
+  expect(modulesOf(meadowFiles).some(path => path.endsWith('/descent/balloons.ts'))).toBe(true);
+  expect(modulesOf(packs.get('par-les-cornes')!).some(path => path.endsWith('/descent/balloons.ts'))).toBe(false);
   const whole = (id: string) => choices.filter(([name, list]) => name.startsWith(`${id}/`) && list.every((path) => kept.includes(path))).length;
   expect(whole('petit-saut')).toBe(4);
   for (const { id } of games) if (id !== 'petit-saut') expect(whole(id), id).toBe(0);

@@ -1,11 +1,13 @@
 import type { ComponentProps, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Carousel } from '../../carousel/Carousel';
+import { Carousel, type CarouselItem } from '../../carousel/Carousel';
 import type { CarouselController } from '../../carousel/core';
+import { openings } from '../../shell/loading/opening';
 import { previewTravel } from '../../carousel/pose';
 import type { GameSelection } from '../../core/contract';
 import { GLRenderer } from '../../gl/renderer';
 import { readTheme } from '../../gl/theme';
+import { partOf } from '../../core/parts';
 import { FlatCanvas } from '../../shell/FlatCanvas';
 import { showcaseFrames } from '../../shell/showcaseFrames';
 import { Chips } from '../../shell/StartScene';
@@ -13,14 +15,13 @@ import { Icon } from '../../shell/theme/Icon';
 import { coverPicture } from './picture';
 import { RunRenderer } from './descent/render';
 import { rigLoadFailed } from './descent/rigs';
-import { courses, firstCourse, isCourse, levelOption, type Course } from './index';
+import game, { firstCourse, levelOption } from './index';
 import { isRider, RIDER_IDS, type RiderId } from './riders';
 import { createShow } from './show';
 import { texts } from './texts';
 import './selection.css';
 
 const riders = RIDER_IDS.map(id => ({ id, label: texts.riders[id] }));
-const slopes = (Object.keys(courses) as Course[]).map(id => ({ id, label: texts.courses[id] }));
 
 function RiderStage({ index, position, redraw, onFallback }: {
   index: number;
@@ -95,10 +96,14 @@ function RiderPicture({ rider }: { rider: RiderId }) {
   return <canvas ref={canvas} class="cornes-picture" />;
 }
 
-export function Selection({ options, age, onClose, onStart }: ComponentProps<GameSelection['Panel']>) {
+type SelectionProps = ComponentProps<GameSelection['Panel']> & {
+  slopes: readonly CarouselItem[];
+};
+
+export function Selection({ options, age, onClose, onStart, slopes }: SelectionProps) {
   const initial = RIDER_IDS.indexOf(isRider(options.qui) ? options.qui : 'sacha');
   const [index, setIndex] = useState(initial);
-  const [course, setCourse] = useState(isCourse(options.piste) ? options.piste : firstCourse);
+  const [course, setCourse] = useState(slopes.find(item => item.id === options.piste)?.id ?? firstCourse);
   const [level, setLevel] = useState(age === '7-10' ? levelOption.default : options.niveau ?? levelOption.default);
   const [flat, setFlat] = useState(options.vue === '2d');
   const riderCarousel = useRef<CarouselController | null>(null);
@@ -106,17 +111,38 @@ export function Selection({ options, age, onClose, onStart }: ComponentProps<Gam
   const position = useRef(initial);
   const redraw = useRef<(() => void) | null>(null);
   const fallback = useRef(() => setFlat(true)).current;
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const rider = RIDER_IDS[index];
   const usePicture = flat || rigLoadFailed.value;
 
-  const confirm = () => {
+  const confirm = async () => {
+    if (pending.current) return;
     // Confirm the item whose name is announced, even if the track is still settling.
     const who = riderCarousel.current?.index ?? index;
     const where = courseCarousel.current?.index;
     riderCarousel.current?.go(who, 'instant');
     if (where !== undefined) courseCarousel.current?.go(where, 'instant');
-    onStart({ ...options, qui: RIDER_IDS[who] ?? rider, piste: where === undefined ? course : slopes[where]?.id ?? course, niveau: level });
+    const choice = { ...options, qui: RIDER_IDS[who] ?? rider, piste: where === undefined ? course : slopes[where]?.id ?? course, niveau: level };
+    const part = partOf(game, choice);
+    if (part && openings.part(game.meta.id, part).peek() !== 'open') {
+      pending.current = true;
+      setLoading(true);
+      setFailed(false);
+      try {
+        await openings.askPart(game.meta.id, part);
+        if (openings.part(game.meta.id, part).peek() !== 'open') { setFailed(true); return; }
+      } catch {
+        setFailed(true);
+        return;
+      } finally {
+        pending.current = false;
+        setLoading(false);
+      }
+    }
+    if (heading.current) onStart(choice);
   };
 
   useLayoutEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -134,7 +160,7 @@ export function Selection({ options, age, onClose, onStart }: ComponentProps<Gam
       <h1 id="cornes-choose" ref={heading} tabIndex={-1}>{texts.selection}</h1>
     </header>
     <section class="cornes-rider">
-      <Carousel label={texts.rider} labels={texts.carousel} items={riders} dots index={initial} instant={usePicture} control={riderCarousel}
+      <Carousel label={texts.rider} labels={slopes.length > 1 ? { ...texts.carousel, ...texts.riderArrows } : texts.carousel} items={riders} dots index={initial} instant={usePicture} control={riderCarousel}
         onSettle={setIndex}
         onPosition={value => { position.current = value; redraw.current?.(); }}
         background={usePicture ? <RiderPicture rider={rider} /> : <RiderStage index={index} position={position} redraw={redraw} onFallback={fallback} />}
@@ -142,12 +168,13 @@ export function Selection({ options, age, onClose, onStart }: ComponentProps<Gam
       />
     </section>
     <section class="cornes-options">
-      {slopes.length > 1 && <Carousel label={texts.course} labels={texts.carousel} index={slopes.findIndex(item => item.id === course)}
+      {slopes.length > 1 && <Carousel label={texts.course} labels={{ ...texts.carousel, ...texts.courseArrows }} index={slopes.findIndex(item => item.id === course)}
         control={courseCarousel}
-        items={slopes.map(item => ({ ...item, content: <p>{item.label}</p> }))}
+        items={slopes.map(item => ({ ...item, content: item.content ?? <p>{item.label}</p> }))}
         onSettle={value => setCourse(slopes[value].id)} />}
       <Chips option={levelOption} value={level} onChange={setLevel} />
-      <button type="button" class="g-play" data-round-confirm onClick={confirm}><Icon name="play" />{texts.play}</button>
+      <button type="button" class="g-play" data-round-confirm disabled={loading} onClick={confirm}><Icon name="play" />{loading ? texts.courseLoading : texts.play}</button>
+      {failed && <p role="alert">{texts.courseMissing}</p>}
     </section>
   </main>;
 }

@@ -10,6 +10,7 @@ import { createRace, stand } from '../race';
 import { RIDER_IDS } from '../riders';
 import { createShow } from '../show';
 import { track } from '../testHands';
+import { HORIZON_PAGE, SPRING_HORIZON_PAGE } from './far';
 import { createPlay } from './play';
 import { JOINTS, parseCar, RIDER_PAGE } from './rig';
 import type { Rigs } from './rigs';
@@ -20,8 +21,10 @@ const rigs: Rigs = { board: { near: rig('board-near'), far: rig('board-far') }, 
 const centre = { angle: 0, place: 0, size: 1 };
 
 it('keeps both the body and sewn gear on a vertex-colour page, with valid joint pairs at every distance', () => {
-  // Textures use -1, -3 and -4 in atlasShaders, and -5 is the mountain strip.
-  expect([-1, -3, -4, -5]).not.toContain(RIDER_PAGE);
+  // Textures use -1, -3 and -4 in atlasShaders. Each panorama uses a separate page.
+  const atlasPages = [-1, -3, -4, HORIZON_PAGE, SPRING_HORIZON_PAGE];
+  expect(new Set(atlasPages).size).toBe(atlasPages.length);
+  expect(atlasPages).not.toContain(RIDER_PAGE);
   const valid = new Set(Array.from({ length: JOINTS }, (_, i) => half(i)));
   const clothes = createWardrobe(() => rigs);
   for (const id of RIDER_IDS) for (const detail of ['near', 'middle', 'far'] as const) {

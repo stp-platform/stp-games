@@ -230,7 +230,8 @@ function ride(race: Race, seat: number, _cmd: Cmd, pace: number, push: number) {
     const bent = Math.abs(way0 + turn) > 1.15 && Math.sign(turn) === Math.sign(way0) ? 0 : turn;
     const [c, s] = [Math.cos(bent), Math.sin(bent)];
     [r.vs, r.va] = [r.vs * c - r.va * s, r.vs * s + r.va * c];
-    const wind = ((way.spec.drag ?? 0) + RULES.drag + (RULES.dragLow - RULES.drag) * r.crouch) * (1 - .42 * iced) / (pace * pace * rider.top * rider.top);
+    // The blast skims the wet snow. On a dry piste it makes no difference.
+    const wind = ((r.boost > 0 ? 0 : way.spec.drag ?? 0) + RULES.drag + (RULES.dragLow - RULES.drag) * r.crouch) * (1 - .42 * iced) / (pace * pace * rider.top * rider.top);
     const rough = RULES.roll * (1 - .5 * iced) * clamp(load, 0, 34);
     let brake = rough + wind * speed * speed + RULES.carve * Math.abs(bent / DT) * grip;
     if (speed > 34) brake += (speed - 34) * .85;
@@ -374,7 +375,7 @@ function fly(race: Race, seat: number, cmd: Cmd) {
   if (!r.wall) pull = clamp(-(X - clamp(X, -half * .8, half * .8)) * 2.2 - across * (Math.abs(X) > half * .6 ? 1.3 : .35), -11, 11) + F.bend * ahead * ahead * .9;
   if (r.boost > 0) { const k = 3.5 * r.power * DT; r.vx += F.tx * k; r.vy += F.ty * k; r.vz += F.tz * k; }
   r.vx += F.bx * pull * DT; r.vy += (F.by * pull - AIR_G / rider.air) * DT; r.vz += F.bz * pull * DT;
-  const wind = 1 - (.0011 + (r.kick?.big ? 0 : track.spec.wind ?? 0)) * Math.hypot(r.vx, r.vy, r.vz) * DT;
+  const wind = 1 - (.0011 + (r.kick?.big || r.boost > 0 ? 0 : track.spec.wind ?? 0)) * Math.hypot(r.vx, r.vy, r.vz) * DT;
   r.vx *= wind; r.vz *= wind;
   r.x += r.vx * DT; r.y += r.vy * DT; r.z += r.vz * DT;
 

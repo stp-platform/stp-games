@@ -2,6 +2,7 @@ import { dim, hex, mix, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, row, sides } from '../parts/streets/architecture';
 import type { Axis, Point } from '../parts/streets/layout';
+import { placement } from './pavement';
 import type { Sites } from '../parts/streets/part';
 
 // Widths run from left to right as seen from the street. A d is a door
@@ -104,7 +105,10 @@ export function shops([add, road]: Parameters<NonNullable<Sites['banks']>>, fron
   for (const [[x, z], [u, v], h, widths, paint, awning, passage = false] of fronts) {
     const centre: Point = [(x + u) / 2, (z + v) / 2], y = foot(centre, road);
     const angle = Math.atan2(v - z, u - x) * 180 / Math.PI;
-    const width = Math.hypot(u - x, v - z) - .18;
-    add(centre, site => joinery(site, frame(site, centre[0], y, centre[1], angle), h, width, widths, swatches[paint], awning, passage));
+    // Clear the recessed ground-floor stonework, including its sill.
+    const span = Math.hypot(u - x, v - z), width = span - .18;
+    const left = centre[0] - (v - z) * .17 / span, front = centre[1] + (u - x) * .17 / span;
+    add(centre, placement('shop', site =>
+      joinery(site, frame(site, left, y, front, angle), h, width, widths, swatches[paint], awning, passage)));
   }
 }

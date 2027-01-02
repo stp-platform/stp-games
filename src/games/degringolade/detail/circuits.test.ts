@@ -78,13 +78,58 @@ for (const id of ['montmartre', 'invalides'] as const) {
     const parcels = houses.filter((_, i) => rows[i] === null).map(b => b.rings[0]);
     const additions = await detail(id, { objects: [], sites: [] });
     const points: Point[] = [];
-    additions.banks!((point) => points.push(point), road);
+    additions.banks!((point, draw) => {
+      if (!('kind' in draw)) points.push(point);
+    }, road);
     expect(points).toHaveLength(id === 'montmartre' ? 7 : 19);
     for (const point of points) {
       // The coarsest survey is stored to the nearest decimetre.
       const gap = Math.min(...parcels.flatMap(ring =>
         ring.map((a, i) => distance(point, a, ring[(i + 1) % ring.length]))));
       expect(gap, point.join(', ')).toBeLessThan(.1);
+    }
+  });
+}
+
+for (const [id, count] of [['iles', 45], ['montmartre', 68], ['invalides', 11]] as const) {
+  it(`keeps the ${id} shopfronts on their walls and all fixtures off the roadway`, async () => {
+    const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
+    const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
+    const { road, houses } = unpack(assemble(sections as Sections));
+    const { rows, objects, horizon, colours } = await drawings['./data/' + id + '.json']();
+    expect(colours).toHaveLength(houses.length);
+    expect(horizon?.length).toBeGreaterThan(300);
+    const sites = await detail(id, { objects: [], sites: [] });
+    const shops: Point[] = [], street: Point[] = [];
+    let kerbs = 0;
+    sites.banks!((point, draw) => {
+      if (!('kind' in draw)) return;
+      expect(point.every(Number.isFinite)).toBe(true);
+      if (draw.kind === 'shop') shops.push(point);
+      else if (draw.kind === 'furniture') street.push(point);
+      else if (draw.kind === 'kerb') kerbs++;
+      else throw new Error('Unknown placement');
+    }, road);
+    expect(shops).toHaveLength(count);
+    expect(kerbs).toBeGreaterThan(200);
+    expect(street.length).toBeGreaterThan(0);
+    expect(objects!.length).toBeGreaterThan(20);
+    for (const [x, z] of objects!) street.push([x, z]);
+    for (const point of shops) {
+      const gap = Math.min(...rows.flatMap((row, i) => (row ?? []).map(([edge]) => {
+        const ring = houses[i].rings[0];
+        return distance(point, ring[edge], ring[(edge + 1) % ring.length]);
+      })));
+      expect(gap, point.join(', ')).toBeLessThan(.1);
+    }
+    for (const point of street) {
+      let gap = Infinity;
+      for (let i = 1; i < road.length; i++) {
+        const [x, z, w, , left] = road[i - 1], [u, v] = road[i];
+        const half = (point[1] - z) * (u - x) < (point[0] - x) * (v - z) ? left : w - left;
+        gap = Math.min(gap, distance(point, [x, z], [u, v]) - half);
+      }
+      expect(gap, point.join(', ')).toBeGreaterThan(0);
     }
   });
 }

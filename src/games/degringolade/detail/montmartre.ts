@@ -2,6 +2,9 @@ import { dim, hex, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { fronts } from './montmartreShops';
+import { pavement, treeBed } from './pavement';
+import { shops } from './shops';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -276,8 +279,27 @@ function courtyard(site: Site, y: number) {
 
 export default (base: Sites): Sites => ({
   ...base,
+  furniture: treeBed,
   banks(add, road) {
     base.banks?.(add, road);
+    shops([add, road], fronts);
+    pavement([add, road], [
+      // The square at the foot of Lepic and the railings on the bend.
+      ['tree', -1, 7, 7, 1, 3.86, 7], ['cross', 1, 172, 190, 1.96, .79],
+      ['bin', 1, 230, 230, 1, 1.39],
+      // Garden walls on the climb. Leave both mill gates in view.
+      ['tree', -1, 326, 356, 11.4, 3.49, 9], ['tree', -1, 370, 376, 5.82, 4.27, 7],
+      ['tree', -1, 483, 496, 5.78, 2.15, 7], ['tree', -1, 538, 545, 6.42, 3.3, 7],
+      ['parapet', 1, 557, 571, 2.34, 1.91], ['fence', 1, 557, 571, 2.34, 1.91],
+      ['tree', 1, 558, 571, 6.33, 3.1, 8], ['bin', 1, 563, 563, 1, 1.13],
+      // White shutters and clipped paving at the blind wall on Gabrielle.
+      ['tree', 1, 673, 692, 8.35, 2.25, 6.2], ['tree', -1, 705, 757, 7.33, 3.86, 8],
+      ['parapet', -1, 704, 748, 2.6, 2.34], ['bin', -1, 707, 707, 1, 1.02],
+      ['tree', 1, 828, 832, 7, 2.04, 8], ['tree', 1, 1367, 1374, 6.58, 2.7, 8],
+    ], [
+      [210, 237, 1, 1.31, 0x919185, 1.43], [256, 311, -1, 1.15, 0x898475, 1.47],
+      [450, 476, 1, .11, 0xe5ae33, -.19],
+    ]);
     returns([add, road], [
       [[-66.379, -87.898], [-62.272, -75.432], [0, 3.64, 6.52, 9.41, 12.21, 14.95], 5, 2, [], 4, [], 0], // C54
       [[421.325, 39.568], [423.363, 28.502], [0, 3.37, 6.25, 9.15, 12.05], 4, 0, [], 1, [[1, 0, 0], [1, 3, 3]], 2], // CDre2

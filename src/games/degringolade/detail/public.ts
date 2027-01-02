@@ -13,5 +13,5 @@ export async function star(base: Sites, read: (name: string) => Promise<unknown>
   const pieces = await Promise.all(finishes.map(name => read(name)));
   if (pieces.some(piece => !piece)) return;
   const [{ map, sculpt, fixtures }, relief, streets, a, b, c, d] = pieces as Drawing;
-  return relief(survey(map, a, b, c, d), sculpt(base), streets, fixtures);
+  return relief(survey('etoile', map, a, b, c, d), sculpt(base), streets, fixtures);
 }

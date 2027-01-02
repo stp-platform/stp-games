@@ -9,14 +9,14 @@ import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
 import { decorate, splitParcel, type Elevations } from './stone';
 
-const drawings = import.meta.glob<Elevations>('./data/*.json', { import: 'default' });
+const drawings = import.meta.glob<Elevations>('./data/*.ts', { import: 'default' });
 
 for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   it(`fits every private ${id} drawing to a distinct shipped wall`, async () => {
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
     const { houses } = unpack(assemble(sections as Sections));
-    const { rows } = await drawings['./data/' + id + '.json']();
+    const { rows } = await drawings['./data/' + id + '.ts']();
     expect(rows).toHaveLength(houses.length);
     rows.forEach((faces, index) => {
       if (!faces) return;
@@ -49,7 +49,7 @@ it('keeps both terraces north of Grenelle and the three glazed projections below
       expect(top).toBeCloseTo(3.51, 2);
     }
   }
-  const { objects, horizon } = await drawings['./data/invalides.json']();
+  const { objects, horizon } = await drawings['./data/invalides.ts']();
   const tables = objects!.filter(([x,z,k]) => k === 19 && x < -160 && x > -200 && z > 22 && z < 82);
   expect(tables.some(([x]) => x < -185)).toBe(true);
   expect(tables.some(([x]) => x > -175)).toBe(true);
@@ -65,7 +65,7 @@ it('joins both roofs and the six brick bays round the Lepic bend', async () => {
   const brick = houses[90], stone = houses[91];
   expect(brick.rings[0][15]).toEqual(stone.rings[0][12]);
   expect(brick.rings[0][15][0]).toBeCloseTo(-28.632, 2);
-  const { horizon } = await drawings['./data/montmartre.json']();
+  const { horizon } = await drawings['./data/montmartre.ts']();
   const far = horizon!.filter(([x,z]) => x > -26 && x < -11 && z < -214 && z > -216);
   for (const [index, bays] of [[90, 6], [91, 5]]) {
     for (const tier of [0, 1, 2, 3] as const) {
@@ -156,7 +156,7 @@ it('leaves the cobbled start of Lepic clear between the two branches of the fork
 it('removes the hidden ground floor behind the Lepic cafe and keeps the same upper walls', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));
-  const survey = await drawings['./data/montmartre.json']();
+  const survey = await drawings['./data/montmartre.ts']();
   const base = { objects: [], sites: [] };
   const plain = decorate(survey, base);
   const fitted = await detail('montmartre', base);
@@ -178,7 +178,7 @@ it('removes the hidden ground floor behind the Lepic cafe and keeps the same upp
 it('steps the upper floors back from the shop row on rue Lepic at every level of detail', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));
-  const { rows, setbacks, horizon } = await drawings['./data/montmartre.json']();
+  const { rows, setbacks, horizon } = await drawings['./data/montmartre.ts']();
   const b = houses[71], ring = b.rings[0];
   const [rear, shops] = splitParcel(b, setbacks![71]);
   expect(shops.height).toBe(6.82);
@@ -200,7 +200,7 @@ it('steps the upper floors back from the shop row on rue Lepic at every level of
 });
 
 it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the corner', async () => {
-  const { rows } = await drawings['./data/invalides.json']();
+  const { rows } = await drawings['./data/invalides.ts']();
   const gates = rows.flatMap(r => r?.filter(f => f[9] & 1048576) ?? []);
   expect(gates).toHaveLength(1);
   const [, , openings, , heads, , , door] = gates[0];
@@ -217,7 +217,7 @@ it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the c
 it('keeps the simplified fork returns away from recorded elevations and the two nearest corners', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));
-  const { rows } = await drawings['./data/montmartre.json']();
+  const { rows } = await drawings['./data/montmartre.ts']();
   const sites = await detail('montmartre', { objects: [], sites: [] });
   const fork = [2, 3, 4, 5, 11, 56, 57, 59];
   for (const i of [...fork, 1, 10]) {
@@ -234,14 +234,14 @@ it('keeps the simplified fork returns away from recorded elevations and the two 
 });
 
 it('leaves the modern theatre and the plain Fabert block as envelopes', async () => {
-  const hill = await drawings['./data/montmartre.json']();
-  const square = await drawings['./data/invalides.json']();
+  const hill = await drawings['./data/montmartre.ts']();
+  const square = await drawings['./data/invalides.ts']();
   expect(hill.rows[243]).toBeNull();
   expect(square.rows[167]).toBeNull();
 });
 
 it('keeps the relief of surveyed walls and shops when simplifying the courtyards of Montmartre', async () => {
-  const { rows } = await drawings['./data/montmartre.json']();
+  const { rows } = await drawings['./data/montmartre.ts']();
   const screened = rows.flatMap(row => row?.filter(f => f[9] & 2097152) ?? []);
   expect(screened.length).toBeGreaterThan(0);
   for (const f of screened) {
@@ -302,7 +302,7 @@ function distance([x, z]: Point, [u, v]: Point, [p, q]: Point) {
 it('aligns the Montebello sunshades and door lights with their surveyed openings', async () => {
   const sections = await Promise.all([0, 1].map(i => section('paris-iles-' + i)));
   const { road, houses } = unpack(assemble(sections as Sections));
-  const { rows } = await drawings['./data/iles.json']();
+  const { rows } = await drawings['./data/iles.ts']();
   const sites = await detail('iles', { objects: [], sites: [] });
   const points = new Map<typeof lights, Point>();
   sites.banks!((p, draw) => points.set(draw, p), road);
@@ -324,7 +324,7 @@ for (const id of ['montmartre', 'invalides'] as const) {
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
     const { road, houses } = unpack(assemble(sections as Sections));
-    const { rows } = await drawings['./data/' + id + '.json']();
+    const { rows } = await drawings['./data/' + id + '.ts']();
     const parcels = houses.filter((_, i) => rows[i] === null).map(b => b.rings[0]);
     const additions = await detail(id, { objects: [], sites: [] });
     const points: Point[] = [];
@@ -346,7 +346,7 @@ for (const [id, count] of [['iles', 45], ['montmartre', 76], ['invalides', 11]] 
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
     const { road, houses } = unpack(assemble(sections as Sections));
-    const { rows, objects, horizon, colours } = await drawings['./data/' + id + '.json']();
+    const { rows, objects, horizon, colours } = await drawings['./data/' + id + '.ts']();
     expect(colours).toHaveLength(houses.length);
     expect(horizon?.length).toBeGreaterThan(300);
     const sites = await detail(id, { objects: [], sites: [] });
@@ -387,7 +387,7 @@ for (const [id, count] of [['iles', 45], ['montmartre', 76], ['invalides', 11]] 
 }
 
 it('opens both halves of the Bourbon corner towards Pont Marie and keeps Anjou plain', async () => {
-  const { rows, bases } = await drawings['./data/iles.json']();
+  const { rows, bases } = await drawings['./data/iles.ts']();
   const corner = rows[118]!.filter(([i]) => i < 2);
   expect(corner).toHaveLength(2);
   for (const face of corner) {
@@ -460,7 +460,7 @@ it('plants the four lower Tournelle plane trees below the retaining wall', async
 });
 
 it('keeps the measured view across the Seine to Notre-Dame clear of skyline walls', async () => {
-  const { horizon } = await drawings['./data/iles.json']();
+  const { horizon } = await drawings['./data/iles.ts']();
   // Montebello, station 514 in studies.mjs. A houseboat extruded from
   // the upper quay once hid the whole transept behind a five-storey wall.
   const x = -164.475, z = 175.88, eye = 7.9;

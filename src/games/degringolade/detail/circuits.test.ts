@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { assemble, unpack, type Sections } from '../parts/streets/layout';
+import { assemble, unpack, type Point, type Sections } from '../parts/streets/layout';
 import { section } from '../testStreets';
+import { detail } from './load';
 import type { Elevations } from './stone';
 
 const drawings = import.meta.glob<Elevations>('./data/*.json', { import: 'default' });
@@ -26,6 +27,32 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
       }
       expect(edges.size).toBe(faces.length);
     });
+  });
+}
+
+function distance([x, z]: Point, [u, v]: Point, [p, q]: Point) {
+  const dx = p - u, dz = q - v;
+  const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - u - t * dx, z - v - t * dz);
+}
+
+for (const id of ['montmartre', 'invalides'] as const) {
+  it(`keeps the local ${id} entrances on mapped walls without an existing elevation`, async () => {
+    const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
+    const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));
+    const { road, houses } = unpack(assemble(sections as Sections));
+    const { rows } = await drawings['./data/' + id + '.json']();
+    const parcels = houses.filter((_, i) => rows[i] === null).map(b => b.rings[0]);
+    const additions = await detail(id, { objects: [], sites: [] });
+    const points: Point[] = [];
+    additions.banks!((point) => points.push(point), road);
+    expect(points).toHaveLength(id === 'montmartre' ? 7 : 19);
+    for (const point of points) {
+      // The coarsest survey is stored to the nearest decimetre.
+      const gap = Math.min(...parcels.flatMap(ring =>
+        ring.map((a, i) => distance(point, a, ring[(i + 1) % ring.length]))));
+      expect(gap, point.join(', ')).toBeLessThan(.1);
+    }
   });
 }
 

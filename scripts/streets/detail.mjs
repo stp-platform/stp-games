@@ -108,7 +108,7 @@ export function compile(dir) {
   assert.equal(houses.length,ordered.length);
   const party = new Set(houses.flatMap(b=>b.rings.flatMap(r=>r.map((p,i)=>r[(i+1)%r.length]+'/'+p))));
   const sheets = [], rows = [], colours = [];
-  const tinted = id==='etoile' || id==='opera';
+  const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
     const index = ordered.indexOf(record), b = houses[index], edit = edits.buildings?.[record.id] ?? {};
     const landmark = data.monuments.includes(record);

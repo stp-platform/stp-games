@@ -176,6 +176,52 @@ function pavilion(site: Site, y: number, x: number, z: number) {
   f.bar(ochre, -1.34, 8.89, -3.13, 1.12, 9.37, -3.13, .64);
 }
 
+// Rue Fabert, the independent fence between 2 and 4. W105749250 and
+// W198132732 show the double leaves, ivy, stone piers and two low gates.
+// Use the four entrances on OSM way 376824059. Dimensions are estimates.
+function fabertCourt(site: Site) {
+  const { box, at } = frame(site, -75, 0, -378, -85.89);
+  const { detail, m } = site;
+  // The pedestrian wicket, central double gate and the two beige
+  // vehicle gates to the north have different sill and crown levels.
+  box(limestone, 1.49, .64, 0, 2.98, 1.35, .36, 'uflr');
+  box(limestone, 7.94, .64, 0, 2.65, 1.35, .36, 'uflr');
+  box(trim, 1.49, 1.32, 0, 2.98, .13, .46, 'uflr');
+  box(trim, 7.94, 1.32, 0, 2.65, .13, .46, 'uflr');
+  box(clipped, 10.23, 1.72, -1.11, 9.84, 1.69, 1.34, 'uflr');
+  for (const u of [2.72, 6.48]) {
+    box(limestone, u, 1.94, 0, .54, 4.01, .59, 'flr');
+    box(shade, u, .47, 0, .64, 1.04, .69, 'uflr');
+    box(trim, u, 3.71, 0, .79, .19, .85, 'uflrd');
+    box(shade, u, 4.03, 0, .68, .21, .72, 'uflr');
+  }
+  for (const [u, width, height, paint] of [
+    [1.27, 2.41, 2.89, iron], [4.6, 3.22, 3.45, iron],
+    [10.84, 3.13, 1.38, shade], [13.86, 2.91, 1.38, shade],
+  ] as const) {
+    const bottom = u < 2 ? 1.32 : .1;
+    box(paint, u, height, 0, width, .12, .14, 'uflr');
+    box(paint, u, bottom, 0, width, .12, .14, 'uflr');
+    row(detail < 2 ? 6 : 14, width, x =>
+      box(paint, u + x, (height + bottom) / 2, 0, .06, height - bottom, .09, detail < 2 ? 'f' : 'flr'));
+  }
+  if (detail < 2) return;
+  for (const u of [3.02, 4.6, 6.18]) box(iron, u, 1.74, .02, .095, 3.34, .14, 'flr');
+  for (const h of [.98, 1.21, 3.19]) box(iron, 4.6, h, .08, 3.24, .065, .085, 'fud');
+  // Small open oval tracery on both leaves, seen almost in profile.
+  for (const u of [3.81, 5.39]) for (const h of [.57, 2.78]) {
+    const point = (a: number, r: number) => at(u + .55 * Math.cos(a) * r, h + .37 * Math.sin(a) * r, .103);
+    for (let j = 0; j < 10; j++) {
+      const a = j * Math.PI / 5, b = (j + 1) * Math.PI / 5;
+      m.face(iron, [.997, 0, .072], point(a, 1), point(b, 1), point(b, .86), point(a, .86));
+    }
+  }
+  row(7, 1.9, (u, i) => {
+    const h = 1.34 + .36 * Math.cos(3.6 * i);
+    box(i % 2 ? clipped : hex(0x577640), 7.67 + u, 1.36 + h / 2, .07, .48, h, .54, 'uflr');
+  });
+}
+
 // Nos. 4 and 18, W105749250 / W131052376. The register excludes
 // these from the repeated floor grid. Model the broken shop line and
 // different floor heights separately. The postwar neighbour stays plain.
@@ -547,6 +593,7 @@ export default (base: Sites): FittedSites => ({
   },
   banks(add, road) {
     base.banks?.(add, road);
+    add([-74.45, -385.65], placement('furniture', fabertCourt));
     add([-184.4, -164.5], placement('furniture', dominique));
     add([-152.2, -465.2], placement('furniture', pontDesInvalides));
     add([-217.05, 505.48], placement('kerb', tourvilleOuest));

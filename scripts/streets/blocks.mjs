@@ -33,7 +33,9 @@ async function survey(dir, route) {
   const used = new Set();
   for (const w of [...clean.filter(n => n.type === 'relation'), ...ways.values()]) {
     const t = w.tags ?? {};
-    if (!t.building || /^(roof|no|construction|underground|ruins)$/.test(t.building) ||
+    // A moored vessel can be tagged as a building. It has neither a
+    // street-level footing nor the default storeys of a city block.
+    if (!t.building || /^(roof|no|construction|underground|ruins|boat|houseboat)$/.test(t.building) ||
         t.location === 'underground' || +t.layer < 0 || +t.min_height > 0 || used.has(w.id)) continue;
     for (const way of w.members ? w.members.filter(n => n.role === 'outer').map(n => ways.get(n.ref)) : [w]) {
       if (!way?.nodes || way.nodes.length < 4 || way.nodes[0] !== way.nodes.at(-1)) continue;

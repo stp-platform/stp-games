@@ -77,7 +77,7 @@ function descent(ctx: GameContext): GameInstance {
   const run = !lesson && !flat && ctx.options.piste === meadowCourse ? ctx.part as CourseRun | undefined : undefined;
   const needsPicture = typeof window !== 'undefined';
   const slope = run ? 'meadow' : 'glacier';
-  const races = memory.glacier.races;
+  const races = memory.sealed ? HELPED : memory.glacier.races;
   const others = RIDER_IDS.filter((id) => id !== hero);
   for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(ctx.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
   const help = lesson ? LEVELS.tranquille : !run && races === 0 ? FIRST : LEVELS[level];

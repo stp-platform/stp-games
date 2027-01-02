@@ -69,3 +69,13 @@ it('compares a meadow finish only with the previous meadow time at this level', 
     game.dispose?.();
   }
 });
+
+it('gives no first-race help to a player whose saved results cannot be read', () => {
+  const end = (progress: string): string | undefined => {
+    const game = publicGame.create({ ...createTestContext({ meta: publicGame.meta, options: { piste: 'corne-bleue', niveau: 'feroce' } }), progress });
+    advance(game, 125);
+    return game.outcome.value?.message;
+  };
+  expect(end('3;8;;3;4;5;6;7;8')).toBe(end('1;5;;;'));
+  expect(end('3;8;;3;4;5;6;7;8')).not.toBe(end(''));
+});

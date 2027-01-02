@@ -56,16 +56,58 @@ export function saintMichel(site: Site) {
     prop({ ...site, detail: 0 }, { kind: 0, at: [x, z], angle: 0, height: 12 }, 6.53, true);
 }
 
+function frontage(site: Site, y: number) {
+  return (x: number, z: number, u: number, v: number) => {
+    const f = frame(site, (x + u) / 2, y, (z + v) / 2, Math.atan2(v - z, u - x) * 180 / Math.PI);
+    return { ...f, span: Math.hypot(u - x, v - z) };
+  };
+}
+
+// PSJ and SM-W. The red awning and ground-level arches belong to the
+// low corner footprint. The stone balconies sit on the volume behind it.
+export function placeSaintMichel(site: Site, y: number) {
+  const { m, detail } = site, wall = frontage(site, y);
+  for (const f of [wall(-438, 30.5, -447.6, 26.5), wall(-448.1, 26.7, -454.8, 36.5)]) {
+    const { box, span } = f;
+    box(hex(0x778599), 0, 18.08, .135, span, 4.22, .19, 'f');
+    box(limestone, 0, 12.98, .36, span, .22, .81, 'ufd');
+    box(recess, 0, 13.93, .69, span, .11, .12, 'f');
+    if (detail < 2) {
+      box(trim, 0, 10.85, .043, span, 10.27, .081, 'f');
+      texture(m, 1, 1, 382, 382);
+      continue;
+    }
+    box(shade, 0, 15.97, .27, span, .21, .62, 'fud');
+    row(3, span, x => {
+      for (const h of [7.63, 11.19, 14.49, 17.21]) {
+        const tall = h > 12 ? 1.99 : 2.41;
+        box(recess, x, h, h > 16 ? .268 : .084, 1.45, tall, .16, 'f');
+        box(trim, x, h, h > 16 ? .374 : .16, .074, tall, .083, 'f');
+        box(limestone, x, h + tall / 2, .24, 1.92, .25, .49, 'fd');
+        if (detail === 3) for (const k of sides) box(trim, x + k * .787, h, h > 16 ? .31 : .16, .14, tall, .33, 'lrf');
+      }
+      box(limestone, x, 6.34, .43, 2.23, .24, .91, 'ulrfd');
+      box(trim, x, 7.15, .81, 2.27, .14, .25, 'ufd');
+      for (const k of sides) {
+        box(shade, x + k * .61, 6.08, .44, .25, .39, .75, 'lrf');
+        box(trim, x + k * .987, 6.77, .799, .19, .75, .21, 'lrf');
+      }
+      row(7, 1.79, p => box(trim, x + p, 6.77, .8, .09, .71, .1, 'f'));
+      box(recess, x, 10.69, .26, 1.43, .1, .15, 'f');
+      box(recess, x, 16.75, .34, 1.51, .084, .09, 'f');
+    });
+    row(detail === 3 ? 25 : 12, span, x => box(recess, x, 13.5, .69, .05, .87, .05, 'f'));
+    box(shade, -.39 * span, 20.58, -1.2, 1.1, 1.41, 1.46);
+  }
+}
+
 // T915 and P15, 15 boulevard du Palais. The two upper walls of
 // w53601012 continue above the shared edges of the low cafe w903951512.
 // The ordinary party-wall pass cannot see either elevation from the bridge.
 export function marcheNeuf(site: Site, y: number) {
   const { m, detail } = site;
   const iron = hex(0x292531), wood = hex(0x302928), pane = hex(0x3d464c), cream = hex(0xeee0bd);
-  function wall(x: number, z: number, u: number, v: number) {
-    const f = frame(site, (x + u) / 2, y, (z + v) / 2, Math.atan2(v - z, u - x) * 180 / Math.PI);
-    return { ...f, span: Math.hypot(u - x, v - z) };
-  }
+  const wall = frontage(site, y);
   for (const f of [wall(-406.7, -72.4, -413.6, -62.3), wall(-413.6, -62.3, -402.3, -56.1)]) {
     const { box, span, at, out } = f;
     box(slate, 0, 19.7, .08, span, 3.2, .12, 'f');

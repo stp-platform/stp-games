@@ -4,9 +4,11 @@ import type { Shop } from './shops';
 // canopies are estimates except where identified in the survey.
 export const fronts: Shop[] = [
   // Quai de la Tournelle
-  [[286.3, 429.1], [273.5, 423.1], 3.66, '32d2d32', 4, 9],
-  [[249.6, 411.6], [241.5, 407.8], 3.93, '2d3', 3],
-  [[241.5, 407.8], [217.4, 396], 3.66, '33d22d223d22', 3],
+  // T1 and TL23. The night-blue shop and grey return at 25 are now
+  // part of the wall drawing. The pale cut corner is a separate shop.
+  [[287.8, 434.1], [286.3, 429.1], 3.66, '22', 7],
+  [[286.3, 429.1], [273.5, 423.1], 3.66, '23d333', 4, 10],
+  [[241.5, 407.8], [217.4, 396], 3.19, '22d22', 3],
   [[217.4, 396], [205.6, 391], 3.93, '4d22', 5],
   [[4.3, 301.2], [-1.2, 298.9], 3.25, '31d', 4, 2],
   [[-4.8, 292.3], [-16.7, 288.9], 3.25, '1d2d3d1', 0, 0],

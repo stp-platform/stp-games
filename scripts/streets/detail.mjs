@@ -14,7 +14,9 @@ import {assemble, unpack} from '../../src/games/degringolade/parts/streets/layou
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const round = v => Math.round(v * 100) / 100;
 const features = ['upperArch','awning','canopy','medallion','doubleShop','pilasters','gallery','walnut','blue','burgundy','stoneRail','court','darkShop','planters','blinds'];
-const fields = ['bays','openings','levels','heads','balconies','shop','door','dormers','shutters','chimneys','arches','cornice','iron','statues','roof','materials',...features];
+// 524288 is set only by the visibility survey. The next drawing flag
+// belongs to the paired carriage entrances on La Tour-Maubourg.
+const fields = ['bays','openings','levels','heads','balconies','shop','door','dormers','shutters','chimneys','arches','cornice','iron','statues','roof','materials',...features,'twinGates'];
 const origin = (source, key) => source?.[key] ?? 'estimated';
 
 function locate(route) {
@@ -74,6 +76,10 @@ export function design(span, b, face={}, additions={}, near={}) {
   const typical = {upperArch:pavilion,stoneRail:pavilion,gallery:promenade};
   const values = {bays,openings,levels,heads,balconies,shop,door,dormers,arches,shutters,chimneys,
     ...Object.fromEntries(features.map(key=>[key,additions[key]??typical[key]??false]))};
+  if (additions.twinGates) {
+    assert(!shop.length && door >= 0 && door+2 < n && heads[door]==='bow' && heads[door+2]==='bow');
+    values.twinGates=true;
+  }
   const source = Object.fromEntries(fields.map(k=>[k,additions.observed?.includes(k) ? 'observed' :
     k in additions ? 'estimated' : origin(face.source,k)]));
   const positive = v=>Number.isFinite(v)&&v>0;
@@ -172,7 +178,7 @@ export function compile(dir) {
       // long sightlines across the squares and all documented returns.
       const reach = near.street==='Place Charles de Gaulle' ? 89 : near.street==='Place Vendôme' ? 80 :
         id==='opera' && near.street!=="Place de l'Opéra" && !face && !additions ? 22 : 55;
-      const flags = Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
+      const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
       const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
         (flags & 8) && !first.has(record.id+'/'+edge);

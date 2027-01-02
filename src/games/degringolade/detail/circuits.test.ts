@@ -31,6 +31,21 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the corner', async () => {
+  const { rows } = await drawings['./data/invalides.json']();
+  const gates = rows.flatMap(r => r?.filter(f => f[9] & 1048576) ?? []);
+  expect(gates).toHaveLength(1);
+  const [, , openings, , heads, , , door] = gates[0];
+  expect(heads.slice(door, door + 3)).toBe('bfb');
+  expect(openings[door + 1]).toBeLessThan(openings[door]);
+  expect(openings[door + 2]).toBe(openings[door]);
+  for (const edge of [0, 6]) {
+    const face = rows[3]!.find(f => f[0] === edge)!;
+    expect(face[3]).toHaveLength(3);
+    expect(face[8]).toMatch(/^b+$/);
+  }
+});
+
 it('leaves the modern theatre and the plain Fabert block as envelopes', async () => {
   const hill = await drawings['./data/montmartre.json']();
   const square = await drawings['./data/invalides.json']();

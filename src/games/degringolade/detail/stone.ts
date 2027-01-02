@@ -50,6 +50,9 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   // The street flag still anchors this building on the slope. Behind the
   // first row, retain the roof profile and use the shared glazing atlas.
   const screened = !!(flags & 524288);
+  // At La Tour-Maubourg the brick floors sit above two carriage gates
+  // separated by a single narrow bay in a pale stone base.
+  const twinGates = !!(flags & 1048576);
   const detail = measured || (street && !screened) ? site.detail : 0;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
@@ -101,8 +104,11 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         pane(canvas,0,span,v-.95,v-.66,1.65);
       }
     } else if (door >= 0) {
-      const u=axes[door][2], w=widths[door]*.53;
-      pane(joinery,u-w,u+w,0,v,.071);
+      if (twinGates) pane(hex(0xdacdb1), 0, span, 0, levels[1], .055);
+      for (const i of twinGates ? [door, door + 2] : [door]) {
+        const u = axes[i][2], w = widths[i] * .53;
+        pane(joinery, u - w, u + w, 0, v, .071);
+      }
     }
     return;
   }
@@ -137,12 +143,13 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     const gallery = !j && deep && !!(flags & 1024) && !!(flags & 1);
     const face = gallery ? 1.24 : deep ? (finish && !j ? .31 : .235) : .063;
     const painted = finish && retail && !gallery && !darkShop && !(flags & 1);
-    const surround = painted ? joinery : marble;
+    const surround = painted ? joinery : !j && twinGates ? hex(0xdacdb1) : marble;
     const sill = bottom + tall * (retail ? .035 : .15), top = bottom + tall * .84;
     for (const [i, [l, r, u]] of pieces.entries()) {
       const store = retail ? fronts?.[i] : undefined;
       const coat = store ? hex(store[0]) : surround;
-      const entrance = !j && door === i, blind = !retail && heads[i] === 'a';
+      const entrance = !j && (door === i || (twinGates && door + 2 === i));
+      const blind = !retail && heads[i] === 'a';
       const w = Math.min((r - l) * .89, retail ? (r - l) * .84 : widths[i]);
       if (w < .08 || blind) {
         pane(blind ? dim(marble, .9) : marble, l, r, bottom, bottom + tall, face);

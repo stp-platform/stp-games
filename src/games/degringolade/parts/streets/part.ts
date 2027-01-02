@@ -47,6 +47,7 @@ export interface Sites {
   skyline?: Sites['sites'];
   hazeDensity?: number;
   surface?: typeof street;
+  canopy?(at: Point): number;
   fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number]): NonNullable<Theme['air']>;
   paving?(station: number): 'fan' | 'square' | 'plain';
   frontage?(index: number, b: Building): Point | undefined;
@@ -101,7 +102,7 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
   for (const o of objects) {
     const s = nearest(o.at), base = sites?.footing?.(o.at, o.kind) ?? high[s];
     add(s, site => {
-      prop(site, o, base, !!sites?.house);
+      prop(site, o, base, !!sites?.house, !o.kind ? sites?.canopy?.(o.at) : undefined);
       sites?.furniture?.(site, o.kind, o.at, base);
     });
   }

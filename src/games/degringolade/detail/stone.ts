@@ -378,13 +378,19 @@ export function decorate(data: Elevations, sites: Sites): Sites {
   // across houses. Short returns keep their glazing when the corner passes.
   return { ...sites, houses: data.rows.length,
     objects: [...sites.objects.filter(([x,z,k])=>k!==10 || !data.stairs?.some(([a,b])=>Math.hypot(a-x,b-z)<.2)),...data.objects ?? []],
-    fixtures: data.objects ? fixtures : sites.fixtures,
+    fixtures: data.objects ? fixtures(data.id === 'opera') : sites.fixtures,
     banks: data.exits || data.islands || data.stairs ? (add,path)=>{
       sites.banks?.(add,path);
       if (data.exits) junctions(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
       if (data.islands || data.stairs) square(add,data.islands ?? [],data.stairs ?? [],data.fences ?? []);
     } : sites.banks,
     surface: data.id === 'etoile' || data.id === 'opera' ? road : sites.surface,
+    canopy: data.id==='etoile' ? ([x,z])=>{
+      // Keep surveyed stems and heights. Broader crowns meet above the
+      // double ring of walks, while Marceau has a more open canopy.
+      if (Math.hypot(x-3,z-24)<108) return 1.43;
+      return z>169 && x<z*.7 ? .87 : 1;
+    } : sites.canopy,
     skyline: data.horizon ? skyline(data.horizon, data.lap, data.sectors) : sites.skyline,
     paving(station) {
       if (data.id === 'etoile') return 'fan';

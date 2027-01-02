@@ -6,7 +6,7 @@ import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './montmartreShops';
 import { pavement, placement, treeBed } from './pavement';
-import { foot, shops } from './shops';
+import { foot, shops, type FittedSites } from './shops';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -323,8 +323,9 @@ function gardenWall(site: Site, f: Wall, seed: number) {
 // junction off the sloping race lane. Its oak is OSM node 5218708415.
 const fittings = fixtures();
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
-export default (base: Sites): Sites => ({
+export default (base: Sites): FittedSites => ({
   ...base,
+  shopfronts: fronts,
   paving(station) {
     if (station < 615 || station > 1270) return 'fan';
     if (station >= 635 && station < 1060) return 'square';

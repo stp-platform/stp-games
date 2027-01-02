@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
+import { Mason } from '../../../cities/mason';
+import type { Site } from '../../../cities/street';
+import { MODEL_FLOATS } from '../../../gl3d/scene';
 import { assemble, unpack, type Point, type Sections } from '../parts/streets/layout';
 import { section } from '../testStreets';
 import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
-import { splitParcel, type Elevations } from './stone';
+import { decorate, splitParcel, type Elevations } from './stone';
 
 const drawings = import.meta.glob<Elevations>('./data/*.json', { import: 'default' });
 
@@ -30,6 +33,28 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
     });
   });
 }
+
+it('removes the hidden ground floor behind the Lepic cafe and keeps the same upper walls', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const survey = await drawings['./data/montmartre.json']();
+  const base = { objects: [], sites: [] };
+  const plain = decorate(survey, base);
+  const fitted = await detail('montmartre', base);
+  const draw = (sites: typeof plain) => {
+    const m = new Mason();
+    sites.house!({ m, detail: 3 } as Site, 1, houses[1], 0, new Map(), -1);
+    const { vertices } = m.model(), upper: number[] = [];
+    for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
+      if (vertices[i + 1] > 3.8) upper.push(vertices[i], vertices[i + 1], vertices[i + 2]);
+    }
+    return { upper, triangles: m.triangles };
+  };
+  const before = draw(plain), after = draw(fitted);
+  expect(after.triangles).toBeLessThan(before.triangles);
+  expect(after.upper.length).toBeGreaterThan(0);
+  expect(after.upper).toEqual(before.upper);
+});
 
 it('steps the upper floors back from the shop row on rue Lepic at every level of detail', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));

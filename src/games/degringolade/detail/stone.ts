@@ -10,6 +10,7 @@ import { skyline } from './horizon';
 import { junctions, road } from './road';
 import { garden, square } from './square';
 import { fixtures } from './fixtures';
+import type { FittedSites } from './shops';
 
 type Drawing = [...Front, flags: number, stacks: number, fronts?: number[][]];
 type Setback = [start: number, end: number, depth: number, height: number];
@@ -45,7 +46,7 @@ const divide = (span: number, weights: number[]) => {
 /** The existing closed shell is the back of the reveals. A return at the head,
  * sill and both jambs meets the stone face. Shade on these planes is baked.
  * Far streets share one atlas with the trees. Never bind a second atlas here. */
-export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[]) {
+export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>) {
   const { m } = site, [edge, bays, widths, levels, heads, balconies, shop, door, dormers, flags, stacks, fronts] = f;
   const ring = b.rings[0], [x, z] = ring[(edge + 1) % ring.length], [a, c] = ring[edge];
   const span = Math.hypot(a - x, c - z), angle = Math.atan2(c - z, a - x);
@@ -139,6 +140,15 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     if (!detail) return;
   } else for (let j = 0; j < levels.length - 1; j++) {
     if (j === 1 && twoStoreys) continue;
+    // The detached shop has its own glazing, door, frame and transom.
+    // Leave a solid backing on the slope. Never remove a surveyed arch
+    // or portal, even if a shorter shop shares its centre.
+    if (!j && detail >= 2 && !shop.length && (door < 0 || !measured) && !(flags & (1 | 64 | 128 | 1024)) &&
+        !heads.includes('b') && !twinGates && shopWalls?.has(ring[(edge + 1) % ring.length] + '/' + ring[edge])) {
+      pane(marble, 0, span, 0, levels[1], .04);
+      ledge(span / 2, span, levels[1] - .12, .35, .098);
+      continue;
+    }
     const next = !j && twoStoreys ? 2 : j + 1;
     const retail = j === 0 && shop.length > 0, bottom = levels[j], tall = levels[next] - bottom;
     const pieces = retail ? divide(span, shop) : axes;
@@ -461,7 +471,8 @@ export function splitParcel(b: Building, [start, end, depth, height]: Setback): 
   ];
 }
 
-export function decorate(data: Elevations, sites: Sites): Sites {
+export function decorate(data: Elevations, sites: FittedSites): Sites {
+  const shopWalls = sites.shopfronts && new Set(sites.shopfronts.map(([left, right]) => left + '/' + right));
   // In the cheaper tiers the existing atlas shares stone, slate and glazing
   // across houses. Short returns keep their glazing when the corner passes.
   return { ...sites, houses: data.rows.length, grids: data.grids,
@@ -525,7 +536,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
         building(far, rear, y, tops, ground, 'B');
         building(far, front, y, tops, ground, site.detail < 2 ? 'B' : undefined);
         const low = { ...b, height: step[3], rise: 0 };
-        for (const f of faces) if (f[0] >= step[0] && f[0] <= step[1]) facade(site, low, y, f, finish);
+        for (const f of faces) if (f[0] >= step[0] && f[0] <= step[1]) facade(site, low, y, f, finish, shopWalls);
         return;
       }
       if (faces && site.detail < 2) {
@@ -557,7 +568,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
           site.m.face(hex(colour),n,point(x,z,0),point(a,c,0),point(a,c,h),point(x,z,h));
         });
       }
-      if (faces) for (const f of faces) if (f !== entry) facade(site, b, y, f, finish);
+      if (faces) for (const f of faces) if (f !== entry) facade(site, b, y, f, finish, shopWalls);
     },
   };
 }

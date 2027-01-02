@@ -67,7 +67,8 @@ export interface Sites {
     reach?: number;
     detailedTo?: number;
     spans?: number[][];
-    draw(site: Site, y: number, parts: Structure[], rings: Point[][], fronts: Pack[10][number]): void;
+    draw(site: Site, y: number, parts: Structure[], rings: Point[][], fronts: Pack[10][number],
+      cover?: (site: Site, y: number, x: number, z: number) => void): void;
   }[];
   distant?: (Building & { base: number })[];
   banks?(add: (p: Point, draw: (site: Site) => void) => void, road: Axis[]): void;

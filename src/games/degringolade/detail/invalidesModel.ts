@@ -21,10 +21,18 @@ function statue(site: Site, f: Wall, u: number, h: number, d: number, s: number,
 
 // DV-L. Blue lead between the gilded ribs, raised cartouches, a
 // projecting gallery and the separate ball beneath the cross.
-function lantern(site: Site, y: number, x: number, z: number) {
+function cover(site: Site, y: number, x: number, z: number) {
   const { m } = site, centre = [x, y, z] as const;
   m.use('satin');
-  const shell: [number, number][] = [[13.79, 48.86], [13.5, 54], [12.26, 59], [9.91, 64.44], [6.52, 69], [4.48, 71.42]];
+  const shell: [number, number][] = [[13.79, 48], [13.5, 54], [12.26, 59], [9.91, 64.44], [6.52, 69], [4.48, 71.42]];
+  // V1404. One dark facet and one gilded rib per segment at distance.
+  // Use the same curve as the close view through the whole Fabert turn.
+  if (site.detail < 2) {
+    m.turn((_, i) => i % 2 ? leaf : lead, centre, shell, 32);
+    m.turn(leaf, centre, [[4.48, 71.42], [5.21, 73.57], [4.34, 74.24]], 12);
+    m.turn(lead, centre, [[3.14, 84.31], [.62, 96.82], [0, 97.47]], 8);
+    return;
+  }
   m.turn((_, i) => i % 4 === 0 || i % 4 === 3 ? gilt : lead, centre, shell, 64);
   row(16, 360, a => {
     const f = frame(site, x, y, z, a);
@@ -557,6 +565,7 @@ export default (base: Sites,
 ): FittedSites => ({
   ...base,
   districtReach: 198,
+  hazeDensity: .00097,
   keepDistantBands: true,
   shopfronts: fronts,
   envelope: grenelle,
@@ -597,6 +606,19 @@ export default (base: Sites,
     base.banks?.(add, road);
     add([-74.45, -385.65], placement('furniture', fabertCourt));
     add([-184.4, -164.5], placement('furniture', dominique));
+    // V1404. The mapped signal is on the axis. Offset the housing to
+    // the right-hand walk, clear of the playable carriageway.
+    add([-97.4, -11.1], placement('furniture', site => {
+      const f = frame(site, -97.4, 0, -11.1, -176);
+      f.box(iron, 0, 1.79, 0, .124, 3.74, .123);
+      f.box(iron, 0, 3.26, .08, .34, 1.012, .32);
+      if (site.detail < 2) return;
+      f.box(iron, 0, .41, 0, .235, .88, .226, 'flru');
+      for (const h of [2.95, 3.26, 3.57]) {
+        f.box(h === 3.57 ? hex(0xc84329) : hex(0x10171b), 0, h, .26, .209, .197, .069, 'f');
+        f.box(iron, 0, h + .126, .32, .283, .048, .214, 'ufd');
+      }
+    }));
     add([-152.2, -465.2], placement('furniture', pontDesInvalides));
     add([-217.05, 505.48], placement('kerb', tourvilleOuest));
     shops([add, road], fronts);
@@ -643,13 +665,14 @@ export default (base: Sites,
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
     draw(site, y, parts, rings, fronts) {
-      // Skip the original high-cost roof ornament underneath the new
-      // gilded cover. Both levels retain the portico and round drums.
-      mark.draw(i === 0 && site.detail > 1 ? { ...site, detail: 1 } : site, y, parts, rings, fronts);
+      // Replace only the roof. Keep the original drums under both
+      // levels, without drawing a second surface behind the ribs.
+      if (i === 0) mark.draw({ ...site, detail: 1 }, y, parts, rings, fronts,
+        (_, h, x, z) => cover(site, h, x, z));
+      else mark.draw(site, y, parts, rings, fronts);
       if (site.detail < 2) return;
       if (i === 0) {
         const [, x, z, , , , , a] = parts[0];
-        lantern(site, y, x, z);
         drums(site, y, x, z);
         portico(site, y, x, z, a);
         pavilion(site, y, 26.13, 507.23);

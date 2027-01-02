@@ -7,7 +7,7 @@ import type { Sites } from '../parts/streets/part';
 type Draw = Sites['sites'][number]['draw'];
 // W33956121, W81661201 and W5531204. The two drums, paired
 // columns, dome ribs and lantern are concentric with the mapped parts.
-const dome: Draw = (site, y, parts) => {
+const dome: Draw = (site, y, parts, _rings, _fronts, cover) => {
   const { m, detail } = site, close = detail > 1;
   for (const p of parts.slice(0, 3)) piece(site, p, y);
   const [, x, z, , , , , angle] = parts[0];
@@ -35,18 +35,21 @@ const dome: Draw = (site, y, parts) => {
     } else f.box(trim, 3.17, 33.56, 15.91, 1.16, 9.7, .75, 'lrf');
   });
   m.use('satin');
-  const profile: [number, number][] = [[13.62, 48], [13.31, 54], [12.07, 59], [9.72, 64.44], [6.34, 69], [4.3, 71.42], [4.2, 73], [0, 73.1]];
-  m.turn((_, j) => j % 2 ? hex(0xa1844b) : hex(0xcb9d42), at(0, 0), profile, n);
-  row(16, Math.PI * 2, a => {
-    const p = ([r, h]: number[]) => at(Math.cos(a) * r, h, Math.sin(a) * r);
-    if (close) {
-      for (let i = 1; i < profile.length - 1; i++) m.bar(gilt, p(profile[i - 1]), p(profile[i]), .59);
-      for (const [r, h] of [[13.49, 53.21], [12.61, 57.71], [10.75, 62.11]]) {
-        const t = a + .195;
-        m.turn(gilt, at(Math.cos(t) * r, h, Math.sin(t) * r), [[.27, -.77], [.76, .02], [0, .94]], 5);
+  if (cover) cover(site, y, x, z);
+  else {
+    const profile: [number, number][] = [[13.62, 48], [13.31, 54], [12.07, 59], [9.72, 64.44], [6.34, 69], [4.3, 71.42], [4.2, 73], [0, 73.1]];
+    m.turn((_, j) => j % 2 ? hex(0xa1844b) : hex(0xcb9d42), at(0, 0), profile, n);
+    row(16, Math.PI * 2, a => {
+      const p = ([r, h]: number[]) => at(Math.cos(a) * r, h, Math.sin(a) * r);
+      if (close) {
+        for (let i = 1; i < profile.length - 1; i++) m.bar(gilt, p(profile[i - 1]), p(profile[i]), .59);
+        for (const [r, h] of [[13.49, 53.21], [12.61, 57.71], [10.75, 62.11]]) {
+          const t = a + .195;
+          m.turn(gilt, at(Math.cos(t) * r, h, Math.sin(t) * r), [[.27, -.77], [.76, .02], [0, .94]], 5);
+        }
       }
-    }
-  });
+    });
+  }
   m.turn(gilt, at(0, 0), [[4.47, 72], [4.47, 74], [3.24, 74.7], [3, 81], [3.86, 82], [2.46, 85], [.61, 90], [.22, 107], [0, 107]], 12);
   row(8, Math.PI * 2, a => m.box(recess, at(Math.sin(a) * 3.11, 78, Math.cos(a) * 3.11), [1.56, 5.3, .44], a + .074));
   box(gilt, 0, 103, 0, 4.34, .58, .56);

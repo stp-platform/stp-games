@@ -319,6 +319,36 @@ function gardenWall(site: Site, f: Wall, seed: number) {
   }
 }
 
+// L88 and L88R. The two short survey edges (80 and 81 cm) make a
+// single entrance across the corner. Use the July 2025 colours and awning.
+function tholoze(site: Site, y: number) {
+  const { m, detail } = site, f = frame(site, 102.066, y, -164.276, 146.94);
+  const ochre = hex(0xc2a16b), cloth = hex(0x6a91bb);
+  f.box(ochre, 0, 1.86, .091, 1.67, 3.72, .18, 'f');
+  f.box(recess, 0, 1.43, .187, 1.13, 2.86, .14, 'f');
+  // The opening under the cornice is glazed. The one below it is blind.
+  f.box(shade, 0, 5.48, .073, 1.08, 2.26, .13, 'f');
+  f.box(limestone, 0, 5.48, .15, .93, 2.09, .09, 'f');
+  f.box(blue, 0, 9.38, .073, 1.16, 2.71, .13, 'f');
+  if (!detail) return;
+  const root = (s: number) => f.at(s * .98, 3.12, .16);
+  const edge = (s: number) => f.at(s * 1.66, 2.45, 1.76);
+  m.face(cloth, f.out, root(-1), root(1), edge(1), edge(-1));
+  m.face(dim(cloth, .7), [0, -1, 0], edge(-1), edge(1), root(1), root(-1));
+  f.box(cloth, 0, 2.34, 1.76, 3.34, .26, .081, 'lfdr');
+  f.box(trim, 0, 7.47, .14, 1.84, .17, .39, 'fdu');
+  f.box(iron, 0, 11.59, .15, 1.9, .17, .37, 'fdu');
+  if (detail < 2) return;
+  for (const k of sides) {
+    f.box(ochre, k * .627, 1.49, .216, .153, 3, .22, 'lrf');
+    f.box(trim, k * .607, 9.4, .188, .115, 2.8, .27, 'lrf');
+    f.bar(iron, k * .69, 2.14, .24, k * 1.46, 2.45, 1.74, .039);
+  }
+  f.box(trim, 0, 9.4, .195, .065, 2.66, .118, 'lf');
+  f.box(iron, 0, 8.62, .42, 1.41, .075, .07, 'uf');
+  row(8, 1.39, u => f.box(iron, u, 8.24, .42, .041, .72, .047, 'f'));
+}
+
 // V4, V56, V1378. At the fork the two side walks meet the level
 // junction off the sloping race lane. Its oak is OSM node 5218708415.
 const fittings = fixtures();
@@ -338,7 +368,10 @@ export default (base: Sites): FittedSites => ({
       const nearCafe = x > -17 && x < -10 && z > -5 && z < 3;
       const atFork = x > -31 && x < -26 && z > -23 && z < -20;
       const [s, height] = locate(at);
-      return [s, nearCafe || atFork ? -.016 : height];
+      // The tables on the first few metres of Tholozé stand on the
+      // flat crossing, not the extrapolated grade of the race lane.
+      const atTables = x > 92 && x < 101 && z > -164 && z < -161;
+      return [s, atTables ? 22.27 : nearCafe || atFork ? -.016 : height];
     });
   },
   footing: ([x, z], kind) => !kind && oak(x, z) ? -.016 : undefined,
@@ -353,6 +386,8 @@ export default (base: Sites): FittedSites => ({
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);
+    const cafe = foot([106.444, -164.259], road);
+    add([102.74, -164.709], placement('shop', site => tholoze(site, cafe)));
     // The approach to Berthe passes a walled garden on the uphill side.
     const step = foot([214.41, -138.62], road);
     add([214.41, -138.62], placement('shop', site => carriage(site, step)));

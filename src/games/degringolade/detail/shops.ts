@@ -13,7 +13,7 @@ export type Shop = [left: Point, right: Point, height: number, widths: string, p
 export type FittedSites = Sites & { shopfronts?: Shop[]; keepDistantBands?: boolean };
 
 const pane = hex(0x21343b), iron = hex(0x232b2d), brass = hex(0xd7af69), cream = hex(0xf3e6c8);
-const swatches = [0x115747, 0x214665, 0x872a30, 0x212934, 0x694032, 0x608379, 0xb87536, 0xe3d7bd, 0x067d44, 0x71353b, 0xca2634].map(hex);
+const swatches = [0x115747, 0x214665, 0x872a30, 0x212934, 0x694032, 0x608379, 0xb87536, 0xe3d7bd, 0x067d44, 0x71353b, 0xca2634, 0x6a91bb, 0xc2a16b].map(hex);
 
 function shade(site: Site, f: ReturnType<typeof frame>, x: number, h: number, width: number, cloth: Paint) {
   const { m, detail } = site;

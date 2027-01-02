@@ -233,6 +233,56 @@ it('opens both halves of the Bourbon corner towards Pont Marie and keeps Anjou p
   expect(bases![112][0]).toBe(3.25);
 });
 
+it('carries the exposed upper floors above both low cafes at Pont Saint-Michel through every detail level', async () => {
+  const sections = await Promise.all([0, 1].map(i => section('paris-iles-' + i)));
+  const { road } = unpack(assemble(sections as Sections));
+  const sites = await detail('iles', { objects: [], sites: [] });
+  const found: Point[] = [];
+  sites.banks!((p, draw) => {
+    if ('kind' in draw) return;
+    const quay = p[0] === -438 && p[1] === 30.5;
+    if (!quay && (p[0] !== -415 || p[1] !== -61.3)) return;
+    found.push(p);
+    let coarse = 0;
+    for (const tier of [0, 1, 2, 3] as const) {
+      const m = new Mason();
+      draw({ m, detail: tier } as Site);
+      const { vertices } = m.model();
+      const heights: number[] = [];
+      for (let i = 1; i < vertices.length; i += MODEL_FLOATS) heights.push(vertices[i]);
+      expect(Math.max(...heights)).toBeGreaterThan(26);
+      expect(Math.min(...heights)).toBeGreaterThan(quay ? 11 : 6);
+      if (!tier) coarse = m.triangles;
+      if (tier >= 2) expect(m.triangles).toBeGreaterThan(coarse);
+    }
+  }, road);
+  expect(found).toHaveLength(2);
+});
+
+it('continues the Invalides bridge towards the glass dome across the north quay', async () => {
+  const sections = await Promise.all([0, 1].map(i => section('paris-invalides-' + i)));
+  const { road } = unpack(assemble(sections as Sections));
+  const sites = await detail('invalides', { objects: [], sites: [] });
+  const found: Point[] = [];
+  sites.banks!((p, draw) => {
+    if (p[0] !== -152.2 || p[1] !== -465.2) return;
+    found.push(p);
+    for (const tier of [0, 1, 2, 3] as const) {
+      const m = new Mason();
+      draw({ m, detail: tier } as Site);
+      const { vertices } = m.model();
+      let apex = false, deck = false;
+      for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
+        const x = vertices[i], y = vertices[i + 1], z = vertices[i + 2];
+        if (Math.hypot(x - 2.35, z + 853.3) < .01 && Math.abs(y - 50) < .01) apex = true;
+        if (Math.abs(x + 160) < 17 && z < -730 && Math.abs(y) < .2) deck = true;
+      }
+      expect(apex && deck).toBe(true);
+    }
+  }, road);
+  expect(found).toHaveLength(1);
+});
+
 it('plants the four lower Tournelle plane trees below the retaining wall', async () => {
   const sites = await detail('iles', { objects: [], sites: [] });
   for (const p of [[226.8, 364.4], [220.6, 360.8], [198.6, 351.2], [192.2, 348.2]] as Point[]) {

@@ -25,6 +25,10 @@ it('assigns every tracked path exactly once and reconciles the published counts'
     const tree = /^(.*\/)\*\*\/\*\.(ts|json)$/.exec(pattern);
     const matches = tracked.filter((path) => {
       if (tree) return path.startsWith(tree[1]) && path.endsWith('.' + tree[2]);
+      if (pattern.endsWith('/paris-*.ts')) {
+        const start = pattern.slice(0, -4);
+        return path.startsWith(start) && path.endsWith('.ts') && !path.slice(start.length).includes('/');
+      }
       if (pattern.endsWith('/**')) return path.startsWith(pattern.slice(0, -2));
       if (/\/\*\.(mp3|ts|json)$/.test(pattern)) {
         const [directory, suffix] = pattern.split('*');

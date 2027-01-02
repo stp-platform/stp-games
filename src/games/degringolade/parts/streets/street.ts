@@ -53,22 +53,30 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.base = at(0, 0, 0);
   // World-space felt grain has fine aggregate, unaffected by the link length.
   m.use('felt');
-  const fan = paving === 'fan' || paving === 'granite', square = paving === 'square' || paving === 'small';
+  const fan = paving === 'fan' || paving === 'granite';
+  const square = paving === 'square' || paving === 'small';
   const joint = paving === 'granite' || paving === 'small' ? .014 : 0;
   // Granite is tinted for the darker printed pattern. Without a sheet,
   // keep the road colour across the panels and joints.
   const setts = joint && hasSheet() ? hex(0x85817d) : road;
   if (detail < 2 || !(fan || square) || length <= joint) strip(road, left, right, 0);
-  else {
+  else if (!joint) {
+    const count = Math.ceil(length / 3.9);
+    for (let i = 0; i < count; i++) for (let p = left; p < right; p += 6.4) {
+      const end = Math.min(right, p + 6.4);
+      strip(dim(road, 1.1), p, end, 0, i * length / count, (i + 1) * length / count);
+      texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / count), (end - p) * 38);
+    }
+  } else {
     const n = Math.ceil(length / 3.9), step = length / n;
     // From a low camera the road covers half the screen. Only shade the
     // bedding in the joints. A small overlap under both edges closes the
     // seam even at grazing angles and at a change of grade.
-    if (joint) for (let i = 1; i <= n; i++)
+    for (let i = 1; i <= n; i++)
       strip(road, left, right, 0, Math.max(0, i * step - .06), Math.min(length, i * step + .04));
     for (let p = left; p < right; p += 6.4) {
       const end = Math.min(right, p + 6.4);
-      if (joint) strip(road, Math.max(left, end - .06), Math.min(right, end + .04), 0);
+      strip(road, Math.max(left, end - .06), Math.min(right, end + .04), 0);
       if (end - p <= joint) continue;
       for (let i = 0; i < n; i++) {
         strip(setts, p, end - joint, joint * .25, i * step, (i + 1) * step - joint);

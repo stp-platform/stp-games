@@ -4,7 +4,7 @@ import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '
 import type { Sites } from '../parts/streets/part';
 import type { FittedSites } from './shops';
 import type { Tools } from './tools';
-import { prop } from '../parts/streets/street';
+import type { prop } from '../parts/streets/street';
 import { foliage } from '../parts/streets/surfaces';
 import { fronts } from './invalidesShops';
 
@@ -394,7 +394,7 @@ function entrance(site: Site, x: number, y: number, z: number) {
 // Across the river from V845 and V846. Cours la Reine lies beyond
 // the original circuit extract. OSM 822470553, 557–559 and 565 give
 // the Grand Palais drums, the two vaulted roofs and the glass crossing.
-function coursLaReine(site: Site) {
+function coursLaReine(site: Site, placeProp: typeof prop) {
   const { m, detail } = site;
   const avenue = frame(site, -157.5, 0, -638.9, -91.95);
   avenue.box(hex(0x666268), 49, -.06, -3.7, 99, .23, 22, 'u');
@@ -438,13 +438,13 @@ function coursLaReine(site: Site) {
   for (const [x, z] of [[-128.4, -668.7], [-120.3, -669.3], [-117, -669.4], [-109.3, -669.9],
     [-101.2, -669.8], [-94.1, -670.1], [-86.9, -670.4], [-79.5, -670.7], [-72.2, -670.9],
     [-149.7, -734.7], [-150.1, -745.4], [-150.5, -756], [-150.9, -766.7], [-151.3, -777.3]])
-    prop(far, { kind: 0, at: [x, z], height: 15 + Math.sin(x), angle: 0 }, 0, true, 1.38);
+    placeProp(far, { kind: 0, at: [x, z], height: 15 + Math.sin(x), angle: 0 }, 0, true, 1.38);
 }
 
 // V845, V846. The bridge passes straight ahead when the race turns
 // right. OSM way 183618971, southern abutment to the Cours la Reine.
-function pontDesInvalides(site: Site) {
-  coursLaReine(site);
+function pontDesInvalides(site: Site, placeProp: typeof prop) {
+  coursLaReine(site, placeProp);
   const { m, detail } = site, f = frame(site, -153.04, 0, -490, -91.71);
   f.box(hex(0x57565a), 74.4, -.16, 0, 149, .46, 18.75, 'ulrfb');
   for (const side of sides) {
@@ -473,7 +473,7 @@ function pontDesInvalides(site: Site) {
   }
   const far: Site = { ...site, detail: 0 };
   for (const x of [-231,-226,-220.9,-216.2,-211.3,-206.7,-202.1,-196.8,-123.6,-118.1,-110.5,-102.7,-95.5,-88])
-    prop(far, { kind: 0, at: [x, -651.5 - .045 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true, 1.25);
+    placeProp(far, { kind: 0, at: [x, -651.5 - .045 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true, 1.25);
 }
 
 // Place Vauban from Tourville. V2313 shows the east plinth in profile.
@@ -512,17 +512,17 @@ function vauban(site: Site) {
 
 // Far end of Tourville, where the street beyond the square is not yet
 // in the district cache. Only visible on the approach from the east.
-function tourville(site: Site) {
+function tourville(site: Site, placeProp: typeof prop) {
   const far: Site = { ...site, detail: 0 };
   for (const [x, z] of [[-49.5,510.3],[-54.4,510],[-60.4,509.5],[-66.4,509],[-78.5,508.2],[-84.8,507.5],
     [-96.9,523.6],[-102.5,523.1],[-108.7,522.5],[-115.4,522],[-121.7,521.6],[-127.5,521.1],[-132.5,520.8],[-138,520.4]])
-    prop(far, { kind: 0, at: [x, z], height: 12 + 2.11 * Math.sin(z), angle: 0 }, 0, true, 1.39);
+    placeProp(far, { kind: 0, at: [x, z], height: 12 + 2.11 * Math.sin(z), angle: 0 }, 0, true, 1.39);
 }
 
 // V2661 and V2680. Beyond the turn into La Tour-Maubourg the
 // carriageway runs between two planted strips and parking lanes.
 // The avenue itself belongs to the junction drawing for way 572518389.
-function tourvilleOuest(site: Site) {
+function tourvilleOuest(site: Site, placeProp: typeof prop) {
   const { m, detail } = site;
   const lane = (x: number, z: number, a: number, b: number, kerbs = true) => {
     const f = frame(site, (x + a) / 2, 0, (z + b) / 2, Math.atan2(b - z, a - x) * 180 / Math.PI);
@@ -545,7 +545,7 @@ function tourvilleOuest(site: Site) {
   const line = (points: number[][]) => {
     points.forEach(([x, z], i) => {
       if ((detail < 2 || x < -300) && i % (detail ? 2 : 3)) return;
-      prop(far, { kind: 0, at: [x, z], height: 12.4 + 1.5 * Math.sin(x), angle: 0 }, 0, true, 1.24);
+      placeProp(far, { kind: 0, at: [x, z], height: 12.4 + 1.5 * Math.sin(x), angle: 0 }, 0, true, 1.24);
     });
   };
   line([[-261.2,510.4],[-267,510.4],[-272.5,509.9],[-279.1,509.1],[-284.2,508.8],[-289.9,508.3],
@@ -560,7 +560,7 @@ function tourvilleOuest(site: Site) {
 }
 
 export default (base: Sites,
-  { roadway, pavement, placement, treeBed, shops, returns }: Tools,
+  { roadway, pavement, placement, treeBed, shops, returns, prop }: Tools,
   { dominique, grenelle }: typeof import('./grenelle'),
 ): FittedSites => ({
   ...base,
@@ -619,8 +619,8 @@ export default (base: Sites,
         f.box(iron, 0, h + .126, .32, .283, .048, .214, 'ufd');
       }
     }));
-    add([-152.2, -465.2], placement('furniture', pontDesInvalides));
-    add([-217.05, 505.48], placement('kerb', tourvilleOuest));
+    add([-152.2, -465.2], placement('furniture', site => pontDesInvalides(site, prop)));
+    add([-217.05, 505.48], placement('kerb', site => tourvilleOuest(site, prop)));
     shops([add, road], fronts);
     pavement([add, road], [
       // Tour-Maubourg. Cross-braced rails at the two café corners.
@@ -681,7 +681,7 @@ export default (base: Sites,
     },
   })), { at: [-80, -319], reach: 215, detailedTo: 128, draw: fabert },
   { at: [1, 537], reach: 220, detailedTo: 0, draw: vauban },
-  { at: [-90, 523], spans: [[2200, 2370]], detailedTo: 0, draw: tourville },
+  { at: [-90, 523], spans: [[2200, 2370]], detailedTo: 0, draw: site => tourville(site, prop) },
   { at: [-157.8, 70.04], reach: 108, detailedTo: 65, draw: basin }],
 });
 

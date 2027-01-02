@@ -1,3 +1,4 @@
+import { streetKeys, type StreetKey } from '../games/degringolade/streetChoices';
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -183,6 +184,14 @@ pre {
 `;
 
 /** Keeps single-game `?app=<id>` visits inside their app when returning or switching language. */
+const publicStreetLabels: Record<StreetKey, readonly [string, string]> = {
+  etoile: ['L’Étoile', 'Étoile'],
+  opera: ['Opéra', 'Opera'],
+  iles: ['Les Îles', 'The Islands'],
+  montmartre: ['Montmartre', 'Montmartre'],
+  invalides: ['Invalides', 'Invalides'],
+};
+
 const BACK_JS = `const app = new URLSearchParams(location.search).get('app');
 if (app && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(app)) {
   const back = document.getElementById('back-link');
@@ -479,8 +488,9 @@ ${packageItems}
     ${detailBlock(fr ? 'Texte juridique général CC BY 4.0 (CC-BY-4.0.txt)' : 'General CC BY 4.0 legal code (CC-BY-4.0.txt)', ccByText)}
 
     <h2 id="${ids.paris}">${escapeHtml(fr ? '2.5 Données géographiques de Paris' : '2.5 Paris geographic data')}</h2>
-    <p>${fr ? 'L’Étoile · © les contributeurs d’OpenStreetMap' : 'Étoile · © OpenStreetMap contributors'} · ODbL 1.0 · openstreetmap.org/copyright</p>
-    <p class="file-list"><a href="../scripts/streets/etoile.json" download>${fr ? 'Télécharger la carte adaptée de l’Étoile (JSON, connexion requise)' : 'Download the adapted Étoile map (JSON, internet required)'}</a></p>
+    <p id="paris-maps">${fr ? 'Paris · © les contributeurs d’OpenStreetMap' : 'Paris · © OpenStreetMap contributors'} · ODbL 1.0 · openstreetmap.org/copyright</p>
+    <p>${fr ? 'Télécharger les cartes adaptées (JSON, connexion requise)' : 'Download the adapted maps (JSON, internet required)'}</p>
+    <ul class="file-list">${streetKeys.map(key => `<li><a href="../scripts/streets/${key}.json" download>${publicStreetLabels[key][fr ? 0 : 1]}</a></li>`).join('')}</ul>
     <p>${escapeHtml(fr
       ? 'Source : IGN, BD TOPO®, 15 septembre 2026, Licence Ouverte 2.0. Données modifiées, parcours adapté (utilisées dans Gomme brûlée et ses variantes de Paris).'
       : 'Source: IGN, BD TOPO®, 15 September 2026, Open Licence 2.0. Data changed, route adapted (used in Burnt Rubber and its Paris variants).')}</p>

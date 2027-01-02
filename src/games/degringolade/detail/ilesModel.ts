@@ -2,13 +2,12 @@ import type { Sites } from '../parts/streets/part';
 import type { FittedSites } from './shops';
 import type { Tools } from './tools';
 import { lights, terrace } from './iles/montebello';
-import { bourbon, palace, theatre, townHall } from './iles/quays';
 import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, petitPont, placeSaintMichel, saintMichel, tournelle, tournelleFronts } from './iles/river';
 import { fronts } from './ilesShops';
 
 export default (base: Sites,
-  { roadway, pavement, placement, treeBed, foot, shops, fixtures }: Tools,
-  { cathedral, chevet }: typeof import('./iles/cathedral'),
+  { roadway, pavement, placement, treeBed, foot, shops, fixtures, prop }: Tools,
+  { cathedral, chevet, bourbon, palace, theatre, townHall }: typeof import('./iles/cathedral') & typeof import('./iles/quays'),
 ): FittedSites => ({
   ...base,
   districtReach: 198,
@@ -102,6 +101,6 @@ export default (base: Sites,
     },
   })), { at: [-203.46, -365.83], reach: 148, draw: theatre },
     { at: [301.15, 438.25], reach: 145, draw: canopy },
-    { at: [265.21, 483.96], spans: [[2484, 2644]], detailedTo: 0, draw: lemoine },
-    { at: [-442, -22], spans: [[547, 807]], detailedTo: 0, draw: saintMichel }],
+    { at: [265.21, 483.96], spans: [[2484, 2644]], detailedTo: 0, draw: site => lemoine(site, prop) },
+    { at: [-442, -22], spans: [[547, 807]], detailedTo: 0, draw: site => saintMichel(site, prop) }],
 });

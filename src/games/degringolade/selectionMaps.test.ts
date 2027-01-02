@@ -14,9 +14,8 @@ const original = {
 };
 
 it('recovers every original preview line, start and length', () => {
-  const { 'paris-etoile': star, ...existing } = maps;
-  expect(existing).toEqual(original);
-  expect(star.length).toBe(2076);
+  for (const [id, map] of Object.entries(original)) expect(maps[id as keyof typeof original]).toEqual(map);
+  expect(maps['paris-etoile'].length).toBe(2076);
   for (const { line, start } of Object.values(maps)) {
     expect(line.split(' ')[0].replace(',', ' ')).toBe(start);
   }

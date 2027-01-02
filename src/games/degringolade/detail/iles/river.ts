@@ -2,7 +2,7 @@ import { hex } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../../parts/streets/architecture';
 import { texture } from '../../parts/streets/surfaces';
-import { prop } from '../../parts/streets/street';
+import type { prop } from '../../parts/streets/street';
 import { figure } from './tracery';
 
 // TL-C and V2620, the cut corner opposite the south end of the bridge.
@@ -32,13 +32,13 @@ export function canopy(site: Site) {
 
 // View along rue du Cardinal-Lemoine. The green cross axis is boulevard
 // Saint-Germain. These stems and lanterns are beyond the race survey.
-export function lemoine(site: Site) {
+export function lemoine(site: Site, placeProp: typeof prop) {
   const far: Site = { ...site, detail: 0 };
   for (const [x, z] of [[284.5,477.2], [260.3,476], [249.2,475.3], [271.9,493.9], [246.2,491.9], [240,491.8]])
-    prop(far, { kind: 0, at: [x, z], angle: 0, height: 14.5 + 1.8 * Math.sin(x) }, 6.42, true, 1.54);
+    placeProp(far, { kind: 0, at: [x, z], angle: 0, height: 14.5 + 1.8 * Math.sin(x) }, 6.42, true, 1.54);
   if (site.detail) {
     for (const [x, z] of [[283.7,441.1], [283.7,464.9], [262.1,476.1], [276.8,494.1], [262.5,501.2]])
-      prop(far, { kind: 1, at: [x, z], height: 5.46, angle: 0 }, 6.4, true);
+      placeProp(far, { kind: 1, at: [x, z], height: 5.46, angle: 0 }, 6.4, true);
   }
 }
 
@@ -87,7 +87,7 @@ export function petitPont(site: Site) {
 
 // BR-S / V687. A second, recessed profile across the water fills the
 // interval before the bridge's own districts are loaded.
-export function saintMichel(site: Site) {
+export function saintMichel(site: Site, placeProp: typeof prop) {
   const f = frame(site, -455.25, -1, -1.91, -55.6);
   f.box(shade, 24.6, 7.51, 0, 49.2, .68, 2.5);
   f.box(limestone, 24.6, 8.21, 0, 49.2, .72, 2.62);
@@ -114,7 +114,7 @@ export function saintMichel(site: Site) {
   quay.box(shade, 54.9, 3.2, -1.9, 111, 6.4, 1.95);
   quay.box(limestone, 54.9, 6.42, -1.87, 111, .26, 2.03);
   for (const [x, z] of [[-407.36,-41.15], [-413.31,-44.48], [-419.25,-47.6], [-416.65,-69.17], [-411.44,-76.29]])
-    prop({ ...site, detail: 0 }, { kind: 0, at: [x, z], angle: 0, height: 12 }, 6.53, true);
+    placeProp({ ...site, detail: 0 }, { kind: 0, at: [x, z], angle: 0, height: 12 }, 6.53, true);
 }
 
 function frontage(site: Site, y: number) {

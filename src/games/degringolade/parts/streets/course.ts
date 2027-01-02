@@ -1,4 +1,5 @@
 import { ETOILE, review, reviewSites } from '../../preview';
+import type drawingTools from '../paris-rues-trottoirs';
 import { star } from '../../detail/public';
 import type { Part } from '../../world';
 import { assemble, type Sections } from './layout';
@@ -49,7 +50,7 @@ function sharpness(): NonNullable<Part['watch']> {
 
 // The chooser opens every section through the same checked loader as the
 // other races. A failed download leaves the course unbuilt for the retry.
-export async function course(id: `paris-${string}`, count: number, extra = review?.extra): Promise<Course> {
+export async function course(id: `paris-${string}`, count: number, extra?: { id: string; load: typeof star }): Promise<Course> {
   await prepareSheet();
   let ready: Part | undefined, grid: Part | undefined;
   return {
@@ -65,8 +66,12 @@ export async function course(id: `paris-${string}`, count: number, extra = revie
       }
       const base = await read(id + '-sites') as Sites | undefined;
       if (!base) return;
-      const upgrade = extra?.id === id ? extra.load :
-        id === ETOILE && review?.etoile === undefined && !review?.drawing ? star : undefined;
+      const control = review?.choice?.value === id && review.drawing === undefined;
+      const upgrade = control ? undefined : extra?.id === id ? extra.load :
+        id !== ETOILE ? async (base: Sites, read: (name: string) => Promise<unknown>) => {
+          const tools = await read('paris-rues-trottoirs') as typeof drawingTools | undefined;
+          return tools?.optional(id as Parameters<typeof drawingTools.optional>[0]).load(base, read);
+        } : review?.etoile === undefined && !review?.drawing ? star : undefined;
       const sites = upgrade ? base : await reviewSites(id, base);
       await sites.prepare?.();
       if (ready) return ready;

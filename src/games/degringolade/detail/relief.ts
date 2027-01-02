@@ -45,7 +45,7 @@ const divide = (span: number, weights: number[]) => {
 /** The existing closed shell is the back of the reveals. A return at the head,
  * sill and both jambs meets the stone face. Shade on these planes is baked.
  * Far streets share one atlas with the trees. Never bind a second atlas here. */
-export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>, flush = false) {
+export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>, flush = false, released = false) {
   const { m } = site, [edge, bays, widths, levels, heads, balconies, shop, door, dormers, flags, stacks, fronts] = f;
   const ring = b.rings[0], [x, z] = ring[(edge + 1) % ring.length], [a, c] = ring[edge];
   const span = Math.hypot(a - x, c - z), angle = Math.atan2(c - z, a - x);
@@ -59,7 +59,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   const twinGates = !!(flags & 1048576);
   // Keep the roof profile across gardens and on bridge approaches.
   // Only the garden pavilions remain distant as the district passes.
-  const longView = !!(flags & 524288), acrossGarden = longView && !!(flags & 16384);
+  const longView = !!(flags & 524288), acrossGarden = longView && (released || !!(flags & 16384));
   const detail = (!street || screened) && !measured ? 0 : acrossGarden && site.detail===3 ? 2 : site.detail;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
@@ -117,7 +117,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         pane(joinery, u - w, u + w, 0, v, .071);
       }
     }
-    if (!longView || !detail) return;
+    if (released || !longView || !detail) return;
   }
   if (rise > (flush ? 0 : .2)) {
     m.use('satin');
@@ -572,7 +572,7 @@ export function decorate(data: Elevations, sites: FittedSites,
         const shell = simplify && site.detail ? { ...site, detail: 0 as const } : site;
         building(shell, { ...b, ordinary: true, fronts: undefined }, y, tops, ground, 'B');
         if (finish) for (const f of faces) if ((f[9] & 8) && (f[6].length || f[7] >= 0 || (site.detail && (f[9] & 524288))))
-          facade(site,b,y,f,finish);
+          facade(site, b, y, f, finish, undefined, false, data.id === 'etoile');
         return;
       }
       const entry = faces?.find(f => f[9] & 32768);
@@ -596,7 +596,7 @@ export function decorate(data: Elevations, sites: FittedSites,
         });
       }
       if (faces) {
-        const draw = (f: Drawing) => facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]));
+        const draw = (f: Drawing) => facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]), data.id === 'etoile');
         if (site.defer) site.defer(faces.filter(f => f !== entry).map(f => () => draw(f)));
         else for (const f of faces) if (f !== entry) draw(f);
       }

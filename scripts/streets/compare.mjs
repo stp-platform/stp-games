@@ -14,16 +14,16 @@ const sections=[];
 for(let i=0;existsSync(root+'/parts/streets/data/'+id+i+'.json');i++) sections.push(read(root+'/parts/streets/data/'+id+i+'.json'));
 mkdirSync(out,{recursive:true});
 const modulePath=p=>'/'+root+'/'+p;
-const detail=root+'/detail/', file=detail+'data/'+id+(id==='opera'?'.json':'.ts');
+const detail=root+'/detail/', file=detail+'data/'+id+'.ts';
 const result=await build({configFile:false,cacheDir:'.h2a/vite',logLevel:'error',publicDir:false,
   define:{__KART_REVIEW__:'true', __DRIVER_STUDY__:String(driver)},
   plugins:[{name:'private-data',enforce:'pre',resolveId(name){
     if(name==='review-data')return '\0'+name;
   },load(name){
     if(name!=='\0review-data')return;
-    const sculpt=!base && existsSync(detail+id+'.ts'), build=!base && existsSync(file);
-    return 'import base from "'+modulePath((id==='etoile'?'parts':'review')+'/paris-'+id+'-sites.ts')+'";'+
-      (sculpt?'import model from "/'+detail+id+'.ts";':'const model=b=>b;')+
+    const sculpt=!base && existsSync(detail+(id==='opera'?'operaStudy':id)+'.ts'), build=!base && existsSync(file);
+    return 'import base from "'+modulePath('parts/paris-'+id+'-sites.ts')+'";'+
+      (sculpt?'import model from "/'+detail+(id==='opera'?'operaStudy':id)+'.ts";':'const model=b=>b;')+
       (build?'import {decorate} from "/'+detail+'stone.ts";import data from "/'+file+'";export const sites=decorate(data,model(base));':'export const sites=model(base);')+
       'export const id='+JSON.stringify(id)+',sections='+JSON.stringify(sections);
   }}],build:{write:false,target:'es2022',lib:{entry:resolve(task==='race'||driver?'scripts/streets/race.mjs':'scripts/streets/view.mjs'),formats:['iife'],name:'Study'}}});

@@ -67,13 +67,7 @@ export function gameCode(): Plugin {
       const shares = isBuild ? sharesFor(ids.length) : 1;
       if (asked[1] === undefined) return `export default [${Array.from({ length: shares }, (_, share) => `() => import('virtual:game-code-${share}')`).join(', ')}];`;
       if (!isBuild) {
-        const code = shareWith(['*'], []);
-        if (!review) return code;
-        // Only this development server gives the extra parts the normal loader's keys.
-        return code + `
-          const local = import.meta.glob('/src/games/degringolade/review/paris-*.ts', { import: 'default' });
-          for (const [path, load] of Object.entries(local)) parts[path.replace('/review/', '/parts/')] = load;
-        `;
+        return shareWith(['*'], []);
       }
       const here = (name: string) => shareOf(name.split('/')[0], shares) === Number(asked[1]);
       words ??= wordsOf(`${root}/src`);

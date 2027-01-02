@@ -41,7 +41,9 @@ const { Selection } = await import('./Selection');
 const { default: selection } = await import('./selection');
 const { SPRINT, sprintSeed, sprintVisits } = await import('./sprint');
 const { texts } = await import('./texts');
-const { ETOILE, finishes, streetSections } = await import('./preview');
+const { texts: chooser } = await import('./selection/words');
+const { ETOILE } = await import('./preview');
+const { etoileDetail, simpleStreetSections } = await import('./streetChoices');
 
 it('starts optional reads on the settled Étoile card and plays without waiting for them', async () => {
   const onStart = vi.fn(() => true);
@@ -51,14 +53,15 @@ it('starts optional reads on the settled Étoile card and plays without waiting 
   askPart.mockClear();
   part.value = 'open';
   askPart.mockImplementation(async (_, value) => {
-    if (finishes.includes(String(value))) return new Promise<void>(() => {});
+    if (etoileDetail.includes(String(value))) return new Promise<void>(() => {});
   });
   try {
     await show('paris');
-    expect(askPart).not.toHaveBeenCalled();
+    expect(askPart.mock.calls.map(args => args[1])).toEqual(['paris-cartes']);
+    askPart.mockClear();
     await show(ETOILE);
-    expect(askPart.mock.calls.slice(0,4).map(args => args[1])).toEqual([ETOILE,...streetSections]);
-    for (const name of finishes) expect(askPart).toHaveBeenCalledWith('degringolade', name);
+    expect(askPart.mock.calls.filter(args => args[1] !== 'paris-cartes').map(args => args[1]))
+      .toEqual([ETOILE, ...simpleStreetSections(ETOILE), ...etoileDetail]);
     expect(page.root.textContent).toContain(texts.streets.credit);
     await act(async () => { click(one('button', texts.sprint.modes.classic)); });
     expect(onStart).toHaveBeenCalledOnce();
@@ -83,13 +86,13 @@ it('shows the failed next race and retries it from the same card', async () => {
   expect(askPart).toHaveBeenLastCalledWith('degringolade', 'plage');
   await vi.waitFor(() => expect(open).toHaveBeenCalledWith('retry', next));
   expect(one('h2').textContent).toBe(texts.circuits.plage);
-  expect(page.root.textContent).toContain(texts.chooser.unavailable);
+  expect(page.root.textContent).toContain(chooser.unavailable);
   expect(onStart).not.toHaveBeenCalled();
 
   askPart.mockImplementationOnce(async () => { part.value = 'open'; });
   await act(async () => { click(one('button', texts.sprint.modes.classic)); });
   await vi.waitFor(() => expect(onStart).toHaveBeenCalledExactlyOnceWith(next));
-  expect(page.root.textContent).not.toContain(texts.chooser.unavailable);
+  expect(page.root.textContent).not.toContain(chooser.unavailable);
   await act(() => render(null, page.root as unknown as Element));
   part.value = 'waiting';
 });

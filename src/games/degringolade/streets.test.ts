@@ -9,6 +9,7 @@ import game from './index';
 import { createEye, createEyeCamera } from './eye';
 import { dial } from './parts/streets/dial';
 import { ETOILE, finishes, review, streetSections, typicalWindows } from './preview';
+import { etoileDetail, simpleStreetSections, streetIds, streetFinishes } from './streetChoices';
 import { localReview } from './review/local';
 import { en, fr } from './texts';
 import * as memory from './memory';
@@ -17,7 +18,7 @@ import { course } from './parts/streets/course';
 import { assemble, type Sections } from './parts/streets/layout';
 import { streets, type Sites } from './parts/streets/part';
 import type { Site } from '../../cities/street';
-import { createStreetRace, etoile as part, opera, iles, montmartre, invalides, section } from './testStreets';
+import { createStreetRace, etoile as part, opera, iles, montmartre, invalides, section, simpleGrids } from './testStreets';
 import { createRace, isOver, step } from './rules';
 import { buildTrack, sideAt } from './track';
 
@@ -30,23 +31,23 @@ const grid = [
   { kart: 'bulldog', pilot: 'suie' }, { kart: 'comete', pilot: 'moka' },
 ] as const;
 
-it('keeps the review out of ordinary choices and preserves the existing Paris ids', () => {
+it('offers every surveyed course and keeps individual sections out of the chooser', () => {
   const choices = game.meta.options!.find(o => o.id === 'circuit')!.choices.map(c => c.value);
   expect(review).toBeUndefined();
-  expect(streetSections).toEqual(['paris-etoile-0', 'paris-etoile-1', 'paris-etoile-sites']);
-  expect(finishes).toEqual(['arc','facades','sol','rues0','rues1','fond0','fond1'].map(s => 'paris-etoile-' + s));
+  expect(streetSections).toEqual(streetIds.flatMap(simpleStreetSections));
+  expect([...finishes].sort()).toEqual(['paris-cartes', ...new Set(streetIds.flatMap(streetFinishes))].sort());
   for (const id of [...streetSections, ...finishes]) expect(choices).not.toContain(id);
   expect(courses.map(p => buildTrack(p.circuit).length)).toEqual([2076, 2260, 2644, 1391, 2789]);
   for (const { circuit } of courses) {
-    expect(choices.includes(circuit.id)).toBe(circuit.id === ETOILE);
-    expect(game.meta.parts!.only!.includes(circuit.id)).toBe(circuit.id === ETOILE);
+    expect(choices).toContain(circuit.id);
+    expect(game.meta.parts!.only).toContain(circuit.id);
     expect(game.selection!.rememberSelection!({ circuit: circuit.id })).toBe(false);
   }
-  expect(choices).toEqual(['paris', 'plage', 'jungle', 'col', ETOILE]);
+  expect(choices).toEqual(['paris', 'plage', 'jungle', 'col', ...streetIds]);
   expect(game.meta.credits?.map(c => c.href)).toEqual([
     'https://www.openstreetmap.org/copyright',
-    'https://raw.githubusercontent.com/stp-platform/stp-games/main/scripts/streets/etoile.json',
-    'https://github.com/stp-platform/stp-games/blob/main/scripts/streets/ETOILE.md',
+    './licences/fr.html#paris-maps',
+    'https://github.com/stp-platform/stp-games/blob/main/scripts/streets/README.md',
   ]);
   expect(choices).toContain('paris');
   const parts = game.meta.parts!;
@@ -77,9 +78,9 @@ it('matches each local review to its own playable sections', () => {
     expect(local.choice?.value).toBe(id);
     expect(local.typical).toBe(true);
     expect(local.parts).toEqual([id, id + '-0', id + '-1', ...(id === 'paris-montmartre' ? [id + '-2'] : []), id + '-sites']);
-    expect(local.parts.some(name => game.meta.parts!.only!.includes(name))).toBe(false);
+    expect(game.meta.parts!.only).toEqual(expect.arrayContaining(local.parts));
     const ctx = createTestContext({ meta: game.meta });
-    expect(() => game.create({ ...ctx, part, options: { ...ctx.options, circuit: id } })).toThrow('Invalid kart setup');
+    expect(game.create({ ...ctx, part, options: { ...ctx.options, circuit: id } }).render3d).toBeDefined();
   }
 });
 
@@ -100,12 +101,12 @@ it('updates the same camera coordinates on successive street frames', () => {
   }
 });
 
-it('finishes Étoile without reading a best, building a ghost or writing a record', () => {
+it.each(courses.map(part => [part.circuit.id, part] as const))('finishes %s without reading a best, building a ghost or writing a record', (id, part) => {
   const read = vi.spyOn(memory, 'bestOf');
   const write = vi.spyOn(memory, 'saveBest');
   const trace = vi.spyOn(memory, 'createTrace');
   const ctx = createTestContext({ seed: 7, meta: game.meta });
-  const race = game.create({ ...ctx, options: { ...ctx.options, circuit: ETOILE, tours: '1' }, part });
+  const race = game.create({ ...ctx, options: { ...ctx.options, circuit: id, tours: '1' }, part });
   try {
     advance(race, 180);
     expect(race.outcome.value?.message).toMatch(/Tu finis/);
@@ -143,19 +144,19 @@ it('races the original Étoile while a drawing is pending, absent or rejected, t
   let attempt = 0;
   const basic = (await choice.prepare(async name => {
     requests.push(name);
-    if (name === finishes[0]) {
+    if (name === etoileDetail[0]) {
       if (++attempt === 1) { await gate; return; }
       if (attempt === 2) throw new Error('Offline');
     }
     return section(name);
   }))!;
-  expect(requests).toEqual(streetSections);
+  expect(requests).toEqual(simpleStreetSections(ETOILE));
   expect(basic.theme.id).toBe('streetsB');
   const ctx = createTestContext({ seed: 7, meta: game.meta });
   const race = game.create({ ...ctx, part: choice, options: { ...ctx.options, circuit: ETOILE, tours: '1' } });
   try {
     const pending = basic.refine!();
-    expect(requests).toEqual([...streetSections, ...finishes]);
+    expect(requests).toEqual([...simpleStreetSections(ETOILE), ...etoileDetail]);
     expect(await choice.prepare(section)).toBe(basic);
     advance(race, 10);
     expect(race.status.value).toMatch(/Tour 1/);
@@ -178,8 +179,8 @@ it('loads one monument set per course, with finite meshes and a cheaper distance
   // of the second row. Only the Arc is a permanent monument.
   const sectors = part.place.landmarks.filter(mark => mark.spans);
   expect(sectors).toHaveLength(9);
-  expect(courses.map(p => p.place.landmarks.length - (p===part ? sectors.length : 0))).toEqual([1, 3, 4, 3, 3]);
-  for (const { place } of courses) {
+  expect(simpleGrids.map(p => p.place.landmarks.length)).toEqual([1, 3, 4, 3, 3]);
+  for (const { place } of [part, ...simpleGrids.slice(1)]) {
     const totals = [1, 2].map(detail => place.landmarks.reduce((sum, mark) => {
       const m = new Mason();
       place.monuments[mark.name]({ m, detail } as Site, [mark.x, mark.y, mark.z]);
@@ -195,7 +196,7 @@ it('loads one monument set per course, with finite meshes and a cheaper distance
 });
 
 it('clips the two distant skylines to short openings within the surveyed streets', () => {
-  for (const [part, open, blocked] of [[montmartre, 718, 723], [invalides, 946, 980]] as const) {
+  for (const [part, open, blocked] of [[simpleGrids[3], 718, 723], [simpleGrids[4], 946, 980]] as const) {
     const skyline = part.place.landmarks.at(-1)!;
     const visible = (s: number) => skyline.spans!.some(([a, b]) => a <= s && s <= b);
     expect(visible(open)).toBe(true);

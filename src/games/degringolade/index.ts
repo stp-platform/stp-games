@@ -1,3 +1,4 @@
+import { language } from '../../core/i18n';
 import { signal } from '@preact/signals';
 import type { GameContext, GameInstance, GameMeta, GameModule, GameShape, InputEvent, Outcome, SoundEffect } from '../../core/contract';
 import { partOf } from '../../core/parts';
@@ -14,7 +15,7 @@ import { createRace, lapOf, step } from './rules';
 import { createShow, drawShow, stepShow, tellShow } from './show';
 import { bestOf, choiceOf, createTrace, keepChoices, type List, saveBest } from './memory';
 import type { Course } from './parts/streets/course';
-import { circuits, finishes, preview, review, streetSections } from './preview';
+import { circuits, finishes, review, streetSections } from './preview';
 import { isReady } from './powers';
 import { SPRINT, SPRINT_GRID, SPRINT_SEAT, sprintSeed } from './sprint';
 import { createSteps } from './tutorial';
@@ -45,8 +46,8 @@ const meta: GameMeta = {
   ],
   credits: [
     { text: texts.streets.credit, href: 'https://www.openstreetmap.org/copyright' },
-    { text: texts.streets.data, href: 'https://raw.githubusercontent.com/stp-platform/stp-games/main/scripts/streets/etoile.json' },
-    { text: texts.streets.sources, href: 'https://github.com/stp-platform/stp-games/blob/main/scripts/streets/ETOILE.md' },
+    { text: texts.streets.data, href: `./licences/${language}.html#paris-maps` },
+    { text: texts.streets.sources, href: 'https://github.com/stp-platform/stp-games/blob/main/scripts/streets/README.md' },
   ],
   players: 1,
   view: VIEW,
@@ -63,7 +64,7 @@ const meta: GameMeta = {
   tutorial: createSteps(texts),
   options: [
     { id: 'mode', label: texts.sprint.mode, choices: choicesOf(texts.sprint.modes), default: 'classic' },
-    { id: 'circuit', remember: true, label: texts.options.circuit, choices: [...circuits.map(value => ({ value, label: texts.circuits[value] })), ...(preview ? [preview] : [])], default: 'paris' },
+    { id: 'circuit', remember: true, label: texts.options.circuit, choices: circuits.map(value => ({ value, label: texts.circuits[value] })), default: 'paris' },
     { id: 'aspect', label: texts.options.look, choices: choicesOf(texts.looks, texts.layouts), default: 'paris', when: { option: 'circuit', value: 'paris' } },
     { id: 'vitesse', label: texts.options.level, choices: choicesOf(texts.levels, texts.alone), default: 'normal' },
     { id: 'tours', label: texts.options.laps, choices: choicesOf(texts.laps), default: String(LAPS) },

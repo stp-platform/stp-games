@@ -2,16 +2,15 @@ import type { GameContext } from '../../core/contract';
 import type { Site } from '../../cities/street';
 import { Mason } from '../../cities/mason';
 import game from './index';
-import { localReview } from './review/local';
 import type { Course } from './parts/streets/course';
 import star from './parts/paris-etoile';
-import palace from './review/paris-opera';
-import islands from './review/paris-iles';
-import hill from './review/paris-montmartre';
-import dome from './review/paris-invalides';
+import palace from './parts/paris-opera';
+import islands from './parts/paris-iles';
+import hill from './parts/paris-montmartre';
+import dome from './parts/paris-invalides';
 
-const files = import.meta.glob(['./parts/paris-*-*.ts', './review/paris-*-*.ts'], { import: 'default' });
-export const section = (name: string) => (files['./parts/' + name + '.ts'] ?? files['./review/' + name + '.ts'])();
+const files = import.meta.glob('./parts/paris-*-*.ts', { import: 'default' });
+export const section = (name: string) => files['./parts/' + name + '.ts']();
 async function open(course: Course) {
   const part = await course.prepare(section);
   if (!part) throw new Error('Incomplete course');
@@ -21,7 +20,9 @@ async function open(course: Course) {
   if (!detailed) throw new Error('Incomplete drawing');
   return detailed;
 }
-export const [etoile, opera, iles, montmartre, invalides] = await Promise.all([star, palace, islands, hill, dome].map(open));
+const choices = [star, palace, islands, hill, dome];
+export const [etoile, opera, iles, montmartre, invalides] = await Promise.all(choices.map(open));
+export const simpleGrids = choices.map(choice => choice.grid!);
 
 /** An isolated straight link for street and landmark mesh checks. */
 export function streetSite(detail: Site['detail'], theme = iles.theme): Site {
@@ -33,16 +34,7 @@ export function streetSite(detail: Site['detail'], theme = iles.theme): Site {
   };
 }
 
-/** Install just the selected local inventory while the synchronous game factory checks the part. */
+/** Exercise the same public factory as the chooser. */
 export function createStreetRace(ctx: GameContext) {
-  const local = localReview(new URLSearchParams({ paris: ctx.options.circuit.slice('paris-'.length) }).toString());
-  if (!local.choice) return game.create(ctx);
-  const parts = game.meta.parts!;
-  const saved = parts.only;
-  try {
-    parts.only = [...saved!, ...local.parts];
-    return game.create(ctx);
-  } finally {
-    parts.only = saved;
-  }
+  return game.create(ctx);
 }

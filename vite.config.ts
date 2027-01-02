@@ -1,3 +1,4 @@
+import { streetData } from './src/games/degringolade/streetChoices';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
@@ -37,8 +38,8 @@ const kartChunkImports: Plugin = {
   name: 'stp-games:kart-chunk-imports',
   generateBundle(_options, bundle) {
     // The public licences link to this exact source, outside all game packs.
-    const fileName = 'scripts/streets/etoile.json';
-    this.emitFile({ type: 'asset', fileName, source: readFileSync(new URL(fileName, import.meta.url)) });
+    for (const fileName of streetData)
+      this.emitFile({ type: 'asset', fileName, source: readFileSync(new URL(fileName, import.meta.url)) });
     const checked = new Set<string>();
     const visiting = new Set<string>();
     const check = (file: string) => {

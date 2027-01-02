@@ -10,6 +10,8 @@ Unobserved bays follow mapped spans and known or estimated heights. The Arc uses
 
 Map data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See NOTICE for Copernicus. Keep the complete adapted database with any distribution. To reproduce the plain Étoile database from the sections and drawing, run `node scripts/streets/etoile.mjs > scripts/streets/etoile.json`. The arrays in `road` give east, south, width, elevation and distance to the left edge in metres. `objects` lists additional furniture and race spectators. See [Records](#records).
 
+The same adapted database format is available for [Opéra](opera.json), [Les Îles](iles.json), [Montmartre](montmartre.json) and [Invalides](invalides.json). Run `node scripts/streets/public-maps.mjs` to export those four databases from the packed course and its survey sections. The licences link to the five downloadable files.
+
 ## Data pipeline
 
 Run from the game root with Node 24. D is the path to an individual private circuit folder. Use the shared trial wrapper on this checkout for every command, one at a time.

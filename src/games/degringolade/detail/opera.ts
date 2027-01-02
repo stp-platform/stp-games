@@ -3,8 +3,7 @@ import type { Site } from '../../../cities/street';
 import { bronze, frame, gilt, limestone, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import data from '../parts/streets/data/operaSites.json';
 import type { Sites } from '../parts/streets/part';
-import { fixtures } from './fixtures';
-import { road } from './road';
+import type { Tools } from './tools';
 
 type Frame = ReturnType<typeof frame>;
 const iron = hex(0x263534), ash = hex(0x776b5a), glass = hex(0x394858);
@@ -327,7 +326,8 @@ function paix(site: Site) {
 const views = [[0,930], [820,1575], [935,1528]];
 const stripes = [172,198,336,496,613,687,793,848,884,963,1123,1364,1512,1679,1776,1889,1935,2045,2133,2151];
 
-export default (base: Sites): Sites => ({
+export function model(base: Sites, { fixtures, road }: Tools): Sites {
+  return {
   ...base,
   // Palais du Louvre, OSM relation 3262297. The camera stays outside
   // and below the eaves. Avoid tessellating the courtyards and the
@@ -387,4 +387,5 @@ export default (base: Sites): Sites => ({
     { at: [29.9, 275.35], spans: [[1500,2120]], detailedTo: 126, draw: marsan },
     { at: [13.69, 235.74], spans: [[1750,2110]], detailedTo: 84, draw: equestrian },
   ],
-});
+  };
+}

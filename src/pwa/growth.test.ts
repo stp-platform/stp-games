@@ -1,7 +1,8 @@
 // The first page must weigh the same with 200 games as with 30. Two real builds of the site, whose games are made up: every number is read from what they publish.
+import { streetData } from '../games/degringolade/streetChoices';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { build, createLogger } from 'vite';
 import { afterAll, expect, it, vi } from 'vitest';
 import { FIRST } from '../shell/catalogue/firstPart';
@@ -58,8 +59,11 @@ export default module;
 async function publish(count: number) {
   const site = mkdtempSync(join(tmpdir(), 'stp-growth-'));
   made.push(site);
-  for (const name of ['index.html', 'vite.config.ts', 'package.json', 'tsconfig.json', 'public', 'android/games.json', 'LICENSE', 'LICENSE-APACHE', 'LICENSE-SOUNDS', 'LICENSE-GAMES', 'LICENCE-JEUX.fr.md', 'NOTICE', 'SPLIT.md', 'docs/design/fonts/liberation-serif-LICENSE.txt', 'scripts/streets/etoile.json']) cpSync(join(root, name), join(site, name), { recursive: true });
+  for (const name of ['index.html', 'vite.config.ts', 'package.json', 'tsconfig.json', 'public', 'android/games.json', 'LICENSE', 'LICENSE-APACHE', 'LICENSE-SOUNDS', 'LICENSE-GAMES', 'LICENCE-JEUX.fr.md', 'NOTICE', 'SPLIT.md', 'docs/design/fonts/liberation-serif-LICENSE.txt', ...streetData]) cpSync(join(root, name), join(site, name), { recursive: true });
   cpSync(join(root, 'src'), join(site, 'src'), { recursive: true, filter: (path) => !path.startsWith(join(root, 'src/games')) && !/\.test\.tsx?$/.test(path) });
+  const streetInventory = 'src/games/degringolade/streetChoices.ts';
+  mkdirSync(dirname(join(site, streetInventory)), { recursive: true });
+  cpSync(join(root, streetInventory), join(site, streetInventory));
   cpSync(join(root, 'e2e/unit-sequencer.ts'), join(site, 'e2e/unit-sequencer.ts')); // vite.config.ts reads it
   symlinkSync(join(root, 'node_modules'), join(site, 'node_modules'));
   for (let index = 0; index < count; index++) writeGame(join(site, 'src/games'), index);

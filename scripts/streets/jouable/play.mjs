@@ -7,34 +7,20 @@ import { readTheme } from '../../../src/gl/theme';
 import game from '../../../src/games/degringolade/index';
 import '../../../src/games/degringolade/later';
 import { course } from '../../../src/games/degringolade/parts/streets/course';
-import { optional } from '../../../src/games/degringolade/review/optional';
-import { decorate } from '../../../src/games/degringolade/detail/stone';
-import opera from '../../../src/games/degringolade/detail/opera';
-import survey from '../../../src/games/degringolade/detail/data/opera.json';
+import { optional } from '../../../src/games/degringolade/parts/streets/optional';
 
 // Keep the local copy of the shell's section reader synchronous on disk.
 // Only prepare the selected circuit. The four top-level async entries are
 // intentionally excluded. The assembled grid here always uses the full view.
-const modules = import.meta.glob('../../../src/games/degringolade/review/paris-*-*.ts', { eager: true, import: 'default' });
+const modules = import.meta.glob('../../../src/games/degringolade/parts/paris-*-*.ts', { eager: true, import: 'default' });
 const sections = new Map(Object.entries(modules).map(([path, part]) => [path.split('/').pop().slice(0, -3), part]));
 const read = async key => sections.get(key);
-const garnier = {
-  id: 'paris-opera',
-  async load(sites) {
-    const model = decorate(survey, opera(sites));
-    await model.prepare?.();
-    return function* () { return model; };
-  },
-};
 
 const get = query => document.querySelector(query);
 const menu = get('main'), stage = get('#stage'), dialog = get('aside');
 const resume = get('#continue'), again = get('#again'), back = get('#back');
 const buttons = [...document.querySelectorAll('[data-id]')];
 const choices = buttons.map(button => ({ value: 'paris-' + button.dataset.id, label: button.querySelector('b').textContent }));
-// partOf also checks the inventory captured by game.create. Only this
-// isolated copy of the game ever sees the four review circuits as choices.
-game.meta.parts.only.push(...choices.map(c => c.value));
 const meta = { ...game.meta, options: game.meta.options.map(o => o.id === 'circuit'
   ? { ...o, choices, default: choices[0].value } : o) };
 const theme = readTheme(false);
@@ -121,7 +107,7 @@ async function start(button) {
   menu.hidden = true;
   panel(label, 'Préparation du circuit…');
   try {
-    const plan = await course(id, id === 'paris-montmartre' ? 3 : 2, id === garnier.id ? garnier : optional(id));
+    const plan = await course(id, id === 'paris-montmartre' ? 3 : 2, optional(id));
     if (attempt !== ticket) return;
     const base = await plan.prepare(read);
     if (attempt !== ticket) return;

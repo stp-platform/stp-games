@@ -8,12 +8,13 @@ import { detail } from '../detail/load';
 import { buildTrack } from '../track';
 import game from '../index';
 import { localReview } from './local';
+import { optional } from '../parts/streets/optional';
 
 it('keeps extra sections out of ordinary play and both controls', () => {
   expect(game.meta.weight ?? 'light').toBe('light');
   for (const param of ['', 'etoile', 'opera', 'bogus', 'iles&facade=A', 'montmartre&facade=B', 'invalides&facade=A']) {
     const review = localReview('paris=' + param);
-    expect(review.extra).toBeUndefined();
+    expect(review.drawing !== undefined).toBe(param === 'etoile' || param === 'opera');
     expect(review.parts.some(name => name.includes('-rues-') || name.endsWith('-plan'))).toBe(false);
   }
 });
@@ -21,21 +22,20 @@ it('keeps extra sections out of ordinary play and both controls', () => {
 for (const key of ['iles', 'montmartre', 'invalides'] as const) {
   const id = `paris-${key}` as const;
   const selected = localReview('paris=' + key);
+  const extra = optional(id);
   const count = key === 'montmartre' ? 3 : 2;
 
   it(id + ' starts without extras and retries only the missing optional file', async () => {
-    const extra = selected.extra!;
     expect(extra.id).toBe(id);
     expect(extra.names).toHaveLength(new Set(extra.names).size);
     expect(extra.names.every(n => n.startsWith(id + '-') || n.startsWith('paris-rues-'))).toBe(true);
     for (const name of extra.names) {
-      expect(selected.parts).toContain(name);
-      expect(game.meta.parts!.only).not.toContain(name);
+      expect(game.meta.parts!.only).toContain(name);
     }
     const choice = await course(id, count, extra);
     const loaded = new Map<string, unknown>();
     const requested: string[] = [];
-    const gap = id + '-fond1';
+    const gap = id + '-fond2';
     let release!: () => void;
     const wait = new Promise<void>(resolve => { release = resolve; });
     let missing = true;
@@ -86,7 +86,7 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
   });
 
   it(id + ' discards malformed rows and resumes cancelled preparation on a later grid', async () => {
-    const choice = await course(id, count, selected.extra);
+    const choice = await course(id, count, extra);
     let malformed = true;
     const simple = (await choice.prepare(async name => {
       const value = await section(name);
@@ -110,7 +110,7 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
   });
 
   it(id + ' rejects fractional and unknown facade flags before switching the grid', async () => {
-    const choice = await course(id, count, selected.extra);
+    const choice = await course(id, count, extra);
     let flags = 2 ** 22;
     const base = (await choice.prepare(async name => {
       const part = await section(name);
@@ -127,7 +127,7 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
   });
 
   it(id + ' keeps the original circuit on rejection or a mismatched map', async () => {
-    const choice = await course(id, count, selected.extra);
+    const choice = await course(id, count, extra);
     let reject = true;
     const basic = (await choice.prepare(async name => {
       if (name === id + '-plan') {

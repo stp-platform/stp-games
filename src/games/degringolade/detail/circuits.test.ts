@@ -31,6 +31,18 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('keeps the relief of surveyed walls and shops when simplifying the courtyards of Montmartre', async () => {
+  const { rows } = await drawings['./data/montmartre.json']();
+  const screened = rows.flatMap(row => row?.filter(f => f[9] & 524288) ?? []);
+  expect(screened.length).toBeGreaterThan(0);
+  for (const f of screened) {
+    expect(f[9] & 8).toBe(8); // still follows the street elevation
+    expect(f[9] & 4).toBe(0);
+    expect(f[6]).toHaveLength(0);
+    expect(f[11]).toBeUndefined();
+  }
+});
+
 it('anchors the Drevet and Abbesses trim at the exact frontage used to sample the slope', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));

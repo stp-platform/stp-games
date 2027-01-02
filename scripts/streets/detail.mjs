@@ -107,6 +107,12 @@ export function compile(dir) {
   const ordered = buildingsOf(data), locateFace = locate(data.route);
   assert.equal(houses.length,ordered.length);
   const party = new Set(houses.flatMap(b=>b.rings.flatMap(r=>r.map((p,i)=>r[(i+1)%r.length]+'/'+p))));
+  // The Montmartre survey records the first wall hit from the road
+  // every metre, including lateral views. Preserve the entire drawing
+  // when the register is unavailable, or for named and near returns.
+  const plan = join(out,'premier-plan.json');
+  const first = id==='montmartre' && existsSync(plan) ?
+    new Set(read(plan).records.map(r => r.id+'/'+r.edge)) : null;
   const sheets = [], rows = [], colours = [], bases = {};
   const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
@@ -168,7 +174,11 @@ export function compile(dir) {
         id==='opera' && near.street!=="Place de l'Opéra" && !face && !additions ? 22 : 55;
       const flags = Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
-      const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,flags,chimneys];
+      const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
+        (flags & 8) && !first.has(record.id+'/'+edge);
+      // Keep bit 8 for district ownership and sampling the street slope.
+      const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,
+        screened ? flags | 524288 : flags,chimneys];
       if (additions?.fronts) {
         assert.equal(additions.fronts.length,shop.length,record.id+' store divisions');
         const fronts=additions.fronts.map(([trim,cover])=>{

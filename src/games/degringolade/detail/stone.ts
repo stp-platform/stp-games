@@ -47,7 +47,10 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   const span = Math.hypot(a - x, c - z), angle = Math.atan2(c - z, a - x);
   const { at, box, bar, out } = frame(site, x, y, z, angle * 180 / Math.PI);
   const measured = !!(flags & 4), street = !!(flags & 8);
-  const detail = street || measured ? site.detail : 0;
+  // The street flag still anchors this building on the slope. Behind the
+  // first row, retain the roof profile and use the shared glazing atlas.
+  const screened = !!(flags & 524288);
+  const detail = measured || (street && !screened) ? site.detail : 0;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
   const joinery = finish ? hex(finish[2]) : iron;
@@ -449,7 +452,8 @@ export function decorate(data: Elevations, sites: Sites): Sites {
       if (faces && site.detail < 2) {
         // At the far end of the avenue the atlas already has the shadow
         // of each course. Omit the duplicate extruded bands on returns.
-        const shell = data.id==='opera' && site.detail ? { ...site, detail: 0 as const } : site;
+        const simplify = data.id === 'opera' || data.id === 'montmartre';
+        const shell = simplify && site.detail ? { ...site, detail: 0 as const } : site;
         building(shell, { ...b, ordinary: true, fronts: undefined }, y, tops, ground, 'B');
         if (finish) for (const f of faces) if ((f[9] & 8) && (f[6].length || f[7] >= 0))
           facade(site,b,y,f,finish);

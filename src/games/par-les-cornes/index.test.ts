@@ -37,7 +37,7 @@ function race(progress = '', options: Record<string, string> = {}) {
 it('ends with a place, a time and the word of the rider, and keeps the best time of the level', () => {
   const game = race();
   expect(game.outcome.value!.message).toMatch(/^(1er|2e|3e|4e|5e) sur 5, en 1′ \d\d,\d″\. Ton plus long vol : \d,\d s\.$/);
-  const memory = recall(game.progress!.value);
+  const memory = recall(game.progress!.value).glacier;
   expect(memory.races).toBe(1);
   const [, minutes, seconds, tenth] = /(\d)′ (\d\d),(\d)/.exec(game.outcome.value!.message!)!;
   expect(Math.floor(memory.best.tranquille! / 10)).toBe(Number(minutes) * 600 + Number(seconds) * 10 + Number(tenth));
@@ -47,13 +47,13 @@ it('ends with a place, a time and the word of the rider, and keeps the best time
 
 it('keeps a better time and nothing else, reads any text without a fault', () => {
   const one = after(recall(''), 'vif', 61.234);
-  expect(one).toEqual({ memory: { races: 1, best: { vif: 6123 } }, record: false });
-  expect(after(one.memory, 'vif', 70)).toEqual({ memory: { races: 2, best: { vif: 6123 } }, record: false });
+  const meadow = { races: 0, best: {} };
+  expect(one).toEqual({ memory: { glacier: { races: 1, best: { vif: 6123 } }, meadow }, record: false });
+  expect(after(one.memory, 'vif', 70)).toEqual({ memory: { glacier: { races: 2, best: { vif: 6123 } }, meadow }, record: false });
   expect(after(one.memory, 'vif', 60).record).toBe(true);
   expect(recall(written(one.memory))).toEqual(one.memory);
-  expect(recall('1;3;;5000;')).toEqual({ races: 3, best: { vif: 5000 } });
-  // A new field asks for a version 2, which still reads these: accounts keep them as they are.
-  expect(written({ races: 12, best: { tranquille: 6543, feroce: 7001 } })).toBe('1;12;6543;;7001');
+  expect(recall('1;3;;5000;')).toEqual({ glacier: { races: 3, best: { vif: 5000 } }, meadow });
+  expect(written({ glacier: { races: 12, best: { tranquille: 6543, feroce: 7001 } }, meadow })).toBe('2;12;6543;;7001;0;;;');
 });
 
 it('keeps what is certain in a damaged text, and never takes the time of a level for another', () => {
@@ -64,23 +64,40 @@ it('keeps what is certain in a damaged text, and never takes the time of a level
     ['1;?;5000;;7001', { races: 2, best: { tranquille: 5000, feroce: 7001 } }], ['1;3;1234567;5000;', { races: 3, best: { vif: 5000 } }],
     // A field too few or too many: 5000 may be of any level.
     ['1;3;5000;', { races: 3, best: {} }], ['1;3;5000', { races: 3, best: {} }], ['1;3;5000;;;', { races: 3, best: {} }], ['1;3;;5000;;', { races: 3, best: {} }],
-  ] as const) expect(recall(text), text).toEqual(memory);
-  for (const other of ['2;4;5;;', '2;4;5000;6000;7000;8', '12;3;5000;;', 'x', ' 1;3;;;', '{"v":3}']) expect(recall(other), other).toEqual({ ...none, sealed: true });
+  ] as const) expect(recall(text), text).toEqual({ glacier: memory, meadow: none });
+  for (const other of ['2;4;5;;', '2;4;5000;6000;7000;8', '12;3;5000;;', 'x', ' 1;3;;;', '{"v":3}']) expect(recall(other), other).toEqual({ glacier: none, meadow: none, sealed: true, text: other });
 });
 
 it('does not keep a time that the text has no room for, and hurts nothing else', () => {
   const memory = recall('1;12;6543;5000;7001');
   for (const seconds of [10_000, 123_456, Infinity, NaN]) {
     const next = after(memory, 'vif', seconds);
-    expect(next).toEqual({ memory: { races: 13, best: memory.best }, record: false });
+    expect(next).toEqual({ memory: { glacier: { races: 13, best: memory.glacier.best }, meadow: memory.meadow }, record: false });
     expect(recall(written(next.memory))).toEqual(next.memory);
   }
-  expect(written(after(recall('1;12;6543;;7001'), 'vif', 10_000).memory)).toBe('1;13;6543;;7001');
-  expect(written(after(recall(''), 'vif', 9999.99).memory)).toBe('1;1;;999999;');
+  expect(written(after(recall('1;12;6543;;7001'), 'vif', 10_000).memory)).toBe('2;13;6543;;7001;0;;;');
+  expect(written(after(recall(''), 'vif', 9999.99).memory)).toBe('2;1;;999999;;0;;;');
+});
+
+it('migrates v1 at the glacier finish only and preserves the meadow on return', () => {
+  for (const progress of ['1;12;9999;;7001', '2;12;9999;;7001;3;5432;6789;6123']) {
+    const game = start({ progress });
+    advance(game, 30);
+    expect(game.progress!.value).toBe(progress);
+    advance(game, 105);
+    expect(game.outcome.value).not.toBeNull();
+    expect(game.progress!.value).toMatch(/^2;13;\d+;;7001;/);
+    expect(recall(game.progress!.value).meadow).toEqual(recall(progress).meadow);
+    game.dispose?.();
+    const lesson = start({ progress, prepared: 'turn' });
+    advance(lesson, 1);
+    expect(lesson.progress!.value).toBe(progress);
+    lesson.dispose?.();
+  }
 });
 
 it('writes over no text that it cannot read: a race from the start to the finish', () => {
-  for (const later of ['2;4;5000;6000;7000;8', 'x']) {
+  for (const later of ['2;4;5000;6000;7000;8', '3;4;5000;6000;7000;8;3000;004;5 ', 'x']) {
     const game = race(later);
     expect(game.outcome.value, later).not.toBeNull();
     expect(game.progress!.value).toBe(later);
@@ -88,7 +105,7 @@ it('writes over no text that it cannot read: a race from the start to the finish
   const [, races, calm, quick, wild] = race('1;7;abc;5000;6000').progress!.value.split(';');
   expect([races, quick, wild]).toEqual(['8', '5000', '6000']);
   expect(Number(calm)).toBeGreaterThan(3000);
-  expect(race('1;7;1;5000;6000').progress!.value).toBe('1;8;1;5000;6000');
+  expect(race('1;7;1;5000;6000').progress!.value).toBe('2;8;1;5000;6000;0;;;');
 });
 
 describe('the board at the finish', () => {
@@ -165,6 +182,8 @@ it('closes the tunnel in the very first race only, and helps with words in the f
 it('is gentle in the first race of all, whatever the level', () => {
   const time = (progress: string, niveau: string) => race(progress, { niveau }).outcome.value!.message;
   expect(time('', 'feroce')).toBe(time('', 'tranquille'));
+  expect(time('2;0;;;;8;6500;6000;5500', 'feroce')).toBe(time('', 'feroce'));
+  expect(time('2;1;;;;8;6500;6000;5500', 'feroce')).toBe(time('1;1;;;', 'feroce'));
   expect(time('1;1;;;', 'feroce')).not.toBe(time('', 'feroce'));
 });
 

@@ -10,7 +10,7 @@ import { createHorizon, retainRigs, rigLoadFailed } from './descent/rigs';
 import { createHand } from './hand';
 import { drawHud } from './hud';
 import { FIRST, type Level, LEVELS } from './levels';
-import { after, recall, written } from './memory';
+import { after, fastest, recall, written } from './memory';
 import { createRace, DT, idle, type Race, stand, step } from './race';
 import { buildTrack, type Track } from './ribbon';
 import { isRider, RIDER_IDS, type RiderId } from './riders';
@@ -74,8 +74,8 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
   const flat = ctx.prepared === COVER, lesson = LESSONS[ctx.prepared ?? ''], memory = recall(ctx.progress);
   const run = lesson || flat ? undefined : trial;
   const needsPicture = typeof window !== 'undefined';
-  // A text of a later version says that the game is known, and nothing else.
-  const races = memory.sealed ? HELPED : memory.races;
+  const slope = run ? 'meadow' : 'glacier';
+  const races = memory.glacier.races;
   const others = RIDER_IDS.filter((id) => id !== hero);
   for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(ctx.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
   const help = lesson ? LEVELS.tranquille : !run && races === 0 ? FIRST : LEVELS[level];
@@ -161,11 +161,9 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
       lastTip = said;
       if (me.finish === null) return;
       if (done === null) {
-        if (!run) {
-          const kept = after(memory, level, me.finish);
-          record = kept.record;
-          if (!memory.sealed) progress.value = written(kept.memory);
-        }
+        const kept = after(memory, level, me.finish, slope);
+        record = kept.record;
+        if (!memory.sealed) progress.value = written(kept.memory);
         status.value = me.rank ? texts.atFinish(texts.places[me.rank]) : texts.first;
       }
       done = (done ?? 0) + DT;
@@ -182,7 +180,7 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
       }
       // On a flat screen the page tells the result where the board was.
       if (cloud > 0) r.rect(-shape.width, -shape.height, shape.width * 3, shape.height * 3, [...CLOUD.color, Math.min(1, cloud)]);
-      drawHud(r, race, { seat: 0, note, tip: worded(tip), best: run ? undefined : memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
+      drawHud(r, race, { seat: 0, note, tip: worded(tip), best: memory[slope].best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
     },
     render3d: flat ? undefined : (r3) => {
       calm = r3.reducedMotion;
@@ -228,8 +226,8 @@ const game: GameModule = {
   selection: { options: ['qui', 'piste', 'niveau'] },
   createShowcase: createShow,
   kept(progress) {
-    const times = Object.values(recall(progress).best);
-    return times.length ? texts.kept(texts.clock(Math.min(...times) / 100)) : '';
+    const time = fastest(recall(progress).glacier);
+    return time === undefined ? '' : texts.kept(texts.clock(time / 100));
   },
   scene: RunRenderer,
   cover: { prepared: COVER, area: { x: 0, y: 130, size: VIEW.width }, play: () => {}, box },

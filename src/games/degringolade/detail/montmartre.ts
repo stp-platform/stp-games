@@ -2,6 +2,7 @@ import { dim, hex, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './montmartreShops';
 import { pavement, placement, treeBed } from './pavement';
@@ -318,6 +319,10 @@ function gardenWall(site: Site, f: Wall, seed: number) {
   }
 }
 
+// V4, V56, V1378. At the fork the two side walks meet the level
+// junction off the sloping race lane. Its oak is OSM node 5218708415.
+const fittings = fixtures();
+const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites): Sites => ({
   ...base,
   paving(station) {
@@ -325,6 +330,16 @@ export default (base: Sites): Sites => ({
     if (station >= 635 && station < 1060) return 'square';
     return 'plain';
   },
+  fixtures(objects, locate) {
+    return fittings(objects, at => {
+      const [x, z] = at;
+      const nearCafe = x > -17 && x < -10 && z > -5 && z < 3;
+      const atFork = x > -31 && x < -26 && z > -23 && z < -20;
+      const [s, height] = locate(at);
+      return [s, nearCafe || atFork ? -.016 : height];
+    });
+  },
+  footing: ([x, z], kind) => !kind && oak(x, z) ? -.016 : undefined,
   surface: roadway('montmartre', [
     41.4, 56.5, 167.2, 318.2, 456, 469, 581.3, 625.5, 637.9, 771.8, 783.8,
     818, 830.3, 989.4, 1026.9, 1066.3, 1076.3, 1149.8, 1162.7, 1181.5, 1273.9, 1288.6,
@@ -332,7 +347,7 @@ export default (base: Sites): Sites => ({
   ]),
   furniture: treeBed,
   // V700. The crowns project over the wall of the garden.
-  canopy: ([x, z]) => x > 360 && z < -13 ? 1.32 : 1,
+  canopy: ([x, z]) => oak(x, z) ? 1.4 : x > 360 && z < -13 ? 1.32 : 1,
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);
@@ -345,8 +360,8 @@ export default (base: Sites): Sites => ({
       add([x, z], placement('furniture', site => gardenWall(site, frame(site, x, y, z, 23.88), j)));
     }
     pavement([add, road], [
-      // The square at the foot of Lepic and the railings on the bend.
-      ['tree', -1, 7, 7, 1, 3.86, 7], ['cross', 1, 172, 190, 1.96, .79],
+      // The railings on the bend.
+      ['cross', 1, 172, 190, 1.96, .79],
       ['bin', 1, 230, 230, 1, 1.39],
       // Garden walls on the climb. Leave both mill gates in view.
       ['tree', -1, 326, 356, 11.4, 3.49, 9], ['tree', -1, 370, 376, 5.82, 4.27, 7],

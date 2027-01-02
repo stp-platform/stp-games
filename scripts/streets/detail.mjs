@@ -186,7 +186,11 @@ export function compile(dir) {
     assert(Math.hypot(x-u,z-v)>.01,'Invalid heading '+way);
     return [x,z,u,v,width,length,...(height?[height]:[])].map(round);
   });
-  const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,bases:Object.keys(bases).length?bases:undefined,
+  const coords=points=>points.map(point=>point.map(round));
+  const islands=id==='opera'?data.route.kerbs.filter(k=>k.type==='refugeIsland').map(k=>coords(k.points)):undefined;
+  const stairs=id==='opera'?data.street.stairs.map(k=>[...k.points.flat().map(round),k.widthM]):undefined;
+  const fences=id==='opera'?data.street.fenceLines.filter(k=>k.type==='fence').map(k=>coords(k.points)):undefined;
+  const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,islands,stairs,fences,bases:Object.keys(bases).length?bases:undefined,
     lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined})+'\n';
   const dest = root+'/detail/data';
   mkdirSync(out,{recursive:true});

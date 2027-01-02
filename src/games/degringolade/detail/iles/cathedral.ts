@@ -26,6 +26,34 @@ export function garden(site: Site, f: Wall, trees: number[], depth: number, size
   }
 }
 
+// Seen end-on from the Tournelle. The lightweight nave in the survey
+// has no radial buttresses or chapel roofs at the east end. Retain them
+// even when a single window is smaller than a pixel on the phone.
+export function chevet(site: Site, y: number, parts: Parameters<Sites['sites'][number]['draw']>[2]) {
+  const [, nx, nz, , , , , a] = parts[7];
+  const nave = frame(site, nx, y, nz, a);
+  const centre = nave.at(43.6, 0);
+  const dark = hex(0x303848);
+  site.m.turn(limestone, centre, [[20.5, 0], [20.5, 12.6]], 12);
+  site.m.turn(oldLead, centre, [[20.9, 12.6], [11, 19.1]], 12);
+  for (let i = 0; i <= 6; i++) {
+    const f = frame(site, centre[0], y, centre[2], a - i * 30);
+    f.box(limestone, 0, 10.3, 21.5, 1.46, 20.6, 3.4, 'lrfu');
+    site.m.turn(trim, f.at(0, 20.6, 21.5), [[1.02, 0], [0, 5.1]], 4);
+    f.bar(trim, 0, 20.3, 21.5, 0, 30, 7, 1.34);
+    if (i < 6) {
+      const bay = frame(site, centre[0], y, centre[2], a - i * 30 - 15);
+      bay.box(dark, 0, 7.12, 20.06, 3.68, 7.48, .25, 'f');
+      bay.box(dark, 0, 28.4, 7.45, 2.51, 6.45, .22, 'f');
+    }
+  }
+  // The eastern pair of louvres of each belfry face the starting grid.
+  for (const [, x, z, , depth] of parts.slice(0, 2)) {
+    const tower = frame(site, x, y, z, a - 90);
+    for (const k of sides) tower.box(dark, k * depth * .19, 54.5, 7.41, 2.75, 16.65, .42);
+  }
+}
+
 // Thin sloping cap above a curved intrados. Leave clear sky between
 // the flyer, the lower roof and the pierced head of the chapel.
 function flyer({ m }: Site, f: Wall, u: number, radius: number) {

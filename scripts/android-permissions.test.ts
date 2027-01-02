@@ -95,7 +95,7 @@ const zip = (entries: Entry[]): Buffer => {
 // ---------- The games of the test ----------
 
 const game = (id: string, name: string) => ({ id, package: `ca.senttech.games.${name}` });
-const games = [game('flipper', 'flipper'), game('degringolade', 'gommebrulee'), game('la-barque-coincee', 'barque')];
+const games = [game('flipper', 'flipper'), game('degringolade', 'gommebrulee'), game('par-les-cornes', 'parlescornes')];
 const receiver = (name: string): string => `ca.senttech.games.${name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
 
 // ---------- The manifest reader ----------
@@ -188,8 +188,18 @@ it('accepts one bundle per package, each with only its own receiver permission',
   expect(audit(good, games)).toEqual([]);
 });
 
+it('requires the billing permission only when the Flipper build enables it', () => {
+  const billing = 'com.android.vending.BILLING';
+  const enabled = good.map((bundle, i) => i === 0 ? { ...bundle, permissions: [...bundle.permissions, billing] } : bundle);
+  expect(audit(enabled, games, true)).toEqual([]);
+  expect(audit(enabled, games)).toEqual([expect.stringContaining(`permission not chosen: ${billing}`)]);
+  expect(audit(good, games, true)).toEqual([expect.stringContaining(`missing permission: ${billing}`)]);
+  const wrongFlavor = [enabled[0], { ...enabled[1], permissions: [...enabled[1].permissions, billing] }, enabled[2]];
+  expect(audit(wrongFlavor, games, true)).toEqual([expect.stringContaining(`permission not chosen: ${billing}`)]);
+});
+
 it('refuses a permission that was not chosen', () => {
-  const bundles = good.map((bundle) => ({ ...bundle }));
+  const bundles = good.map((bundle) => ({ ...bundle, permissions: [...bundle.permissions] }));
   bundles[0].permissions.push('com.google.android.gms.permission.AD_ID');
   const faults = audit(bundles, games);
   expect(faults.filter((fault) => fault.includes('AD_ID'))).toHaveLength(1);
@@ -204,6 +214,14 @@ it('refuses a second bundle for a package, a missing package and a package not i
   const faults = audit(foreign, games);
   expect(faults.some((fault) => fault.includes('package not in games.json'))).toBe(true);
   expect(faults.some((fault) => fault.includes('no bundle for the package ca.senttech.games.flipper'))).toBe(true);
+});
+
+it('only accepts the audited app in a single-app dispatch', () => {
+  expect(audit(good.slice(0, 1), games.slice(0, 1))).toEqual([]);
+  expect(audit(good.slice(1, 2), games.slice(0, 1))).toEqual([
+    expect.stringContaining('package not in games.json selection'),
+    expect.stringContaining('no bundle for the package'),
+  ]);
 });
 
 it('refuses a bundle whose manifest reads as no permission: the audit must see inside', () => {

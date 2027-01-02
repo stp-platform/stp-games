@@ -41,3 +41,13 @@ it('writes the contact only when there is one', async () => {
   expect((await buildPrivacyAssets(root, ids, 'a&b@example.org')).get(file)).toContain(`<p>${contact} · <a href="mailto:a%26b@example.org">a&amp;b@example.org</a></p>`);
   expect((await buildPrivacyAssets(root, ids, ' ')).get(file)).not.toContain('mailto:');
 });
+
+it('includes the bilingual Play notice only in a billing build', async () => {
+  const ordinary = await buildPrivacyAssets(root, ids);
+  const billing = await buildPrivacyAssets(root, ids, undefined, true);
+  for (const { file } of Object.values(privacyPages)) {
+    expect(ordinary.get(file)).not.toContain('Google Play');
+    expect(billing.get(file)).toMatch(/Google Play.*(?:offline play|hors connexion)/);
+    expect(billing.get(file)).not.toContain('<!-- play-billing -->');
+  }
+});

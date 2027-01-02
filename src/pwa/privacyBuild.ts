@@ -25,7 +25,8 @@ function perApp(html: string, href: string, hrefOf: (id: string) => string, ids:
  * The privacy pages and their styles. These pages hold no script: `#app-<id>`, that the settings of an app of one game add
  * to the address, selects the links that stay in this app. `ids` are those of android/games.json: no other one has such links.
  */
-export async function buildPrivacyAssets(root: string, ids: readonly string[], contactEmail: string = CONTACT_EMAIL): Promise<ReadonlyMap<string, string>> {
+export async function buildPrivacyAssets(root: string, ids: readonly string[], contactEmail: string = CONTACT_EMAIL,
+  playBilling = false): Promise<ReadonlyMap<string, string>> {
   const email = contactEmail.trim();
   const assets = new Map<string, string>();
   for (const language of ['fr', 'en'] satisfies Language[]) {
@@ -37,6 +38,9 @@ export async function buildPrivacyAssets(root: string, ids: readonly string[], c
     const address = encodeURIComponent(email).replaceAll('%40', '@');
     let html = put(template, '<!-- contact -->', email ? `<p>${contact} · <a href="mailto:${address}">${text}</a></p>` : '');
     html = put(html, '<!-- apps -->', ids.map((id) => `<span id="app-${id}"></span>`).join(''));
+    const billing = /<!-- play-billing -->([\s\S]*?)<!-- end play-billing -->/.exec(html);
+    if (!billing) throw new Error(`Missing the Play Billing notice in ${file}`);
+    html = put(html, billing[0], playBilling ? billing[1].trim() : '');
     html = perApp(html, `./${other}`, (id) => `./${other}#app-${id}`, ids);
     html = perApp(html, `./${licences}`, (id) => `./${licences}?app=${id}`, ids);
     assets.set(file, html);
@@ -47,7 +51,7 @@ export async function buildPrivacyAssets(root: string, ids: readonly string[], c
 }
 
 /** Publish standalone HTML, with the contact line that `CONTACT_EMAIL` gives, if any, and links for each app of one game that `idsOf` names. */
-export function publishPrivacyPages(idsOf: (root: string) => readonly string[]): Plugin {
+export function publishPrivacyPages(idsOf: (root: string) => readonly string[], playBilling: boolean): Plugin {
   let root: string;
   return {
     name: 'stp-games:privacy-pages',
@@ -56,7 +60,9 @@ export function publishPrivacyPages(idsOf: (root: string) => readonly string[]):
       root = config.root;
     },
     async generateBundle() {
-      for (const [fileName, source] of await buildPrivacyAssets(root, idsOf(root))) this.emitFile({ type: 'asset', fileName, source });
+      for (const [fileName, source] of await buildPrivacyAssets(root, idsOf(root), CONTACT_EMAIL, playBilling)) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
     },
   };
 }

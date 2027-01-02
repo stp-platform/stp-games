@@ -479,7 +479,7 @@ export function splitParcel(b: Building, [start, end, depth, height]: Setback): 
 }
 
 export function decorate(data: Elevations, sites: FittedSites,
-  { skyline, junctions, road, garden, square, paving }: typeof avenues,
+  { skyline, junctions, road, garden, square }: typeof avenues,
   fixtures: typeof cast, compactReturns = false): Sites {
   // The atlas already closes these rear walls. Keep the exact bay widths
   // and heights but put the quads directly on the footprint. A photograph,
@@ -493,7 +493,7 @@ export function decorate(data: Elevations, sites: FittedSites,
   return { ...sites, houses: data.rows.length, grids: data.grids, roofs: data.roofs,
     async prepare() {
       await sites.prepare?.();
-      await prepareSheet(paving);
+      await prepareSheet();
     },
     objects: [...sites.objects.filter(([x,z,k])=>k!==10 || !data.stairs?.some(([a,b])=>Math.hypot(a-x,b-z)<.2)),...data.objects ?? []],
     fixtures: sites.fixtures ?? (data.objects ? fixtures() : undefined),
@@ -595,7 +595,11 @@ export function decorate(data: Elevations, sites: FittedSites,
           site.m.face(hex(colour),n,point(x,z,0),point(a,c,0),point(a,c,h),point(x,z,h));
         });
       }
-      if (faces) for (const f of faces) if (f !== entry) facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]));
+      if (faces) {
+        const draw = (f: Drawing) => facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]));
+        if (site.defer) site.defer(faces.filter(f => f !== entry).map(f => () => draw(f)));
+        else for (const f of faces) if (f !== entry) draw(f);
+      }
     },
   };
 }

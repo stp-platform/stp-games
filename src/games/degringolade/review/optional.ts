@@ -1,4 +1,5 @@
 import type { Sites } from '../parts/streets/part';
+import type { Building } from '../parts/streets/layout';
 import type { Tools } from '../detail/tools';
 import type { FittedSites } from '../detail/shops';
 import { survey } from '../detail/survey';
@@ -27,10 +28,15 @@ export function optional(id?: string) {
     async load(base: Sites, read: Section) {
       const sections = await Promise.all(names.map(name => read(name)));
       if (sections.some(part => !part)) return;
-      const [{ decorate, returns }, avenues, fixtures, walks, model, landmarks, map, a, b, c, d, e] = sections as Drawing;
-      const drawing = survey(id.slice('paris-'.length), map, a, b, c, d, e);
-      const fitted = model(base, { ...walks, fixtures, returns }, landmarks);
-      return decorate(drawing, fitted, avenues, fixtures, id === 'paris-montmartre');
+      const [{ decorate, returns, checkSurvey }, avenues, fixtures, walks, model, landmarks, map, a, b, c, d, e] = sections as Drawing;
+      const key = id.slice('paris-'.length);
+      const sectors = id === 'paris-iles' ? 11 : id === 'paris-montmartre' ? 6 : 12;
+      return function* (houses: Building[], length: number) {
+        const drawing = survey(key, map, a, b, c, d, e);
+        yield* checkSurvey(drawing, houses, length, sectors);
+        const fitted = model(base, { ...walks, fixtures, returns }, landmarks);
+        return decorate(drawing, fitted, avenues, fixtures, key === 'montmartre');
+      };
     },
   };
 }

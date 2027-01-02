@@ -52,7 +52,7 @@ export interface Sites {
   districtReach?: number;
   surface?(...args: [...Parameters<typeof street>, number[]]): void;
   canopy?(at: Point): number | readonly [spread: number, height: number];
-  fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number]): NonNullable<Theme['air']>;
+  fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number], jobs?: (() => void)[]): NonNullable<Theme['air']>;
   paving?(station: number): 'fan' | 'square' | 'plain';
   frontage?(index: number, b: Building): Point | undefined;
   /** Return true when a monument supplies its own shell and elevations. */
@@ -74,15 +74,29 @@ export interface Sites {
   river?(water: Point[][], houses: Building[]): { far(site: Site): void; surface: NonNullable<Theme['air']> };
 }
 
+export function readStreets(data: Pack) {
+  const map = unpack(data);
+  return { ...map, ...measure(map.road) };
+}
+
+// Capture tools ask for the whole model synchronously.
+export function streets(id: `paris-${string}`, data: Pack, mode?: Treatment, sites?: Sites): Part {
+  const plan = planStreets(id, readStreets(data), mode, sites);
+  for (;;) {
+    const step = plan.next();
+    if (step.done) return step.value;
+  }
+}
+
 /** Spatial ownership is independent of visibility. A house spanning two districts
  * is still generated once. The existing city cache does frustum and budget selection. */
-export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typicalWindows(id) ? 'B' : 'A', sites?: Sites): Part {
-  const { road, houses, street: objects, monuments, crossings, water, turns, elevations, bridges, returns } = unpack(data);
+export function* planStreets(id: `paris-${string}`, data: ReturnType<typeof readStreets>, mode: Treatment = typicalWindows(id) ? 'B' : 'A', sites?: Sites): Generator<void, Part> {
+  const { road, monuments, crossings, water, turns, elevations, bridges, returns, path, stations, pace, edge } = data;
+  const objects = data.street.slice(), houses = data.houses.slice();
   // The shared party walls and the roof cap must use the same eaves.
-  for (const [index, [height]] of Object.entries(sites?.grids ?? {})) houses[+index].height = height;
+  for (const [index, [height]] of Object.entries(sites?.grids ?? {})) houses[+index] = { ...houses[+index], height };
   for (const [index, [height, rise]] of Object.entries(sites?.roofs ?? {}))
-    Object.assign(houses[+index], { height, rise });
-  const { path, stations, pace, edge } = measure(road);
+    houses[+index] = { ...houses[+index], height, rise };
   const walks = crossings.map(i => stations[i]);
   const { x, z, high, length, half, wayX, wayZ } = path;
   const ground = Math.min(0, ...high);
@@ -98,20 +112,34 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
     }
     return index;
   }
-  const owners = houses.map((h, i) => nearest(sites?.frontage?.(i, h) ?? h.rings[0][h.fronts?.[0][0] ?? 0]));
+  const owners: number[] = [];
+  for (const [i, h] of houses.entries()) {
+    owners.push(nearest(sites?.frontage?.(i, h) ?? h.rings[0][h.fronts?.[0][0] ?? 0]));
+    yield;
+  }
   const tops = neighbours(houses, owners.map(s => high[s]));
   if (sites?.houses !== undefined && sites.houses !== houses.length) throw Error('Street drawing does not match map');
   owners.forEach((s, i) => add(s, site => sites?.house
     ? sites.house(site, i, houses[i], high[s], tops, ground)
     : building(site, houses[i], high[s], tops, ground, mode)));
   for (const [x, z, kind, angle] of sites?.objects ?? []) objects.push({ at: [x, z], kind, angle, height: 0 });
+  const positions = new Map<Point, number>();
+  for (const { at } of objects) {
+    positions.set(at, nearest(at));
+    yield;
+  }
+  const jobs: (() => void)[] = [];
   const fixtures = sites?.fixtures?.(objects, at => {
-    const s = nearest(at);
+    const s = positions.get(at)!;
     return [s, high[s]];
-  });
+  }, jobs);
+  for (const job of jobs) {
+    job();
+    yield;
+  }
   sites?.banks?.((p, draw) => add(nearest(p), draw), road);
   for (const o of objects) {
-    const s = nearest(o.at), base = sites?.footing?.(o.at, o.kind) ?? high[s];
+    const s = positions.get(o.at)!, base = sites?.footing?.(o.at, o.kind) ?? high[s];
     const crown = !o.kind ? sites?.canopy?.(o.at) : undefined;
     const tree = crown && typeof crown !== 'number' ? { ...o, height: crown[1] } : o;
     const spread = typeof crown === 'number' ? crown : crown?.[0];
@@ -121,6 +149,7 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
     });
   }
   for (let i = 0; i < road.length - 1; i++) {
+    yield;
     // A long mapped link must not disappear as its owning district passes
     // behind the camera. Half a fragment plus half a district fits in 26 m.
     const metres = stations[i + 1] - stations[i], step = stations.at(-1)! / count;
@@ -163,6 +192,7 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
       }
     },
   }));
+  yield;
   const river = sites?.river?.(water, houses);
   const horizon = marks.some(mark => mark.spans?.length);
   const visible = sites?.skyline ? marks.concat(sites.skyline) : marks;

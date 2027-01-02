@@ -377,7 +377,7 @@ export default (base: Sites,
     if (station >= 635 && station < 1060) return 'square';
     return 'plain';
   },
-  fixtures(objects, locate) {
+  fixtures(objects, locate, jobs) {
     return fixtures()(objects, at => {
       const [x, z] = at;
       const nearCafe = x > -17 && x < -10 && z > -5 && z < 3;
@@ -387,7 +387,7 @@ export default (base: Sites,
       // flat crossing, not the extrapolated grade of the race lane.
       const atTables = x > 92 && x < 101 && z > -164 && z < -161;
       return [s, atTables ? 22.27 : nearCafe || atFork ? -.016 : height];
-    });
+    }, jobs);
   },
   footing: ([x, z], kind) => !kind && oak(x, z) ? -.016 : undefined,
   surface: roadway('montmartre', [

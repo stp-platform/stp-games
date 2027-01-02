@@ -41,8 +41,16 @@ export function gameCode(): Plugin {
       review = command === 'serve' && !isPreview && mode === 'paris-review';
       return {
         define: { __KART_REVIEW__: JSON.stringify(review) },
-        // Keep the private server on loopback and scan the game page alone, outside the workshop.
-        ...(review && { server: { host: '127.0.0.1' }, optimizeDeps: { entries: ['index.html'] } }),
+        // The virtual catalogue defers the grid and renderer. Discover their
+        // dependencies in the first scan to avoid a stale geometry module
+        // (HTTP 504) when the review opens directly on the kart game.
+        ...(review && {
+          server: { host: '127.0.0.1' },
+          optimizeDeps: { entries: [
+            'index.html', 'src/games/degringolade/index.ts',
+            'src/games/degringolade/parts/paris.ts', 'src/gl3d/renderer.ts',
+          ] },
+        }),
       };
     },
     configResolved(config) {

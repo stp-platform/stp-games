@@ -215,6 +215,53 @@ function lanterns(site: Site) {
   });
 }
 
+// C66. Separate courtyard elevation behind the low lodge. The garden
+// boundary and the correspondence with this setback are estimates.
+function courtyard(site: Site, y: number) {
+  const f = frame(site, -46.9, y, -144.85, 116.67);
+  f.box(white, 0, 6, .083, 10.1, 12.06, .23, 'lrfu');
+  for (let j = 0; j < 3; j++) {
+    const h = 3.51 + j * 2.82;
+    f.box(trim, 0, h - .14, .31, 10.16, .18, .48, 'fud');
+    const niche = hex(0x827460);
+    f.box(niche, 0, h + .84, .22, .68, 1.68, .043, 'f');
+    if (site.detail > 1) {
+      for (let i = 0; i < 8; i++) {
+        const arc = (j: number, r: number) => f.at(r * Math.cos(j * Math.PI / 8), h + 1.68 + r * Math.sin(j * Math.PI / 8), .27);
+        site.m.face(niche, f.out, arc(i, .34), arc(i + 1, .34), arc(0, 0));
+        site.m.face(trim, f.out, arc(i, .34), arc(i + 1, .34), arc(i + 1, .42), arc(i, .42));
+      }
+      site.m.turn(trim, f.at(0, h, .47), [[.23, 0], [.14, .55], [.18, 1.02], [.071, 1.19], [.126, 1.34], [0, 1.49]], 7);
+      f.bar(trim, .17, h + 1.01, .51, -.17, h + .46 + .15 * j, .63, .094);
+    }
+    for (const u of [-3.87, -1.94, 1.94, 3.87]) {
+      f.box(recess, u, h + .97, .23, 1.04, 1.92, .056, 'f');
+      if (site.detail < 2) continue;
+      const shut = j === 1 ? u < 2 : j ? u > 0 : u < 0;
+      for (const k of sides) {
+        f.box(trim, u + .57 * k, h + .96, .31, .13, 1.95, .24, 'lrf');
+        const leaf = u + (shut ? .25 : .77) * k;
+        f.box(white, leaf, h + 1, .43, .49, 1.86, .084);
+        row(11, 1.69, v => f.box(shade, leaf, h + 1 + v, .48, .38, .039, .025, 'f'));
+      }
+      f.box(trim, u, h + 2, .32, 1.19, .13, .26, 'fud');
+      if (!shut) f.box(white, u, h + 1, .27, .07, 1.89, .091, 'f');
+      f.box(iron, u, h + .61, .55, 1.07, .068, .11, 'fud');
+      row(6, .96, p => f.box(iron, u + p, h + .31, .53, .031, .63, .042, 'f'));
+    }
+  }
+  f.box(slate, 0, 12.03, .17, 10.19, .19, .65);
+  const wall = frame(site, -52.27, y, -149.89, 115.7);
+  wall.box(shade, 0, .31, 0, 5.53, 1.36, .47);
+  wall.box(iron, 1.49, 1.42, .26, 2.41, 2.85, .13);
+  if (site.detail < 2) return;
+  row(12, 2.32, u => wall.box(iron, 1.49 + u, 3.09, .26, .049, .58, .081));
+  for (const h of [1.31, 1.87, 2.35, 2.85]) hedge(site, wall, -1.16, h, .13, 3.21);
+  site.m.turn(iron, wall.at(.19, 0, .61), [[.13, 0], [.086, .83], [.058, 3.49],
+    [.19, 3.6], [.29, 4.19], [0, 4.39]], 6);
+  wall.box(trim, .19, 3.88, .64, .35, .48, .44);
+}
+
 export default (base: Sites): Sites => ({
   ...base,
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
@@ -229,5 +276,6 @@ export default (base: Sites): Sites => ({
     },
   })), { at: [317.19, -127.4], reach: 124, draw: fountain },
   { at: [420.17, 8.09], reach: 86, draw: drevet },
-  { at: [168.9, 98.18], reach: 89, draw: abbesses }],
+  { at: [168.9, 98.18], reach: 89, draw: abbesses },
+  { at: [-46.9, -144.85], reach: 56, draw: courtyard }],
 });

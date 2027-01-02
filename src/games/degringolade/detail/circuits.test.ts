@@ -34,6 +34,29 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('keeps both terraces north of Grenelle and the three glazed projections below the apartments', async () => {
+  const sections = await Promise.all([0, 1].map(i => section('paris-invalides-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const sites = await detail('invalides', { objects: [], sites: [] });
+  for (const index of [104, 105, 107]) {
+    for (const tier of [0, 1, 2, 3] as const) {
+      const m = new Mason();
+      expect(sites.envelope!({ m, detail: tier } as Site, index, houses[index], 0, 0)).toBe(true);
+      const { vertices } = m.model();
+      let top = -Infinity;
+      for (let i = 1; i < vertices.length; i += MODEL_FLOATS) top = Math.max(top, vertices[i]);
+      expect(top).toBeCloseTo(3.51, 2);
+    }
+  }
+  const { objects, horizon } = await drawings['./data/invalides.json']();
+  const tables = objects!.filter(([x,z,k]) => k === 19 && x < -160 && x > -200 && z > 22 && z < 82);
+  expect(tables.some(([x]) => x < -185)).toBe(true);
+  expect(tables.some(([x]) => x > -175)).toBe(true);
+  expect(tables.every(([,z]) => z < 44)).toBe(true);
+  for (const [x,z] of [[-192.6,25.5],[-171.8,38.2],[-154.4,40.6]])
+    expect(horizon!.find(([u,v]) => u === x && v === z)?.[5]).toBe(3.5);
+});
+
 it('joins both roofs and the six brick bays round the Lepic bend', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));
@@ -48,15 +71,21 @@ it('joins both roofs and the six brick bays round the Lepic bend', async () => {
       const m = new Mason();
       expect(sites.envelope!({ m, detail: tier } as Site, index, houses[index], 15, -2)).toBe(true);
       const { vertices } = m.model();
-      let top = -Infinity, sills = 0;
+      let top = -Infinity, panes = 0;
       for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
         const y = vertices[i + 1];
         top = Math.max(top, y);
-        // Two bottom corners of the glass per opening above the balcony.
-        if (Math.abs(y - 23.175) < .001) sills++;
+        // The jambs and sash meet the glass at the same level. Count
+        // full-width panes, each with a 1.91 m vertical return.
+        const j = i + MODEL_FLOATS;
+        if (Math.abs(y - 23.175) > .001 || vertices[j + 1] !== y) continue;
+        const width = Math.hypot(vertices[j] - vertices[i], vertices[j + 2] - vertices[i + 2]);
+        if (Math.abs(width - (index === 90 ? 1.22 : 1.31)) > .001) continue;
+        expect(vertices[j + MODEL_FLOATS + 1] - y).toBeCloseTo(1.91, 3);
+        panes++;
       }
       expect(top).toBeCloseTo(35.56, 2);
-      if (tier >= 2) expect(sills).toBe(bays * 2);
+      expect(panes).toBe(tier >= 2 ? bays : 0);
     }
   }
   expect(far.filter(([, , , , base, h]) => Math.abs(base + h - 35.56) < .1)).toHaveLength(6);

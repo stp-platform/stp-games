@@ -527,6 +527,7 @@ export function decorate(data: Elevations, sites: FittedSites): Sites {
       const faces = data.rows[index];
       const finish = data.colours?.[index];
       const b = finish ? { ...original, wall: finish[0], roof: finish[1] } : original;
+      if (sites.envelope?.(site, index, b, y, ground)) return;
       const step = data.setbacks?.[index];
       if (faces && step) {
         // T131, rue Lepic. The tall block is behind a single upper storey.

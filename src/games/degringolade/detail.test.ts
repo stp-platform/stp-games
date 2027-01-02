@@ -54,6 +54,14 @@ for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides'] as const
     }
   });
 
+  if (id === 'opera') it('ties the exterior shell to the two mapped galleries along Rivoli', () => {
+    const { houses } = unpack(packet);
+    const palace = houses[229];
+    expect(detailed.envelope).toBeDefined();
+    expect(palace.height).toBe(28);
+    expect(palace.rings[0].slice(176,179)).toEqual([[36,278.9],[97,308.8],[222,370]]);
+  });
+
   if (id === 'etoile') it('keeps window courses on Marceau, Serbie and both sides of the junction with George V', () => {
     const { houses } = unpack(packet);
     const rows = Object.entries(detailed.grids!);

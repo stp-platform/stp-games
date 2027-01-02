@@ -186,7 +186,7 @@ function fabert(site: Site, y: number) {
           f.box(hex(0x2c3434), u, .42, 2.07, 3.09, .91, .52);
           f.box(clipped, u, .97, 2.07, 2.98, .37, .56);
           f.box(trim, u, 2.93, 2.37, 3.18, .26, .096);
-          site.m.face(trim, [0, 1, 0], f.at(u - 1.59, 3.73, .4), f.at(u + 1.59, 3.73, .4),
+          for (const k of sides) site.m.face(k > 0 ? trim : limestone, [0, k, 0], f.at(u - 1.59, 3.73, .4), f.at(u + 1.59, 3.73, .4),
             f.at(u + 1.59, 3.03, 2.38), f.at(u - 1.59, 3.03, 2.38));
           f.bar(iron, u + 1.47, 0, 2.17, u + 1.47, 3.01, 2.17, .073);
           return;
@@ -238,6 +238,23 @@ function doorway(site: Site, [x, z, angle, type]: typeof doors[number]) {
     f.bar(trim, k * .92, h + .11, .53, 0, h + .85, .53, .124);
   }
   if (site.detail < 2) return;
+  // Only these first-floor openings are visible in the two close-ups.
+  if (brick || type === 'deep') {
+    const base = h + 1.04;
+    for (const u of brick ? [-1.73, 1.73] : [0]) {
+      const w = brick ? 1.29 : 2.42;
+      f.box(lead, u, base + 1.14, .11, w, 2.32, .15, 'lrf');
+      for (const k of sides) {
+        f.box(trim, u + k * (w / 2 + .06), base + 1.14, .18, .14, 2.34, .32, 'lrf');
+        if (brick) f.box(trim, u + k * .32, base + 1.16, .24, .59, 2.28, .08, 'lrf');
+      }
+      if (!brick) f.box(trim, u, base + 1.16, .21, .096, 2.28, .16);
+      f.box(trim, u, base + 2.36, .23, w + .44, .13, .51);
+      f.box(brick ? iron : trim, u, base + .68, .48, w + .24, .083, .16);
+      row(8, w, p => f.box(brick ? iron : limestone, u + p, base + .31, .48, brick ? .038 : .1, .67, .08, 'lrf'));
+    }
+    f.box(trim, 0, h + .93, d / 2, brick ? 5.61 : 5.1, .16, d + .37);
+  }
   if (oak || brick) {
     const rise = oak ? .95 : .21;
     const arc = (j: number) => f.at(r * Math.cos(j * Math.PI / 12), h - rise + rise * Math.sin(j * Math.PI / 12), d + .04);

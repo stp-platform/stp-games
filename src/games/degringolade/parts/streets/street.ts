@@ -42,7 +42,7 @@ export function kerbEnds(road: Axis[], i: number, a: Axis, b: Axis) {
 }
 
 /** Draw the mapped segment, including the outer wedge at a change of bearing. */
-export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
+export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string, setts = road) {
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [vx, vz] = [dx / length, dz / length];
   const at = (s: number, d: number, h: number): V =>
@@ -60,7 +60,7 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
       const end = Math.min(right, p + 6.4);
       // Keep the road material continuous across LOD and kerb wedges.
       // The cobbles and their joints are already lit in the atlas.
-      strip(road, p, end, 0, i * length / n, (i + 1) * length / n);
+      strip(setts, p, end, 0, i * length / n, (i + 1) * length / n);
       texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / n), (end - p) * 38);
     }
   } else strip(road, left, right, 0);

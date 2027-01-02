@@ -5,6 +5,7 @@ import { street } from '../parts/streets/street';
 const up: V = [0, 1, 0];
 const chalk = hex(0xe6e2d6), edge = hex(0xbbb8ad), iron = hex(0x323539);
 const tar = hex(0x494b50), rim = hex(0x757677);
+const lepic = hex(0x85817d), vauban = hex(0x858588);
 type Surface = NonNullable<Sites['surface']>;
 type Place = 'iles' | 'montmartre' | 'invalides';
 
@@ -13,9 +14,9 @@ type Place = 'iles' | 'montmartre' | 'invalides';
 export function roadway(id: Place, crossings: number[]): Surface {
   return (site, a, b, c, crossing, station, bridge, kerbs, paving) => {
     const fabert = id === 'invalides' && station > 975 && station < 1442;
-    const fan = fabert || id === 'invalides' &&
-      ((station > 2260 && station < 2365) || (station > 2530 && station < 2657));
-    street(site, a, b, c, crossing, station, bridge, kerbs, fan ? 'fan' : paving);
+    const fan = fabert || id === 'invalides' && station > 2260 && station < 2657;
+    street(site, a, b, c, crossing, station, bridge, kerbs, fan ? 'fan' : paving,
+      id === 'montmartre' ? lepic : vauban);
     const { m, detail } = site;
     if (!detail) return;
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);

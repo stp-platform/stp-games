@@ -373,6 +373,49 @@ function pontDesInvalides(site: Site) {
     prop(far, { kind: 0, at: [x, -651.5 - .037 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true);
 }
 
+// Place Vauban from Tourville. V2313 shows the east plinth in profile.
+// Only the masses of the stone base and standing bronze read at speed.
+function vauban(site: Site) {
+  const { m } = site;
+  const grass = hex(0x788646), pavement = hex(0xc2aa85), bronze = hex(0x344541);
+  const pad = (x: number, z: number, angle: number, sign: number) => {
+    const f = frame(site, x, 0, z, angle);
+    f.box(shade, 0, .19, 0, 3.28, .44, 3.4);
+    f.box(limestone, 0, .54, 0, 2.82, .29, 3.12);
+    f.box(shade, 0, 1.52, 0, 2.33, 1.78, 2.77);
+    f.box(limestone, 0, 2.52, 0, 2.62, .35, 2.93);
+    f.box(ochre, 0, 3.24, 0, 1.84, 1.25, 2.08);
+    f.box(trim, 0, 3.94, 0, 2.11, .2, 2.37);
+    statue(site, f, 0, 4, 0, 3.33, bronze);
+    if (!site.detail) return;
+    for (const k of sides) {
+      f.box(limestone, k * .93, 1.67, .91, .5, 1.93, .87);
+      f.bar(bronze, k * .48, 6.18, .06, k * .53, 5.35, .24, .18);
+      if (sign < 0) statue(site, f, k, .64, .85, 1.91, shade);
+    }
+  };
+  const island = (ring: number[][]) => {
+    m.use('felt');
+    const at = ([x, z]: number[], y: number): V => [x, y, z];
+    for (let i = 1; i < ring.length - 1; i++)
+      m.face(grass, [0,1,0], at(ring[0], .04), at(ring[i], .04), at(ring[i + 1], .04));
+    ring.forEach((p, i) => m.bar(pavement, at(p, .059), at(ring[(i + 1) % ring.length], .059), .21));
+  };
+  island([[35.2,535.7],[50.1,536.7],[48.8,542.2],[46.7,547.8],[44.2,552.9],[42.4,555.8]]);
+  island([[-48,529.4],[-47,531.6],[-60.9,552.5],[-63.7,546.6],[-65.9,540.1],[-67.6,532.5],[-68,527.6]]);
+  pad(42.03, 541.4, -10.1, 1);
+  pad(-53.73, 533.94, 23.8, -1);
+}
+
+// Far end of Tourville, where the street beyond the square is not yet
+// in the district cache. Only visible on the approach from the east.
+function tourville(site: Site) {
+  const far: Site = { ...site, detail: 0 };
+  for (const [x, z] of [[-49.5,510.3],[-54.4,510],[-60.4,509.5],[-66.4,509],[-78.5,508.2],[-84.8,507.5],
+    [-96.9,523.6],[-102.5,523.1],[-108.7,522.5],[-115.4,522],[-121.7,521.6],[-127.5,521.1],[-132.5,520.8],[-138,520.4]])
+    prop(far, { kind: 0, at: [x, z], height: 12 + 2.11 * Math.sin(z), angle: 0 }, 0, true, 1.39);
+}
+
 export default (base: Sites): Sites => ({
   ...base,
   canopy([x, z]) {
@@ -400,7 +443,7 @@ export default (base: Sites): Sites => ({
       for (let i = 0; i < 2; i++) {
         const h = 5.42 + 2.84 * i, a = x + 1.125 * h, b = z - .75 * h;
         const pt = (u: number, v: number): V => [a + r * u, .007 + i * .002, b + r * v];
-        m.face(hex(0x7c7f86), [0,1,0], pt(-1,-1), pt(1,-1), pt(1,1), pt(-1,1));
+        m.face(hex(0x91939b), [0,1,0], pt(-1,-1), pt(1,-1), pt(1,1), pt(-1,1));
         texture(m, (side + i) % 4 * 256 + 1, 769, 254, 254);
       }
     }
@@ -464,6 +507,8 @@ export default (base: Sites): Sites => ({
       } else if (i === 1) portal(site, y);
     },
   })), { at: [-80, -319], reach: 215, detailedTo: 128, draw: fabert },
+  { at: [1, 537], reach: 220, detailedTo: 0, draw: vauban },
+  { at: [-90, 523], spans: [[2200, 2370]], detailedTo: 0, draw: tourville },
   { at: [-157.8, 70.04], reach: 108, detailedTo: 65, draw: basin }],
 });
 

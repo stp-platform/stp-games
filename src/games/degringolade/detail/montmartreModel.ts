@@ -357,7 +357,7 @@ const forkReturns = new Set([2, 3, 4, 5, 11, 56, 57, 59]);
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites,
   { roadway, pavement, placement, treeBed, foot, shops, fixtures, returns }: Tools,
-  { maistre, slopingFork, lepic }: typeof import('./maistre'),
+  { maistre, slopingFork, lepic, gardenGable }: typeof import('./maistre'),
 ): FittedSites => ({
   ...base,
   // On the hill, a second switchback can fall within the same radius.
@@ -367,7 +367,7 @@ export default (base: Sites,
   shopfronts: fronts,
   junctions: slopingFork,
   envelope(site, index, b, y, ground) {
-    if (!forkReturns.has(index)) return lepicBend(site, index, b, y, ground);
+    if (!forkReturns.has(index)) return gardenGable(site, index, b, y, ground) || lepicBend(site, index, b, y, ground);
     const shell = { ...b, ordinary: true, fronts: undefined };
     building({ ...site, detail: site.detail >= 2 ? 1 : 0 }, shell, y, new Map(), ground, 'B');
     return true;

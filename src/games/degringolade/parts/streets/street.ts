@@ -3,7 +3,7 @@ import type { Site } from '../../../../cities/street';
 import type { Axis, Prop } from './layout';
 import { foliage, hasSheet, texture } from './surfaces';
 
-const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), road = hex(0x606164);
+const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), asphalt = hex(0x606164);
 const gold = hex(0xe5a23c), up: V = [0, 1, 0];
 
 /** Cut a kerb back where the next or previous road crosses it. This is a
@@ -42,7 +42,8 @@ export function kerbEnds(road: Axis[], i: number, a: Axis, b: Axis) {
 }
 
 /** Draw the mapped segment, including the outer wedge at a change of bearing. */
-export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
+export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string, tint = 1) {
+  const road = tint === 1 ? asphalt : dim(asphalt, tint);
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [vx, vz] = [dx / length, dz / length];
   const at = (s: number, d: number, h: number): V =>

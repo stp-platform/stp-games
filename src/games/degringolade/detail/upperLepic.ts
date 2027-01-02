@@ -2,11 +2,55 @@ import { dim, hex } from '../../../cities/mason';
 import { frame, row } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
 import type { Tools } from './tools';
+import { building } from '../parts/streets/building';
 
 const navy = hex(0x162844), soot = hex(0x222526), pine = hex(0x384623);
 type Banks = Parameters<NonNullable<Sites['banks']>>;
 
+const plaster = hex(0xd4d0c6), shutters = hex(0xbebeb2);
+
+// T471 and T492, 87 rue Lepic. The street front has four rows above
+// a plinth. Its return to the garden is blank, with a thin roof edge.
+export const gardenGable: NonNullable<Sites['envelope']> = (site, index, b, y, ground) => {
+  if (index !== 123) return false; // OSM way 77937825
+  const ring = b.rings[0];
+  building(site, { ...b, wall: 0xd4d0c6, fronts: undefined }, y, new Map(), ground);
+  for (const [from, to, bays] of [[0, 4, 4], [4, 3, 2], [3, 2, 0]]) {
+    const [x, z] = ring[from], [a, c] = ring[to];
+    const width = Math.hypot(a - x, c - z);
+    const f = frame(site, (x + a) / 2, y, (z + c) / 2, Math.atan2(c - z, a - x) * 180 / Math.PI);
+    f.box(shutters, 0, b.height - .07, .07, width, .15, .25, 'fdu');
+    if (!bays) continue;
+    for (const h of [3.6, 5.84, 8.08, 10.32]) {
+      f.box(dim(plaster, .64), 0, h - .81, .053, width, .079, .13, 'f');
+      row(bays, width, u => {
+        f.box(soot, u, h, .03, .83, 1.56, .06, 'f');
+        if (!site.detail) return;
+        for (const side of [-1, 1])
+          f.box(shutters, u + side * .65, h, .096, .42, 1.58, .069, 'flr');
+        if (site.detail > 1)
+          f.box(soot, u, h - .46, .213, .94, .055, .06, 'fu');
+      });
+    }
+  }
+  return true;
+};
+
 export function lepic(add: Banks[0], road: Banks[1], foot: Tools['foot'], placement: Tools['placement']) {
+  // T492. The iron garden gate abuts the white end wall. The setback
+  // and the exact interval between the two posts are estimated.
+  const gate: [number, number] = [215.05, -150.42];
+  const ground = foot(gate, road);
+  add(gate, placement('furniture', site => {
+    const f = frame(site, gate[0], ground, gate[1], 35.4);
+    for (const side of [-1, 1]) {
+      f.box(plaster, side * 1.19, 1.16, 0, .35, 2.4, .45, 'fulr');
+      f.box(shutters, side * 1.19, 2.39, 0, .45, .12, .52, 'fulr');
+    }
+    for (const h of [.41, 1.98]) f.box(soot, 0, h, 0, 2.07, .074, .069, 'fu');
+    row(site.detail > 1 ? 13 : 7, 2.05, u => f.box(soot, u, 1.2, 0, .05, 2.32, .054, 'f'));
+  }));
+
   // V525, left. The tied parasols and the amber lamps can be picked out
   // above the railing even when the tables themselves are out of view.
   for (const [x, z] of [[229.14, -137.97], [235.98, -132.94], [243.08, -127.83]]) {

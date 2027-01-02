@@ -22,9 +22,12 @@ export function roadway(id: Place, crossings: number[]): Surface {
     // The two open stairwells at Petit Pont occupy the outer half of
     // this walk. Stop its slab at the cycleway so the steps are visible.
     const stationWalk = id === 'iles' && station > 687.58 && station < 702.72;
+    // V877. The curb and white crossings stand out against the darker
+    // bridge asphalt. Fade the colour into the adjoining road links.
+    const saintMichel = id === 'iles' ? .91 + .09 * Math.min(1, Math.abs(station - 878) / 59) : 1;
     street(stationWalk ? {
       ...site, room: (s, side) => side > 0 ? 6.61 : site.room(s, side),
-    } : site, a, b, c, crossing, station, bridge, kerbs, surface);
+    } : site, a, b, c, crossing, station, bridge, kerbs, surface, saintMichel);
     const { m, detail } = site;
     if (!detail) return;
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
@@ -82,18 +85,19 @@ export function roadway(id: Place, crossings: number[]): Surface {
       const divider = left + a[2] / 3;
       band(edge, divider - .073, divider + .073, .018);
     }
-    if (detail < 2) return;
-    // V2207. The bicycle chevrons precede the first granite courses.
+    // V2207. The weathered chevrons lie on asphalt before the setts.
+    // Keep their silhouette through the intermediate road mesh.
     if (id === 'iles' && station > 2199 && station < 2214) {
       for (const tip of [2207.6, 2208.56]) {
-        const end = tip - start, p = Math.max(0, end - .6), q = Math.min(length, end);
+        const end = tip - start, p = Math.max(0, end - .72), q = Math.min(length, end - .06);
         if (p >= q) continue;
         for (const side of [-1, 1]) {
-          const at = (s: number, u: number) => point(s, right - 1.02 + side * (end - s + u), .017);
-          m.face(chalk, up, at(p, 0), at(q, 0), at(q, .18), at(p, .18));
+          const at = (s: number, u: number) => point(s, right - 1.12 + side * (.84 * (end - s) + u), .021);
+          m.face(dim(chalk, tip < 2208 ? .83 : .91), up, at(p, 0), at(q, 0), at(q, .23), at(p, .23));
         }
       }
     }
+    if (detail < 2) return;
     if (marie) {
       // The bedding drains into a dark joint along each kerbstone.
       band(iron, left + .025, left + .13, .012);

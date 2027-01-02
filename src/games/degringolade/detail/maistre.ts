@@ -5,7 +5,7 @@ import { prop } from '../parts/streets/street';
 import { texture } from '../parts/streets/surfaces';
 import { junctions } from './road';
 
-export { lepic } from './upperLepic';
+export { gardenGable, lepic } from './upperLepic';
 
 const asphalt = hex(0x6b6866), wood = hex(0x604a36), stone = hex(0xdbcebd);
 

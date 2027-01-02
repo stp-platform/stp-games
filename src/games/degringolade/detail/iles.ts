@@ -31,7 +31,7 @@ export default (base: Sites): Sites => ({
   footing([x, z], kind) {
     if (kind || x < 177.18 || x > 284.23) return;
     const distance = 351 + (x - 177.18) * (401.81 - 351) / (284.23 - 177.18) - z;
-    if (distance > 1 && distance < 17) return 2.1;
+    return distance > 1 && distance < 17 ? 2.1 : undefined;
   },
   furniture: treeBed,
   banks(add, road) {

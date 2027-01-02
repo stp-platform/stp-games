@@ -4,8 +4,8 @@ Texte pour le champ « Règles de confidentialité » de la Play Console pour
 `ca.senttech.games.flipper`, `ca.senttech.games.gommebrulee` et
 `ca.senttech.games.parlescornes`. La même politique est publiée sur le site dans
 `confidentialite.html` (anglais : `privacy.html`). Vérifiez que le texte publié correspond à
-la version soumise avant de donner son URL à la Play Console. Publiez le paragraphe sur l’achat
-avant d’activer les achats. Le propriétaire confirme le responsable.
+la version soumise avant de donner son URL à la Play Console. Le paragraphe sur l’achat
+n’apparaît dans la politique publiée que si les achats sont activés. Le propriétaire confirme le responsable.
 
 ---
 

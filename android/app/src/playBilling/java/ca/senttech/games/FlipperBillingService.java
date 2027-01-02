@@ -2,20 +2,18 @@ package ca.senttech.games;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Parcelable;
 
 import com.android.billingclient.api.BillingClient;
-import com.android.billingclient.api.BillingResult;
 import com.android.billingclient.api.Purchase;
-import com.android.billingclient.api.PurchasesResponseListener;
 import com.google.androidbrowserhelper.playbilling.digitalgoods.ConnectedBillingWrapper;
 import com.google.androidbrowserhelper.playbilling.digitalgoods.DigitalGoodsCallback;
+import com.google.androidbrowserhelper.playbilling.digitalgoods.DigitalGoodsConverter;
 import com.google.androidbrowserhelper.playbilling.digitalgoods.DigitalGoodsRequestHandler;
+import com.google.androidbrowserhelper.playbilling.digitalgoods.LegacyPurchaseDetails;
 import com.google.androidbrowserhelper.playbilling.digitalgoods.ListPurchasesCall;
 import com.google.androidbrowserhelper.playbilling.provider.BillingWrapperFactory;
 import com.google.androidbrowserhelper.trusted.DelegationService;
-
-import java.util.Collections;
-import java.util.List;
 
 /** Exposes the one non-consumable through the browser helper's verified TWA delegation. */
 public final class FlipperBillingService extends DelegationService {
@@ -33,54 +31,53 @@ public final class FlipperBillingService extends DelegationService {
 
         FlipperGoods(Context context) {
             super(context);
-            billing = new ConnectedBillingWrapper(BillingWrapperFactory.get(context, (result, token) -> {})) {
-                @Override
-                public void queryPurchases(String type, PurchasesResponseListener callback) {
-                    if (!BillingClient.ProductType.INAPP.equals(type)) {
-                        callback.onQueryPurchasesResponse(BillingResult.newBuilder().setResponseCode(OK).build(),
-                                Collections.emptyList());
-                        return;
-                    }
-                    super.queryPurchases(type, (result, purchases) -> reportOwned(result, purchases, callback));
-                }
-            };
+            billing = new ConnectedBillingWrapper(BillingWrapperFactory.get(context, (result, token) -> {}));
         }
 
         @Override
         public boolean handle(String command, Bundle args, DigitalGoodsCallback callback) {
             if (ListPurchasesCall.COMMAND_NAME.equals(command)) {
-                ListPurchasesCall call = ListPurchasesCall.create(callback);
-                if (call == null) return false;
-                call.call(billing);
+                if (callback == null) return false;
+                // Only INAPP is relevant. The helper merges INAPP with subscriptions and can mask an error.
+                billing.queryPurchases(BillingClient.ProductType.INAPP, (result, purchases) -> {
+                    if (result.getResponseCode() != OK || purchases == null) {
+                        respond(callback, false, null);
+                        return;
+                    }
+                    for (Purchase purchase : purchases) {
+                        if (purchase == null || purchase.getProducts().isEmpty()) {
+                            respond(callback, false, null);
+                            return;
+                        }
+                        if (!purchase.getProducts().contains(SKU)) continue;
+                        if (purchase.getProducts().size() != 1 ||
+                                purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED ||
+                                purchase.getPurchaseToken() == null || purchase.getPurchaseToken().isEmpty()) {
+                            respond(callback, false, null);
+                        } else if (purchase.isAcknowledged()) {
+                            respond(callback, true, purchase);
+                        } else {
+                            billing.acknowledge(purchase.getPurchaseToken(), acknowledged ->
+                                respond(callback, acknowledged.getResponseCode() == OK, purchase));
+                        }
+                        return;
+                    }
+                    respond(callback, true, null);
+                });
                 return true;
             }
             // The unlock can never be consumed or restored from purchase history.
             return "getDetails".equals(command) && super.handle(command, args, callback);
         }
 
-        private void reportOwned(BillingResult result, List<Purchase> purchases, PurchasesResponseListener callback) {
-            if (result.getResponseCode() == OK) {
-                for (Purchase purchase : purchases) {
-                    if (!purchase.getProducts().contains(SKU)) continue;
-                    if (purchase.getPurchaseState() == Purchase.PurchaseState.PENDING) {
-                        // Pending is neither a completed purchase nor a conclusive empty result.
-                        callback.onQueryPurchasesResponse(BillingResult.newBuilder()
-                                .setResponseCode(BillingClient.BillingResponseCode.ERROR).build(),
-                                Collections.emptyList());
-                        return;
-                    }
-                    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
-                    if (purchase.isAcknowledged()) {
-                        callback.onQueryPurchasesResponse(result, Collections.singletonList(purchase));
-                    } else {
-                        billing.acknowledge(purchase.getPurchaseToken(), acknowledged ->
-                            callback.onQueryPurchasesResponse(acknowledged, acknowledged.getResponseCode() == OK
-                                    ? Collections.singletonList(purchase) : Collections.emptyList()));
-                    }
-                    return;
-                }
-            }
-            callback.onQueryPurchasesResponse(result, Collections.emptyList());
+        private void respond(DigitalGoodsCallback callback, boolean complete, Purchase purchase) {
+            Bundle response = new Bundle();
+            response.putInt("listPurchases.responseCode", complete
+                    ? DigitalGoodsConverter.CHROMIUM_RESULT_OK : DigitalGoodsConverter.CHROMIUM_RESULT_ERROR);
+            // An empty list is a definitive result only on success.
+            response.putParcelableArray("listPurchases.purchasesList", !complete || purchase == null
+                    ? new Parcelable[0] : new Parcelable[] { LegacyPurchaseDetails.create(purchase).toBundle() });
+            callback.run("listPurchases.response", response);
         }
     }
 }

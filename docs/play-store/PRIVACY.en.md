@@ -3,8 +3,8 @@
 Text for the Play Console privacy policy field of `ca.senttech.games.flipper`,
 `ca.senttech.games.gommebrulee` and `ca.senttech.games.parlescornes`. The same policy is
 published on the site as `privacy.html` (French: `confidentialite.html`). Confirm the live copy
-matches the release before giving the URL to Play Console. Publish the purchase paragraph
-before enabling purchases. The owner confirms the person in charge.
+matches the release before giving the URL to Play Console. The hosted policy includes the
+purchase paragraph only in a billing-enabled build. The owner confirms the person in charge.
 
 ---
 

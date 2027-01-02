@@ -40,7 +40,7 @@ try {
         getDetails: async () => [{ itemId: SKU, price: { value: '0.20', currency: 'CAD' } }],
         listPurchases: async () => {
           if (!window.googlePlayFixture.reply || window.googlePlayFixture.pending) throw new Error('Play has no final answer');
-          return window.googlePlayFixture.owned ? [{ itemId: SKU }] : [];
+          return window.googlePlayFixture.owned ? [{ itemId: SKU, purchaseToken: 'test-purchase-token' }] : [];
         },
       });
       window.PaymentRequest = class {

@@ -31,6 +31,19 @@ it('uses different tables, circuits and ski riders', () => {
   expect(new Set(ski.map(({ options }) => options.niveau))).toEqual(new Set(['tranquille', 'vif', 'feroce']));
 });
 
+it('uses chooser shots for paid tables in the billing-enabled trial', () => {
+  expect(plan(games).some(shot => shot.locked || shot.billing)).toBe(false);
+  const enabled = plan(games, true);
+  for (const [language] of LANGUAGES) {
+    const shots = enabled.filter(shot => shot.id === 'flipper' && shot.language === language);
+    expect(shots).toHaveLength(SHOTS);
+    expect(shots.every(shot => shot.billing)).toBe(true);
+    expect(shots.filter(shot => shot.locked).map(shot => shot.options.table))
+      .toEqual(['livre-de-la-jungle', 'belle-au-bois-dormant', 'thesee-et-le-minotaure']);
+  }
+  expect(enabled.filter(shot => shot.id !== 'flipper').some(shot => shot.locked || shot.billing)).toBe(false);
+});
+
 it('reads the size of a PNG header and refuses what is not a PNG', () => {
   const header = Buffer.alloc(24);
   header.writeUInt32BE(0x89504e47, 0);

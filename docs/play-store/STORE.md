@@ -7,7 +7,8 @@ being submitted.
 
 The Android workflow's `android-store-pictures` artifact contains the icon, feature graphics
 and phone pictures for each listing. Chromium renders the icon from the game's 3D models and
-captures the scenes for the feature graphics and phone pictures.
+captures the scenes for the feature graphics and phone pictures. The billing trial captures
+locked tables in the chooser.
 
 ---
 
@@ -23,33 +24,21 @@ Titles fit 30 characters and short descriptions fit 80.
 
 **Titre** Flipper des histoires
 
-**Description courte** Dix tables de flipper inspirées des livres. Gratuit, sans publicité.
+**Description courte** Dix tables gratuites. Sans achat intégré, publicité ni compte.
 
 **Description longue**
 
-Faites avancer une histoire en jouant au flipper. Lancez la balle, visez les passages de la table et
-terminez les étapes du récit. Partez à la recherche du trésor, plongez à bord du Nautilus ou traversez
-les mers avec Ulysse.
-
-Les dix tables sont gratuites dans l’application et sur games.sent-tech.ca. Sans publicité, sans
-achat intégré et sans compte de jeu. Jouez en français ou en anglais, au doigt, sur téléphone ou
-tablette. Après son téléchargement, une table peut se jouer hors connexion. Les réglages des
-parents permettent d’activer le mode éducatif et de fixer des limites de temps.
+Dix tables de flipper gratuites. Sans achat intégré, publicité ni compte de jeu.
 
 #### English (Canada)
 
 **Title** Storybook Pinball
 
-**Short description** Ten pinball tables inspired by books. Free, with no ads.
+**Short description** Ten free tables. No in-app purchases, ads or game account.
 
 **Full description**
 
-Play pinball to move a story forward. Launch the ball, aim for passages on the table and finish
-each part of the tale. Hunt for treasure, dive aboard the Nautilus or cross the seas with Odysseus.
-
-All ten tables are free in the app and on games.sent-tech.ca. No ads, in-app purchases or game
-account. Play in English or French with touch controls on a phone or tablet. Once a table has
-downloaded, you can play it offline. Parent settings include an optional learning mode and time limits.
+Ten free pinball tables. No in-app purchases, ads or game account.
 
 ### B. Purchase-enabled release
 
@@ -65,7 +54,7 @@ Faites avancer une histoire en jouant au flipper. Lancez la balle, visez les pas
 terminez les étapes du récit. Découvrez dix tables inspirées de livres, de contes et de mythes.
 
 L’Île au trésor et Vingt mille lieues sous les mers sont gratuites. Un seul achat dans l’application
-ouvre les huit autres tables sans limite de durée. Les dix tables restent gratuites sur
+ouvre les huit autres tables. Les dix tables restent gratuites sur
 games.sent-tech.ca. Sans publicité ni compte de jeu.
 
 Jouez en français ou en anglais, au doigt, sur téléphone ou tablette. Après son téléchargement, une
@@ -84,7 +73,7 @@ Play pinball to move a story forward. Launch the ball, aim for passages on the t
 each part of the tale. Explore ten tables inspired by books, folktales and myths.
 
 Treasure Island and Twenty Thousand Leagues Under the Seas are free. One in-app purchase unlocks
-the other eight tables for life. All ten tables remain free on games.sent-tech.ca. No ads or game account.
+the other eight tables. All ten tables remain free on games.sent-tech.ca. No ads or game account.
 
 Play in English or French with touch controls on a phone or tablet. Once an unlocked table has
 downloaded, you can play it offline. Parent settings include an optional learning mode and time limits.
@@ -95,8 +84,8 @@ Product ID `flipper_all_tables`. Use one backward-compatible **Buy** option. Set
 
 | Language | Product name | Product description |
 | --- | --- | --- |
-| Français | Toutes les tables | Un achat unique ouvre les huit autres tables dans l’application, sans limite de durée. |
-| English | All tables | One purchase unlocks the other eight tables in the app for life. |
+| Français | Toutes les tables | Un achat unique ouvre les huit autres tables dans l’application. |
+| English | All tables | One purchase unlocks the other eight tables in the app. |
 
 ---
 

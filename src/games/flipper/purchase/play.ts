@@ -9,7 +9,7 @@ export const METHOD = 'https://play.google.com/billing';
 export type Price = { value: string; currency: string };
 type Goods = {
   getDetails(ids: string[]): Promise<{ itemId: string; price: Price }[]>;
-  listPurchases(): Promise<{ itemId: string }[]>;
+  listPurchases(): Promise<{ itemId: string; purchaseToken: string }[]>;
 };
 
 export function withDeadline<T>(pending: Promise<T>): Promise<T> {
@@ -28,9 +28,14 @@ export function createEntitlement(ask: () => Promise<Goods | undefined>, cache: 
     if (checking) return checking;
     checking = Promise.resolve().then(async () => {
       const purchases = await withDeadline(ask().then(store => store?.listPurchases()));
-      if (!purchases || !online()) return false;
-      // The native service only exposes completed, acknowledged purchases.
-      const hasPurchase = purchases.some(({ itemId }) => itemId === SKU);
+      if (!Array.isArray(purchases) || !online()) return false;
+      // Only a complete, successful list from the native service can change cached ownership.
+      let hasPurchase = false;
+      for (const purchase of purchases) {
+        if (!purchase || typeof purchase.itemId !== 'string' || !purchase.itemId ||
+          typeof purchase.purchaseToken !== 'string' || !purchase.purchaseToken) return false;
+        hasPurchase ||= purchase.itemId === SKU;
+      }
       owned.value = hasPurchase;
       keepPlayEntitlement(cache, hasPurchase);
       return true;

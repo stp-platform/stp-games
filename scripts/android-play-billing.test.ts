@@ -102,3 +102,11 @@ it('discovers both proofs from the Android app list and refuses missing coverage
   expect(() => billingProofs([{ id: 'example' }], file => file.endsWith('-browser.mjs'))).toThrow('needs both');
   expect(() => billingProofs([{ id: 'example' }], () => false)).toThrow('No Play billing proofs');
 });
+
+it('keeps the native acknowledgement error on the Digital Goods error path', () => {
+  const service = readFileSync('android/app/src/playBilling/java/ca/senttech/games/FlipperBillingService.java', 'utf8');
+  expect(service).toContain('billing.queryPurchases(BillingClient.ProductType.INAPP,');
+  expect(service).not.toContain('ListPurchasesCall.create');
+  expect(service).toContain('respond(callback, acknowledged.getResponseCode() == OK, purchase)');
+  expect(service).toContain('DigitalGoodsConverter.CHROMIUM_RESULT_OK : DigitalGoodsConverter.CHROMIUM_RESULT_ERROR');
+});

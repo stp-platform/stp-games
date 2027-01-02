@@ -2,8 +2,8 @@
 
 Package `ca.senttech.games.flipper`. Play download is free. Treasure Island teaches the
 launcher and flippers on the opening table. Twenty Thousand Leagues Under the Seas gives
-a second setting and different shots without starting at a later tale. The other eight
-current tables share one lifetime unlock. All ten are free in a regular browser.
+a second setting and different shots without starting at a later tale. One purchase
+unlocks the other eight tables. All ten are free in a regular browser.
 
 The TWA runs the hosted site, so a billing-enabled Android bundle needs a matching hosted
 build that carries the Play integration. Ordinary and tag releases compile it out.

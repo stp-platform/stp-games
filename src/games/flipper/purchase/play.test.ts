@@ -32,7 +32,7 @@ function store() {
 it('restores ownership, keeps it on a cold offline launch, and clears it on a conclusive query', async () => {
   const cache = store();
   let online = true;
-  const listPurchases = vi.fn().mockResolvedValue([{ itemId: SKU }]);
+  const listPurchases = vi.fn().mockResolvedValue([{ itemId: SKU, purchaseToken: 'token' }]);
   const ask = () => Promise.resolve({ getDetails: async () => [], listPurchases });
   const first = createEntitlement(ask, cache, () => online);
   expect(first.owned.value).toBe(false);
@@ -48,9 +48,28 @@ it('restores ownership, keeps it on a cold offline launch, and clears it on a co
   listPurchases.mockRejectedValueOnce(new Error('service missing'));
   expect(await cold.refresh()).toBe(false);
   expect(cold.owned.value).toBe(true);
-  listPurchases.mockResolvedValueOnce([{ itemId: 'other_product' }]);
+  listPurchases.mockResolvedValueOnce([{ itemId: 'other_product', purchaseToken: 'other-token' }]);
   expect(await cold.refresh()).toBe(true);
   expect(cold.owned.value).toBe(false);
+  expect(cache.getItem(ENTITLEMENT_KEY)).toBeNull();
+});
+
+it('preserves the offline right through acknowledgement errors and incomplete answers', async () => {
+  const cache = store();
+  cache.setItem(ENTITLEMENT_KEY, 'true');
+  const listPurchases = vi.fn();
+  const check = createEntitlement(async () => ({ getDetails: async () => [], listPurchases }), cache, () => true);
+  listPurchases.mockRejectedValueOnce(new Error('Play acknowledgement failed'));
+  expect(await check.refresh()).toBe(false);
+  for (const partial of [undefined, {}, [null], Array(1), [{ itemId: 'other_product' }]]) {
+    listPurchases.mockResolvedValueOnce(partial);
+    expect(await check.refresh()).toBe(false);
+    expect(check.owned.value).toBe(true);
+    expect(cache.getItem(ENTITLEMENT_KEY)).toBe('true');
+  }
+  listPurchases.mockResolvedValueOnce([]);
+  expect(await check.refresh()).toBe(true);
+  expect(check.owned.value).toBe(false);
   expect(cache.getItem(ENTITLEMENT_KEY)).toBeNull();
 });
 

@@ -52,12 +52,14 @@ export const SHOTS = 6;
 /** The pictures to take for the games of games.json: six per game, in both languages.
  * @param {{ id: string }[]} games
  */
-export function plan(games) {
+export function plan(games, playBilling = false) {
   return games.flatMap((game) => {
     const scenes = SCENES[game.id];
     if (scenes?.length !== SHOTS) throw new Error(`${game.id}: expected ${SHOTS} capture scenes`);
+    const billing = playBilling && game.id === 'flipper';
     return LANGUAGES.flatMap(([language, locale]) => scenes.map((scene, index) => ({
-      ...scene, id: game.id, language, locale,
+      ...scene, id: game.id, language, locale, billing,
+      locked: billing && !['ile-au-tresor', 'vingt-mille-lieues'].includes(scene.options.table),
       file: join(STORE, game.id, `phone-${index + 1}-${language}.png`),
     })));
   });
@@ -69,11 +71,19 @@ export function pngSize(bytes) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-async function startRound(page, base, id, options) {
-  await page.goto(`${base}?app=${id}#/jeu/${id}`);
+export async function startStoreScene(page, base, id, options, { billing = false, locked = false } = {}) {
+  if (billing) {
+    // Chromium's store captures have no Android launcher or Play purchaser.
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'referrer', { get: () => 'android-app://ca.senttech.games.flipper/' });
+      const media = window.matchMedia.bind(window);
+      window.matchMedia = query => query === '(display-mode: standalone)' ? { matches: true } : media(query);
+    });
+  }
+  await page.goto(`${base}?app=${id}${billing ? '&billing=play' : ''}#/jeu/${id}`);
   if (id === 'par-les-cornes') await startSki(page, options);
-  else await startSmallGame(page, id, options);
-  await page.locator('.stage canvas').waitFor({ state: 'visible', timeout: 30_000 });
+  else await startSmallGame(page, id, options, locked);
+  if (!locked) await page.locator('.stage canvas').waitFor({ state: 'visible', timeout: 30_000 });
 }
 
 async function startSki(page, options) {
@@ -97,7 +107,7 @@ async function startSki(page, options) {
   await chooser.locator('[data-round-confirm]').tap();
 }
 
-async function startSmallGame(page, id, options) {
+async function startSmallGame(page, id, options, locked) {
   await page.waitForFunction(() => {
     const button = document.querySelector('form button.g-play');
     return button instanceof HTMLButtonElement && !button.disabled;
@@ -126,7 +136,13 @@ async function startSmallGame(page, id, options) {
     // The start screen can still be guarding the first tap on a chooser control.
     await waitForTap(page);
     await chooser.locator('.carousel__dots button').nth(index).tap();
-    await page.locator(`.flipper-selection[data-table="${options.table}"] [data-round-confirm="table"]`).tap();
+    const selected = page.locator(`.flipper-selection[data-table="${options.table}"]`);
+    if (locked) {
+      await selected.locator('.flipper-selection-foot p').filter({ hasText: '🔒' }).waitFor();
+      if (await selected.locator('[data-round-confirm="table"]').count()) throw new Error('Locked table can start a round');
+    } else {
+      await selected.locator('[data-round-confirm="table"]').tap();
+    }
   }
 }
 
@@ -149,7 +165,7 @@ async function featureScene(browser, base, id, language) {
     });
     // Croc takes the player's Bras-en-l’Air, leaving all four machines on the starting grid.
     const options = id === 'degringolade' ? { ...scene.options, pilote: 'croc' } : scene.options;
-    await startRound(page, base, id, options);
+    await startStoreScene(page, base, id, options);
     // A canvas screenshot also includes DOM elements painted in front of it.
     await page.addStyleTag({ content: `
       .play-body > :not(.stage), .stage > :not(canvas), .play > :not(.play-body):not(.play-ground) {
@@ -199,15 +215,17 @@ async function capture(browser, base, shot) {
   const context = await browser.newContext({ ...PHONE, locale: shot.locale, reducedMotion: 'reduce', serviceWorkers: 'block' });
   try {
     const page = await context.newPage();
-    await startRound(page, base, shot.id, shot.options);
-    const canvas = page.locator('.stage canvas');
-    const before = await canvas.screenshot({ timeout: 30_000 });
-    if (shot.id === 'flipper') await flippers(page);
-    else if (shot.id === 'degringolade') await race(page);
-    else await ski(page, shot.options.niveau === 'feroce');
-    if (await page.locator('.play-ended').count()) throw new Error(`${shot.file}: the round already ended`);
-    const after = await canvas.screenshot({ timeout: 30_000 });
-    if (before.equals(after)) throw new Error(`${shot.file}: gameplay did not change the canvas`);
+    await startStoreScene(page, base, shot.id, shot.options, shot);
+    if (!shot.locked) {
+      const canvas = page.locator('.stage canvas');
+      const before = await canvas.screenshot({ timeout: 30_000 });
+      if (shot.id === 'flipper') await flippers(page);
+      else if (shot.id === 'degringolade') await race(page);
+      else await ski(page, shot.options.niveau === 'feroce');
+      if (await page.locator('.play-ended').count()) throw new Error(`${shot.file}: the round already ended`);
+      const after = await canvas.screenshot({ timeout: 30_000 });
+      if (before.equals(after)) throw new Error(`${shot.file}: gameplay did not change the canvas`);
+    }
     const bytes = await page.screenshot();
     const { width, height } = pngSize(bytes);
     const expected = pixelSize(PHONE);
@@ -245,7 +263,7 @@ if (process.argv[1] === import.meta.filename) {
     const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
       const previous = new Map();
-      for (const shot of plan(games)) {
+      for (const shot of plan(games, process.env.VITE_PLAY_BILLING === '1')) {
         const bytes = await capture(browser, base, shot);
         const key = `${shot.id}/${shot.language}`;
         if (previous.get(key)?.equals(bytes)) throw new Error(`${shot.file}: same picture as the previous capture`);

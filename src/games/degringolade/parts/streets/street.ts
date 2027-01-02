@@ -42,8 +42,8 @@ export function kerbEnds(road: Axis[], i: number, a: Axis, b: Axis) {
 }
 
 /** Draw the mapped segment, including the outer wedge at a change of bearing. */
-export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string, tint = 1) {
-  const road = tint === 1 ? asphalt : dim(asphalt, tint);
+export function street({ m, detail, room, asphaltTint = 1 }: Site & { asphaltTint?: number }, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
+  const road = asphaltTint === 1 ? asphalt : dim(asphalt, asphaltTint);
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [vx, vz] = [dx / length, dz / length];
   const at = (s: number, d: number, h: number): V =>

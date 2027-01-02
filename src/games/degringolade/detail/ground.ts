@@ -24,10 +24,12 @@ export function roadway(id: Place, crossings: number[]): Surface {
     const stationWalk = id === 'iles' && station > 687.58 && station < 702.72;
     // V877. The curb and white crossings stand out against the darker
     // bridge asphalt. Fade the colour into the adjoining road links.
-    const saintMichel = id === 'iles' ? .91 + .09 * Math.min(1, Math.abs(station - 878) / 59) : 1;
-    street(stationWalk ? {
-      ...site, room: (s, side) => side > 0 ? 6.61 : site.room(s, side),
-    } : site, a, b, c, crossing, station, bridge, kerbs, surface, saintMichel);
+    const distance = Math.abs(station - 878);
+    const asphaltTint = id === 'iles' && distance < 59 ? .91 + .09 * distance / 59 : 1;
+    const drawing = stationWalk ? {
+      ...site, room: (s: number, side: number) => side > 0 ? 6.61 : site.room(s, side),
+    } : asphaltTint < 1 ? { ...site, asphaltTint } : site;
+    street(drawing, a, b, c, crossing, station, bridge, kerbs, surface);
     const { m, detail } = site;
     if (!detail) return;
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);

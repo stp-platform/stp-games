@@ -2,6 +2,7 @@ import { dim, hex, type Paint } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
 const iron = hex(0x242b29), pine = hex(0x495931), white = hex(0xfff6dc);
@@ -264,6 +265,18 @@ function courtyard(site: Site, y: number) {
 
 export default (base: Sites): Sites => ({
   ...base,
+  banks(add, road) {
+    base.banks?.(add, road);
+    returns([add, road], [
+      [[-66.379, -87.898], [-62.272, -75.432], [0, 3.64, 6.52, 9.41, 12.21, 14.95], 5, 2, [], 4, [], 0], // C54
+      [[421.325, 39.568], [423.363, 28.502], [0, 3.37, 6.25, 9.15, 12.05], 4, 0, [], 1, [[1, 0, 0], [1, 3, 3]], 2], // CDre2
+      [[404.009, 39.278], [414.262, 43.849], [0, 3.37, 6.25, 9.15, 12.05], 4, 0, [], 1, [[1, 1, 1], [1, 2, 2]], 0], // CDre2
+      [[421.787, 55.415], [411.153, 50.688], [0, 3.52, 6.41, 9.15], 4, 2, [1, 2, 1], 2, [], 0], // CDre2
+      [[277.749, 9.986], [279.018, 20.64], [0, 3.48, 6.34, 9.36, 12.18, 15.04, 17.85], 4, 32, [1, 2, 2], 0, [], 0], // CAnd
+      [[224.292, 55.493], [219.877, 65.557], [0, 3.96, 6.83, 9.48, 12.05], 4, 34, [1, 1, 1, 1], 3, [], 0], // CRav1
+      [[219.415, 66.613], [214.751, 77.267], [0, 3.76, 6.63, 9.41, 12.2, 14.95], 5, 0, [], 0, [[1, 1, 3], [3, 0, 4]], 0], // CRav1
+    ]);
+  },
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
     draw(site, y, parts, rings, fronts) {

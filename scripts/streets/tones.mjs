@@ -12,6 +12,7 @@ export function finish(b,edit) {
     b.source?.roof === 'estimated' ? roofs[seed % roofs.length] : roof,
     shops[Math.floor(seed/4) % shops.length], 'dfd3bb',
   ].map((v,i)=>selected[i] ?? v);
+  if (selected[4]) palette.push(selected[4]);
   if (!palette.every(s=>/^[a-f\d]{6}$/i.test(s))) throw Error('Bad drawing colours for '+b.id);
   return palette;
 }

@@ -46,15 +46,19 @@ const daylight: Theme = {
 export interface Sites {
   houses?: number;
   grids?: Record<number, number[]>;
+  roofs?: Record<number, [height: number, rise: number]>;
   skyline?: Sites['sites'];
+  hazeDensity?: number;
+  districtReach?: number;
   surface?(...args: [...Parameters<typeof street>, number[]]): void;
-  canopy?(at: Point): number;
+  canopy?(at: Point): number | readonly [spread: number, height: number];
   fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number], jobs?: (() => void)[]): NonNullable<Theme['air']>;
   paving?(station: number): 'fan' | 'square' | 'plain';
   frontage?(index: number, b: Building): Point | undefined;
   /** Return true when a monument supplies its own shell and elevations. */
   envelope?(site: Site, index: number, b: Building, y: number, ground: number): boolean;
   house?(site: Site, index: number, b: Building, y: number, tops: Map<string, number>, ground: number): void;
+  footing?(at: Point, kind: number): number | undefined;
   furniture?(site: Site, kind: number, p: Point, y: number): void;
   objects: number[][];
   prepare?(): Promise<void>;
@@ -63,7 +67,8 @@ export interface Sites {
     reach?: number;
     detailedTo?: number;
     spans?: number[][];
-    draw(site: Site, y: number, parts: Structure[], rings: Point[][], fronts: Pack[10][number]): void;
+    draw(site: Site, y: number, parts: Structure[], rings: Point[][], fronts: Pack[10][number],
+      cover?: (site: Site, y: number, x: number, z: number) => void): void;
   }[];
   distant?: (Building & { base: number })[];
   banks?(add: (p: Point, draw: (site: Site) => void) => void, road: Axis[]): void;
@@ -91,6 +96,8 @@ export function* planStreets(id: `paris-${string}`, data: ReturnType<typeof read
   const objects = data.street.slice(), houses = data.houses.slice();
   // The shared party walls and the roof cap must use the same eaves.
   for (const [index, [height]] of Object.entries(sites?.grids ?? {})) houses[+index] = { ...houses[+index], height };
+  for (const [index, [height, rise]] of Object.entries(sites?.roofs ?? {}))
+    houses[+index] = { ...houses[+index], height, rise };
   const walks = crossings.map(i => stations[i]);
   const { x, z, high, length, half, wayX, wayZ } = path;
   const ground = Math.min(0, ...high);
@@ -133,10 +140,13 @@ export function* planStreets(id: `paris-${string}`, data: ReturnType<typeof read
   }
   sites?.banks?.((p, draw) => add(nearest(p), draw), road);
   for (const o of objects) {
-    const s = positions.get(o.at)!;
+    const s = positions.get(o.at)!, base = sites?.footing?.(o.at, o.kind) ?? high[s];
+    const crown = !o.kind ? sites?.canopy?.(o.at) : undefined;
+    const tree = crown && typeof crown !== 'number' ? { ...o, height: crown[1] } : o;
+    const spread = typeof crown === 'number' ? crown : crown?.[0];
     add(s, site => {
-      prop(site, o, high[s], !!sites?.house, !o.kind ? sites?.canopy?.(o.at) : undefined);
-      sites?.furniture?.(site, o.kind, o.at, high[s]);
+      prop(site, tree, base, !!sites?.house, spread);
+      sites?.furniture?.(site, o.kind, o.at, base);
     });
   }
   for (let i = 0; i < road.length - 1; i++) {
@@ -187,17 +197,19 @@ export function* planStreets(id: `paris-${string}`, data: ReturnType<typeof read
   const river = sites?.river?.(water, houses);
   const horizon = marks.some(mark => mark.spans?.length);
   const visible = sites?.skyline ? marks.concat(sites.skyline) : marks;
-  const mood = sites?.skyline ? { ...daylight.mood, haze: { ...daylight.mood.haze!, density: .0014, most: .58 } }
+  const mood = sites?.skyline ? { ...daylight.mood, haze: { ...daylight.mood.haze!, density: sites.hazeDensity ?? .0014, most: .58 } }
     : horizon ? { ...daylight.mood, haze: { ...daylight.mood.haze!, most: .65 } } : daylight.mood;
   // Across the square many avenues fall in the same view. Limit distant
   // blocks at Étoile while the Arc keeps its independent 560 m approach.
   const etoile = id === ETOILE, dense = !!sites?.house;
+  // Quays and long approaches can extend beyond the short urban blocks.
+  const reach = sites?.districtReach ?? (etoile ? 198 : 113);
   const place: Place = {
     id, credit: etoile ? texts.streets.credit : mapCredit, knots: [], plots: [], reserve: 2600 + (fixtures ? 2300 : 0),
     // At Garnier the two carriageways run side by side. Keep room for
     // the outbound surface even when the inbound blocks are nearer.
     most: sites?.skyline ? 6 : etoile ? 11 : Math.max(1, Math.min(dense ? 9 : 16, 17 - marks.length)),
-    sees: pieces.map(i => near(x[centre(i)], z[centre(i)], sites?.skyline ? (etoile ? 198 : 113) : dense ? 280 : etoile ? 340 : 460)),
+    sees: pieces.map(i => near(x[centre(i)], z[centre(i)], sites?.skyline ? reach : dense ? 280 : etoile ? 340 : 460)),
     build(site) {
       return districts[Math.round(site.from / size)].map(make => () => make(site));
     },

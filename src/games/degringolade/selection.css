@@ -127,6 +127,11 @@
 .kart-landmarks { height: 82%; inset: 0; }
 .kart-route { height: 64%; bottom: 1%; }
 .kart-marker { will-change: transform; }
+
+@media (min-width: 750px) and (min-height: 481px) and (min-aspect-ratio: 4 / 3) {
+  .kart-map-stage .kart-landmarks { width: 54%; height: 100%; inset-inline-start: 1%; }
+  .kart-map-stage .kart-route { width: 49%; height: 90%; inset-inline-end: 2%; bottom: 5%; }
+}
 @keyframes kart-lap { to { offset-distance: 100%; } }
 
 .kart-selection[data-step="summary"] { grid-template-rows: auto minmax(0, 1fr) auto auto; }
@@ -229,7 +234,6 @@
   }
   .kart-selection[data-step="race"] .carousel__stage { grid-column: 1 / -1; }
   .kart-selection[data-step="race"] .kart-landmarks { height: 130%; inset-block-start: -16%; }
-  .kart-selection[data-step="race"] .kart-map-sun { ry: 20px; }
   .kart-selection[data-step="race"] .kart-route { height: 93%; width: 65%; inset-inline-end: 2%; }
   .kart-selection[data-step="race"] .carousel .kart-selection-info {
     position: static;

@@ -14,7 +14,9 @@ import {assemble, unpack} from '../../src/games/degringolade/parts/streets/layou
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const round = v => Math.round(v * 100) / 100;
 const features = ['upperArch','awning','canopy','medallion','doubleShop','pilasters','gallery','walnut','blue','burgundy','stoneRail','court','darkShop','planters','blinds'];
-const fields = ['bays','openings','levels','heads','balconies','shop','door','dormers','shutters','chimneys','arches','cornice','iron','statues','roof','materials',...features];
+// After the optional features come the distant garden (524288),
+// paired carriage gates (1048576) and a screened courtyard (2097152).
+const fields = ['bays','openings','levels','heads','balconies','shop','door','dormers','shutters','chimneys','arches','cornice','iron','statues','roof','materials',...features,'twinGates'];
 const origin = (source, key) => source?.[key] ?? 'estimated';
 
 function locate(route) {
@@ -74,6 +76,10 @@ export function design(span, b, face={}, additions={}, near={}) {
   const typical = {upperArch:pavilion,stoneRail:pavilion,gallery:promenade};
   const values = {bays,openings,levels,heads,balconies,shop,door,dormers,arches,shutters,chimneys,
     ...Object.fromEntries(features.map(key=>[key,additions[key]??typical[key]??false]))};
+  if (additions.twinGates) {
+    assert(!shop.length && door >= 0 && door+2 < n && heads[door]==='bow' && heads[door+2]==='bow');
+    values.twinGates=true;
+  }
   const source = Object.fromEntries(fields.map(k=>[k,additions.observed?.includes(k) ? 'observed' :
     k in additions ? 'estimated' : origin(face.source,k)]));
   const positive = v=>Number.isFinite(v)&&v>0;
@@ -107,8 +113,15 @@ export function compile(dir) {
   const ordered = buildingsOf(data), locateFace = locate(data.route);
   assert.equal(houses.length,ordered.length);
   const party = new Set(houses.flatMap(b=>b.rings.flatMap(r=>r.map((p,i)=>r[(i+1)%r.length]+'/'+p))));
-  const sheets = [], rows = [], colours = [], bases = {}, grids = {};
-  const tinted = id==='etoile' || id==='opera';
+  // The Montmartre survey records the first wall hit from the road
+  // every metre, including lateral views. Preserve the entire drawing
+  // when the register is unavailable, or for named and near returns.
+  const plan = join(out,'premier-plan.json');
+  const first = id==='montmartre' && existsSync(plan) ?
+    new Set(read(plan).records.map(r => r.id+'/'+r.edge)) : null;
+  const sheets = [], rows = [], colours = [], bases = {}, grids = {}, setbacks = {}, roofs = {};
+  const rearWalls = new Map();
+  const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
     const index = ordered.indexOf(record), b = houses[index], edit = edits.buildings?.[record.id] ?? {};
     const landmark = data.monuments.includes(record);
@@ -117,7 +130,7 @@ export function compile(dir) {
         !(edit.faces?.length && /^Only a portal/.test(record.plain??''))));
     const notes = edit.notes ?? [];
     const sheet = {id:record.id,version:record.version,name:record.name,height:record.height,materials:record.materials,
-      roof:record.roof,source:record.source,notes,excluded,reason:excluded ? record.plain : undefined,faces:[]};
+      roof:record.roof,source:record.source,notes,excluded,reason:excluded ? (edit.reason ?? record.plain) : undefined,faces:[]};
     sheets.push(sheet);
     for(const [key] of notes) assert(['estimated','mapped'].includes(key)||refs[key],record.id+' unknown evidence '+key);
     if(!b) {
@@ -126,9 +139,21 @@ export function compile(dir) {
       sheet.parts=record.parts;
       continue;
     }
+    if (edit.roofline) {
+      // Street-view estimates can correct a levels × constant estimate,
+      // never a measured height, a monument or a protected building.
+      const [eaves, height, ref] = edit.roofline;
+      assert(!landmark && !excluded && !edit.grid && !edit.setback && record.source?.height === 'estimated');
+      assert(refs[ref] && edit.faces?.some(f=>f.evidence?.includes(ref) && f.levels?.at(-1)===eaves));
+      assert(eaves>3 && height>eaves && height<=b.height && height-eaves<5);
+      sheet.height = b.height = height;
+      sheet.roofline = {eaves,height,ref,source:'estimated'};
+      b.rise = round(height - eaves);
+      roofs[index] = [height, b.rise];
+    }
     if(tinted) {
       const palette=finish(record,edit);
-      sheet.finish={palette,source:'estimated',order:['wall','roof','joinery','canvas']};
+      sheet.finish={palette,source:'estimated',order:['wall','roof','joinery','canvas','shutters'].slice(0,palette.length)};
       colours.push(palette.map(v=>parseInt(v,16)));
       if (edit.grid) {
         const { height, levels, base, glass, edges, evidence } = edit.grid;
@@ -168,18 +193,27 @@ export function compile(dir) {
       } catch (cause) {
         throw new Error(`${id} ${record.id} wall ${edge} (survey edges ${sourceEdges})`,{cause});
       }
+      if (edit.roofline) assert(result.values.levels.at(-1)<b.height,record.id+' floor above corrected roof');
       for(const key of result.evidence) assert(refs[key],record.id+' unknown reference '+key);
-      sheet.faces.push({...header,...result});
       const {bays,openings,levels,heads,balconies,shop,door,dormers,arches,shutters,chimneys}=result.values;
       // In the narrow streets around Vendôme the 55 m envelope included
       // both courtyard returns and the backs of the next block. Keep the
       // long sightlines across the squares and all documented returns.
       const reach = near.street==='Place Charles de Gaulle' ? 89 : near.street==='Place Vendôme' ? 80 :
         id==='opera' && near.street!=="Place de l'Opéra" && !face && !additions ? 22 : 55;
-      const flags = Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
-        (result.values.stoneRail && near.metres>53 ? 524288 : 0) +
+      // A quay can face the approaching bridge even when its nearest
+      // projected road point lies beyond the corner, on the island.
+      const approach = !!additions?.approach;
+      if (approach) assert(additions.evidence?.length && near.metres < reach);
+      const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(approach || near.facesRoad && near.metres<reach) +
+        (approach || result.values.stoneRail && near.metres>53 ? 524288 : 0) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
-      const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,flags,chimneys];
+      const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
+        (flags & 8) && !first.has(record.id+'/'+edge);
+      sheet.faces.push({...header,...result,approach:approach || undefined,screened:screened || undefined});
+      // Keep bit 8 for district ownership and sampling the street slope.
+      const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,
+        screened ? flags | 2097152 : flags,chimneys];
       if (additions?.fronts) {
         assert.equal(additions.fronts.length,shop.length,record.id+' store divisions');
         const fronts=additions.fronts.map(([trim,cover])=>{
@@ -191,6 +225,21 @@ export function compile(dir) {
         drawing.push(fronts);
       }
       drawings.push(drawing);
+    }
+    if (edit.setback) {
+      // A low run of shops may share one footprint with a taller rear block.
+      const [start,end,depth,height] = edit.setback;
+      assert(!excluded && Number.isInteger(start) && Number.isInteger(end));
+      assert(start>=0 && start<=end && end+1<ring.length && depth>0 && height>0 && height<b.height);
+      assert(distance(ring[start],ring[end+1])>0);
+      for(let i=start;i<=end;i++) assert(drawings.some(f=>f[0]===i && f[3].at(-1)===height));
+      assert(!drawings.some(f=>(f[9]&4) && (f[0]<start || f[0]>end)));
+      sheet.setback={start,end,depth,height,source:'estimated'};
+      setbacks[index]=edit.setback;
+      // The horizon survey uses the original map edges, rounded to
+      // decimetres. Match positions, not simplified edge indices.
+      const p=ring[start], q=ring[end+1], scale=depth/distance(p,q);
+      rearWalls.set(record.id,{p,q,dx:(p[1]-q[1])*scale,dz:(q[0]-p[0])*scale});
     }
     for(const f of edit.faces??[]) assert(sheet.faces.some(s=>s.sourceEdges.includes(f.edge)),record.id+' missing edge '+f.edge);
     for(const [edge,n] of edit.grid?.edges??[]) {
@@ -205,15 +254,34 @@ export function compile(dir) {
   for (const key of Object.keys(edits.buildings??{})) assert(sheets.some(s=>s.id===key),'unknown building '+key);
   const skyline = join(out,'horizon.json');
   const far = existsSync(skyline) ? read(skyline) : undefined;
-  const horizon = far?.rows.map(({edge})=>edge);
+  const horizon = far?.rows.map(({id:key,edge})=>{
+    if (!(edge[6]&2)) return edge;
+    // Keep the cached continuation behind the actual street elevation,
+    // including when reading a survey from before a parcel was corrected.
+    const cut = rearWalls.get(key), edit=edits.buildings?.[key];
+    const wall = edge.slice();
+    if (edit?.roofline) wall[5] = edit.roofline[1];
+    if (edit?.plain && !edit.grid) wall[6]=3;
+    else if (!(wall[6]&1) && wall[5]>13 && edit?.faces?.some(f=>f.shop?.length)) wall[6]|=4;
+    if (cut) for (const i of [0,2]) {
+      if (gap([wall[i],wall[i+1]],cut.p,cut.q)>.1) continue;
+      wall[i]=Math.round((wall[i]+cut.dx)*10)/10;
+      wall[i+1]=Math.round((wall[i+1]+cut.dz)*10)/10;
+    }
+    return wall;
+  });
   if(horizon) for(const edge of horizon) assert(edge.length===8 && edge.every(Number.isFinite) && edge[5]>0 && edge[7]>0);
   const objects=fittings(data,edits,refs,out);
   // Directions are the first mapped links out of the course. The
   // register records the estimated visible width and length of each.
-  const exits=edits.exits?.map(([way,width,length])=>{
-    const end=data.route.closures.find(c=>(c.id??c.osm?.id)===way);
-    assert(end && width>0 && length>0,'Unknown junction '+way);
-    return [...data.route.points[end.at].slice(0,2),...end.heading,width,length].map(round);
+  const exits=edits.exits?.map(([way,width,length,index,adjacent])=>{
+    // Some surveyed ways meet a route twice. Keep the original junction
+    // index as well as its OSM reference to identify the correct end.
+    const end=index===undefined ? data.route.closures.find(c=>c.id===way) : data.route.closures[index];
+    assert(end && (end.id??end.osmWay??end.way??end.osm?.id)===way && width>0 && length>0,'Unknown junction '+way);
+    const [x,z,,height]=data.route.points[end.at], [u,v]=end.heading??adjacent;
+    assert(Math.hypot(x-u,z-v)>.01,'Invalid heading '+way);
+    return [x,z,u,v,width,length,...(height?[height]:[])].map(round);
   });
   const coords=points=>points.map(point=>point.map(round));
   const islands=id==='opera'?data.route.kerbs.filter(k=>k.type==='refugeIsland').map(k=>coords(k.points)):
@@ -243,7 +311,9 @@ export function compile(dir) {
     return [x,z];
   });
   const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,islands,stairs,fences,garden,bases:Object.keys(bases).length?bases:undefined,
-    hedges,grids:Object.keys(grids).length?grids:undefined,lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined})+'\n';
+    hedges,grids:Object.keys(grids).length?grids:undefined,lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined,
+    roofs:Object.keys(roofs).length?roofs:undefined,
+    setbacks:Object.keys(setbacks).length?setbacks:undefined})+'\n';
   const dest = root+'/detail/data';
   mkdirSync(out,{recursive:true});
   mkdirSync(dest,{recursive:true});
@@ -253,16 +323,16 @@ export function compile(dir) {
   writeFileSync(join(out,'sheets.json'),JSON.stringify({id,credit:'© les contributeurs d’OpenStreetMap · ODbL 1.0',
     method:'Exterior edges only. Nearest street by projection. Unknown attributes and all dimensions without an explicit source are estimates. Hidden returns and short piers may be plain.',
     counts,refs,street,sheets},null,2)+'\n');
-  if (id === 'etoile') {
+  if (['etoile','iles','montmartre','invalides'].includes(id)) {
     const directory = join(dest, id);
     mkdirSync(directory, {recursive:true});
     const { rows, horizon, ...map } = JSON.parse(payload);
     const write = (key, value) => writeFileSync(join(directory,key+'.json'),JSON.stringify(value)+'\n');
     write('map', map);
     for (const [key, entries] of Object.entries({ rows, horizon })) {
-      const middle = Math.ceil(entries.length / 2);
-      write(key+'0', entries.slice(0,middle));
-      write(key+'1', entries.slice(middle));
+      const parts = key === 'horizon' && id !== 'etoile' ? 3 : 2;
+      const step = Math.ceil(entries.length / parts);
+      for (let k = 0; k < parts; k++) write(key+k, entries.slice(k*step,(k+1)*step));
     }
   } else writeFileSync(join(dest,id+'.json'),payload);
   console.log(id,counts);

@@ -151,6 +151,11 @@ function casting(kind: number, distant = false) {
     }
     m.turn(i=>i===0 ? metal : i===1 ? hex(0x9a9891) : chalk,
       [0,0,0],[[.14,-.026],[.12,.065],[.109,.405],[0,.413]],6);
+  } else if (kind === 63) {
+    // V1210, V877, T2253. Keep each mapped lamp at distance. The
+    // flared iron foot, collars and upper finial appear on approach.
+    m.turn(metal,[0,0,0],[[.32,-.11],[.32,.15],[.27,.22],[.25,.7],[.17,.8],[.14,.98],[.081,1.11]],8);
+    m.turn(metal,[0,0,0],[[.087,6.49],[.074,6.66],[.1,6.72],[0,6.95]],6);
   } else if (kind===34 || kind===35) {
     // Stationary, faceless silhouettes. Two poses share the same scale
     // as the café chairs. A soft dark base anchors the feet to the walk.

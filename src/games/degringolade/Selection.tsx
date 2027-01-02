@@ -5,28 +5,40 @@ import type { CarouselController } from '../../carousel/core';
 import type { GameSelection, RoundOptions } from '../../core/contract';
 import { formatNumber, locale } from '../../core/i18n';
 import { partOf } from '../../core/parts';
+import { openedPart } from '../../shell/games';
 import { openings } from '../../shell/loading/opening';
 import game from './index';
 import { hearsVoice, settings } from '../../shell/sound/settings';
 import { ownerOf } from './kartSeats';
-import { circuits, ETOILE, finishes, mapCredit, preview, streetSections, typicalWindows } from './preview';
+import { circuits, mapCredit, preview, typicalWindows } from './preview';
+import { isStreet, simpleStreetSections, streetFinishes } from './streetChoices';
 import { bestOf } from './memory';
 import { SelectionStage, type Pair, type Show } from './SelectionStage';
-import { maps } from './selectionMaps';
+import type { maps } from './selectionMaps';
 import { SPRINT, startSprint } from './sprint';
 import { LAPS, type KartId, type Level, type PilotId } from './state';
 import { texts } from './texts';
+import { texts as words } from './selection/words';
 import './selection.css';
 
 const karts = Object.keys(texts.karts) as KartId[];
 const pilots = Object.keys(texts.pilots) as PilotId[];
-const words = texts.chooser;
 const motion = '(prefers-reduced-motion: reduce)';
-// Snap positions can land a fraction of a pixel from the center.
-const frontShare = 0.99;
 type Step = 'vehicle' | 'driver' | 'race' | 'summary';
 type Circuit = typeof circuits[number];
 type MapId = keyof typeof maps;
+const lengths: Record<MapId, number> = {
+  "paris-opera": 2260,
+  "paris-iles": 2644,
+  "paris-montmartre": 1391,
+  "paris-invalides": 2789,
+  "paris-etoile": 2076,
+  "paris": 1998,
+  "plage": 2149,
+  "jungle": 2040,
+  "col": 1944,
+  "paris1900": 1998
+};
 
 export async function prepare(options: RoundOptions) {
   const { id } = game.meta;
@@ -40,128 +52,6 @@ function mapId(circuit: Circuit, options: RoundOptions): MapId {
   return circuit === 'paris' && options.aspect === 'paris1900' ? 'paris1900' : circuit;
 }
 
-// Miniatures of the circuit scenery, using its road and terrain palette.
-const scenery: Record<MapId, [sky: string, horizon: string, ground: string, road: string]> = {
-  'paris-etoile': ['#70b7e8', '#e8f4ef', '#e2c7a5', '#646471'],
-  paris: ['#70b7e8', '#e8f4ef', '#e2c7a5', '#646471'],
-  paris1900: ['#e8bc75', '#fff0c1', '#d9ba8d', '#705c50'],
-  plage: ['#3eb4e4', '#c2f6f6', '#f6dda6', '#646b78'],
-  jungle: ['#519ca0', '#e5e5ad', '#5f8a3a', '#c98352'],
-  col: ['#a39fd3', '#ffcba1', '#fff2f6', '#6a6078'],
-};
-
-function Landmarks({ id }: { id: MapId }) {
-  switch (id) {
-    case ETOILE:
-      return <>
-        <path fill="#97a6af" d="M0 130V78h188V65h21v13h31v52z" />
-        <path fill="#ad8261" d="M43 119V43h66l15 8v68H89V95a13 13 0 0 0-26 0v24z" />
-        <path fill="#ffe5ba" d="M43 119V43h66v76H89V83a13 13 0 0 0-26 0v36z" />
-        <path stroke="#c2926c" stroke-width="5" d="M40 57h72M51 79v26m50-26v26" />
-        <path fill="#347565" d="M0 119V93q18-27 36 0v26zm130 0V98q18-30 42-11T240 92v27z" />
-      </>;
-    case 'paris':
-    case 'paris1900':
-      return <>
-        <path fill="#9dadae" d="M0 98V76h16V64h14v12h18v12h82V73h14V63h19v15h24v-9h22v12h22V69h9v40z" />
-        {/* Opéra Garnier and the Vendôme column */}
-        <path fill="#487675" d="M12 89h13l9-14h20q3-20 18-20t18 20h16l10 14h13v24H12z" />
-        <path fill="#f1d494" d="M17 91h108v39H17zM44 87l27-11 29 11z" />
-        <path stroke="#956747" stroke-width="5" d="M30 99v20m13-20v20m14-20v20m14-20v20m14-20v20m14-20v20m13-20v20" />
-        <path fill="#527362" d="M178 122h29v-6h-8V69h4v-5h-8v-8h-5v8h-8v5h4v47h-8z" />
-        <path fill="#f2dfbc" d="M0 128h240v9H0z" />
-      </>;
-    case 'plage':
-      return <>
-        <path fill="#1593b8" d="M0 74h240v62q-51-20-106-4T0 130z" />
-        <path fill="#35c9c4" stroke="#f2feee" stroke-width="3" d="M0 112q57 21 127 3t113 8v13q-44-18-106 0T0 132z" />
-        {/* The pier and the way into the tunnel */}
-        <path fill="#a87952" d="M15 129l71-37h45l-66 37z" />
-        <path stroke="#7a533d" stroke-width="4" d="M69 143v-17m25 4v-18m19 5v-15m14 6V96" />
-        <path fill="#b57a54" d="M169 131v-18q15-37 43-31l28 13v36z" />
-        <path fill="#57566a" d="M189 132v-19a15 15 0 0 1 30 0v19z" />
-        <path fill="#e5402f" d="M14 147v-19l-8 1 14-15 18 14-20-1v20z" />
-      </>;
-    case 'jungle':
-      return <>
-        <path fill="#4f8f5c" d="M0 85Q43 29 84 76q27-53 63 0 51-51 93 3v88H0z" />
-        <path fill="#35a894" d="M240 115q-108-18-128 19T0 164v40q104-14 134-51t106-27z" />
-        {/* Giant trees frame the temple and its rope bridge. */}
-        <path fill="#7a563a" d="M12 154l8-83h9l8 83zM211 144l8-85h8l7 85z" />
-        <path fill="#1f6238" d="M0 81V57q20-24 34-9 23-2 34 27-15 14-31 6-18 17-37 0zm191-8q-6-22 14-29 11-20 35-8v40q-20 12-33 0z" />
-        <path fill="#b9ad85" d="M134 116h60v-8h-8V96h-8V84h-8V73h-14v11h-8v12h-7v12h-7z" />
-        <path fill="#654030" d="M159 116V95h10v21z" />
-        <path fill="none" stroke="#a9794a" stroke-width="6" d="M46 127q29 23 64 5" />
-        <path fill="none" stroke="#594630" stroke-width="2" d="M46 117q29 23 64 5m-63 5v-15m15 23v-14m15 17v-13m16 13v-13m16 8v-15" />
-      </>;
-    case 'col':
-      return <>
-        <path fill="#827da2" d="M0 126V92l38-42 26 24 27-36 22 28 45-52 35 56 19-19 28 37v42z" />
-        <path fill="#fff2f6" d="M17 75l21-25 26 24-16-3-9 5-8-7zm55-13 19-24 22 28-15-8-8 6-7-6zm49-5 37-43 35 56-24-17-9 8-11-13zm72 13 19-19 19 28-17-10-8 4z" />
-        <path fill="#e6d6e5" d="M0 119q75-23 125 2t115-16v54H0z" />
-        {/* Timber chalets beside the snow road and its tunnel. */}
-        <path fill="#9a5f38" d="M13 120h46v21H13zM46 106h36v22H46z" />
-        <path fill="#fff8ec" d="M6 121l31-23 29 23zm35-14 23-20 24 20z" />
-        <path fill="#ffcb70" d="M21 128h7v7h-7zm23 0h7v7h-7zm22-16h8v7h-8z" />
-        <path fill="#82758d" d="M188 141v-17a21 21 0 0 1 42 0v17z" />
-        <path fill="#4a3a4a" d="M194 141v-17a15 15 0 0 1 30 0v17z" />
-      </>;
-  }
-}
-
-function CircuitPicture({ id, moving = false }: { id: MapId; moving?: boolean }) {
-  const { line, start } = maps[id];
-  const [sky, horizon, ground, road] = scenery[id];
-  const path = `M${line.replaceAll(' ', 'L')}Z`;
-  const paris = id === 'paris' || id === 'paris1900';
-  const picture = useRef<HTMLDivElement>(null);
-  const viewBox = paris ? '24 7 192 146' : '0 0 240 160';
-  const transform = paris ? 'rotate(33 120 80) translate(-63 -3) scale(1.52 1.04)' : undefined;
-  const [active, animate] = useState(false);
-  useLayoutEffect(() => {
-    if (!moving) return;
-    const map = picture.current!, reduced = matchMedia(motion);
-    let front = false;
-    const sync = () => animate(front && !reduced.matches);
-    const intersection = new IntersectionObserver(([entry]) => {
-      front = entry.intersectionRatio >= frontShare;
-      sync();
-    }, { root: map.closest('.kart-map-stage'), threshold: frontShare });
-    intersection.observe(map);
-    reduced.addEventListener('change', sync);
-    return () => {
-      intersection.disconnect();
-      reduced.removeEventListener('change', sync);
-    };
-  }, [id, moving]);
-  const marker = <g stroke="#342732" stroke-width="1.1">
-    <path fill="#342732" d="M-4-4h3v8h-3zm5 0h3v8H1z" />
-    <path fill="#ffb22d" d="M-5-2h8l3 2-3 2h-8z" />
-    <circle cx="-1" cy="0" r="1.8" fill="#fff5bc" />
-  </g>;
-  return <div ref={picture} class="kart-map" style={{ background: `linear-gradient(${sky}, ${horizon} 35%, ${ground} 64%)` }} aria-hidden="true">
-    <svg class="kart-landmarks" viewBox="0 0 240 204" preserveAspectRatio="none">
-      <ellipse class="kart-map-sun" cx="43" cy="41" rx="15" ry="10" fill="#fff0b1" />
-      <path fill="#fff9e5" fill-opacity=".76" d="M106 47q2-10 15-8 6-14 18-6 12-1 17 14zm69 7q2-7 11-6 5-9 13-4 9-1 13 10z" />
-      <Landmarks id={id} />
-    </svg>
-    <svg class="kart-route" viewBox={viewBox}>
-      <g transform={transform}>
-        <path d={path} fill="none" stroke="#3c3032" stroke-opacity=".24" stroke-width="10" stroke-linejoin="round" />
-        <path d={path} fill="none" stroke="#fff5d9" stroke-width="7.6" stroke-linejoin="round" />
-        <path d={path} fill="none" stroke={road} stroke-width="5.1" stroke-linejoin="round" />
-        <path d={path} fill="none" stroke="#fff5d9" stroke-opacity=".82" stroke-width=".75" stroke-dasharray="3 4" />
-        {!active && <g transform={`translate(${start})`}>{marker}</g>}
-      </g>
-    </svg>
-    {/* A separate composited layer follows the same path at any orientation. */}
-    {active && <svg class="kart-route kart-marker" viewBox={viewBox}>
-      <g transform={transform}>
-        <g style={{ offsetPath: `path("${path}")`, animation: `kart-lap ${paris ? 9 : 13}s linear infinite` }}>{marker}</g>
-      </g>
-    </svg>}
-  </div>;
-}
 
 export function Selection({ entry, options, age, onClose, onStart }: ComponentProps<GameSelection['Panel']>) {
   const young = age === '3-6';
@@ -199,7 +89,8 @@ export function Selection({ entry, options, age, onClose, onStart }: ComponentPr
   const current = labels[index];
   const circuit = (step === 'race' ? circuits[index] : draft.circuit) as Circuit;
   const map = mapId(circuit, draft);
-  const best = !young && circuit && circuit !== ETOILE && bestOf(map, draft.vitesse as Level, Number(draft.tours) || LAPS, draft.aide !== 'non' && draft.vitesse !== 'fou' ? 'helped' : 'alone');
+  const [Picture, setPicture] = useState<typeof import('./selection/Pictures').CircuitPicture>();
+  const best = !young && circuit && !isStreet(circuit) && bestOf(map, draft.vitesse as Level, Number(draft.tours) || LAPS, draft.aide !== 'non' && draft.vitesse !== 'fou' ? 'helped' : 'alone');
 
   const pronounce = (name: string) => {
     if (!hearsVoice(settings.state.peek()) || !window.speechSynthesis || !name) return;
@@ -295,18 +186,29 @@ export function Selection({ entry, options, age, onClose, onStart }: ComponentPr
 
   const race = step === 'race';
   const summary = step === 'summary';
-  const star = (race || summary) && circuit === ETOILE;
+  useEffect(() => {
+    if ((!race && !summary) || Picture) return;
+    let active = true;
+    const name = 'paris-cartes';
+    void openings.askPart(game.meta.id, name).then(() => {
+      const picture = openedPart(game.meta.id, name) as typeof Picture;
+      if (active && picture) setPicture(() => picture);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [race, summary, Picture]);
+
+  const surveyed = (race || summary) && isStreet(circuit);
   useLayoutEffect(() => {
-    if (!star) return;
-    // Only the settled card requests the optional sections. The play
-    // button still waits solely for the original, playable course.
-    for (const name of [ETOILE, ...streetSections, ...finishes]) {
-      if (name.startsWith(ETOILE)) void openings.askPart(game.meta.id, name).catch(() => {});
+    if (!surveyed) return;
+    // Warm the settled choice. Confirm still waits only for the playable grid.
+    const id = circuit as Parameters<typeof simpleStreetSections>[0];
+    for (const name of new Set([id, ...simpleStreetSections(id), ...streetFinishes(id)])) {
+      void openings.askPart(game.meta.id, name).catch(() => {});
     }
-  }, [star]);
+  }, [surveyed, circuit]);
   const mapStage = race && <div ref={raceStage} class="kart-map-stage" style={{ '--offset': indexOfDraft() }}>
     {circuits.map((id, at) => <div key={id} class="kart-map-slide" style={{ '--slide': at }}>
-      <CircuitPicture id={mapId(id, draft)} moving />
+      {Picture ? <Picture id={mapId(id, draft)} moving /> : <div class="kart-map kart-map-pending" aria-hidden="true" />}
     </div>)}
   </div>;
   const stage = <SelectionStage listKey={step} pairs={pairs} index={summary ? 0 : Math.min(index, pairs.length - 1)}
@@ -315,12 +217,12 @@ export function Selection({ entry, options, age, onClose, onStart }: ComponentPr
     <div class="kart-selection-info">
       <h2>{summary ? `${texts.karts[kart]} · ${texts.pilots[pilot]}` : current}</h2>
       {summary ? <p>{texts.circuits[circuit]}{!young && map === 'paris1900' && ' · 1900'}</p>
-        : race ? <p>{[!young && map === 'paris1900' && '1900', !young && `${formatNumber(maps[map].length)} m ${words.lap}`, !young && texts.levels[draft.vitesse as Level],
+        : race ? <p>{[!young && map === 'paris1900' && '1900', !young && `${formatNumber(lengths[map])} m ${words.lap}`, !young && texts.levels[draft.vitesse as Level],
           best && texts.best(texts.seconds(best.time), draft.aide !== 'non' && draft.vitesse !== 'fou')].filter(Boolean).join(' · ')}</p>
         : <p>{step === 'vehicle' ? texts.handling[karts[index]] : texts.powers[pilots[index]]}</p>}
       {race && !young && circuit === 'paris' && <small>{texts.credit}</small>}
-      {star && <small>{texts.streets.timing}
-        {typicalWindows(circuit) && <><br />{texts.streets.windows}</>}
+      {surveyed && <small>{words.timing}
+        {typicalWindows(circuit) && <><br />{words.windows}</>}
         <br />{mapCredit}
       </small>}
     </div>
@@ -354,7 +256,7 @@ export function Selection({ entry, options, age, onClose, onStart }: ComponentPr
       </div>}
     </div>
     {summary && <div class="kart-summary-info">
-      <CircuitPicture id={map} />
+      {Picture && <Picture id={map} />}
       {details}
     </div>}
     <footer class="kart-selection-foot">

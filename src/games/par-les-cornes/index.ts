@@ -1,16 +1,16 @@
 import { computed, signal } from '@preact/signals';
 import type { GameContext, GameInstance, GameModule, GameShape, Outcome } from '../../core/contract';
-import { worded } from '../../core/words';
+import { worded, type Words } from '../../core/words';
 import './poster.css';
 import { coverPicture } from './picture';
 import { CORNE_BLEUE, MARKS } from './corneBleue';
-import { createPlay } from './descent/play';
+import { createPlay, type Valley } from './descent/play';
 import { RaceRenderer, RunRenderer } from './descent/render';
 import { createHorizon, retainRigs, rigLoadFailed } from './descent/rigs';
 import { createHand } from './hand';
 import { drawHud } from './hud';
 import { FIRST, type Level, LEVELS } from './levels';
-import { after, recall, written } from './memory';
+import { after, fastest, recall, written } from './memory';
 import { createRace, DT, idle, type Race, stand, step } from './race';
 import { buildTrack, type Track } from './ribbon';
 import { isRider, RIDER_IDS, type RiderId } from './riders';
@@ -30,6 +30,8 @@ const CLOUD = { seconds: .4, color: [.91, .88, .96] } as const;
 export const courses = { 'corne-bleue': CORNE_BLEUE } as const;
 export type Course = keyof typeof courses;
 export const firstCourse: Course = 'corne-bleue';
+export const meadowCourse = 'pre-des-ballons';
+export const courseIds = [firstCourse, meadowCourse] as const;
 export const isCourse = (id: unknown): id is Course => typeof id === 'string' && Object.hasOwn(courses, id);
 const built = new Map<Course, Track>();
 const track = (course: Course) => {
@@ -62,20 +64,29 @@ function tipOf(race: Race): Tip | '' {
   return '';
 }
 
-function create(ctx: GameContext): GameInstance {
+/** Lessons and the catalogue use the glacier. */
+export interface CourseRun {
+  readonly track: () => Track;
+  readonly valley: Valley;
+  tip(race: Race): Words;
+}
+
+function descent(ctx: GameContext): GameInstance {
   const level = (ctx.options.niveau in LEVELS ? ctx.options.niveau : 'tranquille') as Level, hero: RiderId = isRider(ctx.options.qui) ? ctx.options.qui : 'sacha';
   const flat = ctx.prepared === COVER, lesson = LESSONS[ctx.prepared ?? ''], memory = recall(ctx.progress);
+  const run = !lesson && !flat && ctx.options.piste === meadowCourse ? ctx.part as CourseRun | undefined : undefined;
   const needsPicture = typeof window !== 'undefined';
-  // A text of a later version says that the game is known, and nothing else.
-  const races = memory.sealed ? HELPED : memory.races;
+  const slope = run ? 'meadow' : 'glacier';
+  const races = memory.sealed ? HELPED : memory.glacier.races;
   const others = RIDER_IDS.filter((id) => id !== hero);
   for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(ctx.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-  const help = lesson ? LEVELS.tranquille : races === 0 ? FIRST : LEVELS[level];
+  const help = lesson ? LEVELS.tranquille : !run && races === 0 ? FIRST : LEVELS[level];
   const course = !lesson && isCourse(ctx.options.piste) ? ctx.options.piste : firstCourse;
-  const race = createRace(track(course), lesson ? [hero] : [hero, ...others], Math.floor(ctx.random() * 1e9), help), me = race.riders[0];
+  const race = createRace(run?.track() ?? track(course), lesson ? [hero] : [hero, ...others], Math.floor(ctx.random() * 1e9), help), me = race.riders[0];
   const status = signal(texts.ready), outcome = signal<Outcome | null>(null), progress = signal(ctx.progress ?? ''), tension = signal(0);
   const hand = createHand(), own = idle(), commands = race.riders.map((_, i) => (i ? null : own)), sounds = createSounds(ctx), note = { text: '', big: false, age: 99 };
-  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, tip: Tip | '' = '', done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
+  let tip: Words = '', lastTip = '';
+  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
   let scene: ReturnType<typeof createPlay> | undefined, horizon: ReturnType<typeof createHorizon> | undefined, snowReady = false;
   const releaseRigs = flat ? undefined : retainRigs(true);
   const startError = computed(() => releaseRigs && rigLoadFailed.value ? texts.ridersMissing : '');
@@ -145,11 +156,14 @@ function create(ctx: GameContext): GameInstance {
       }
       tell();
       tension.value = Math.round(Math.min(1, me.s / race.track.length) * 20) / 20;
-      const next = races < HELPED ? tipOf(race) : '';
-      if (next !== tip) { tip = next; if (tip) status.value = worded(texts.tips[tip]); }
+      const key = !run && races < HELPED ? tipOf(race) : '';
+      tip = run ? run.tip(race) : key ? texts.tips[key] : '';
+      const said = worded(tip);
+      if (said && said !== lastTip) status.value = said;
+      lastTip = said;
       if (me.finish === null) return;
       if (done === null) {
-        const kept = after(memory, level, me.finish);
+        const kept = after(memory, level, me.finish, slope);
         record = kept.record;
         if (!memory.sealed) progress.value = written(kept.memory);
         status.value = me.rank ? texts.atFinish(texts.places[me.rank]) : texts.first;
@@ -168,13 +182,13 @@ function create(ctx: GameContext): GameInstance {
       }
       // On a flat screen the page tells the result where the board was.
       if (cloud > 0) r.rect(-shape.width, -shape.height, shape.width * 3, shape.height * 3, [...CLOUD.color, Math.min(1, cloud)]);
-      drawHud(r, race, { seat: 0, note, tip: tip && worded(texts.tips[tip]), best: memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
+      drawHud(r, race, { seat: 0, note, tip: worded(tip), best: memory[slope].best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
     },
     sceneRenderer: RaceRenderer,
     render3d: flat ? undefined : (r3) => {
       calm = r3.reducedMotion;
-      if (!scene) { scene = createPlay(race, 0); scene.prime(r3.level === 'low' || r3.level === 'plain'); }
-      horizon ??= createHorizon();
+      if (!scene) { scene = createPlay(race, 0, undefined, run?.valley); scene.prime(r3.level === 'low' || r3.level === 'plain'); }
+      horizon ??= createHorizon(!!run);
       const since = clock - drawn;
       snowReady = scene.draw(r3, Math.min(.1, since), clock * 1000, horizon.horizon());
       if (lesson) cloud = snowReady ? Math.max(0, cloud - since / CLOUD.seconds) : 1;
@@ -203,20 +217,21 @@ const game: GameModule = {
     energy: 'very-lively',
     // Four dressed rigs, a painted horizon and the code of a mountain: taken when the player asks for it.
     weight: 'large',
+    parts: { option: 'piste', only: [meadowCourse], levels: false },
     // The whole glass is for the thumb; a second finger is not read.
     options: [
       { id: 'qui', label: texts.rider, default: 'sacha', choices: RIDER_IDS.map((value) => ({ value, label: texts.riders[value] })) },
-      { id: 'piste', label: texts.course, default: firstCourse, choices: (Object.keys(courses) as Course[]).map(value => ({ value, label: texts.courses[value] })) },
+      { id: 'piste', label: texts.course, default: firstCourse, choices: courseIds.map(value => ({ value, label: texts.courses[value] })) },
       levelOption,
     ],
     tutorial: Object.keys(LESSONS).map((prepared, i) => ({ ...texts.lessons[i], start: { prepared }, action: prepared })),
   },
-  create,
+  create: descent,
   selection: { options: ['qui', 'piste', 'niveau'] },
   createShowcase: createShow,
   kept(progress) {
-    const times = Object.values(recall(progress).best);
-    return times.length ? texts.kept(texts.clock(Math.min(...times) / 100)) : '';
+    const time = fastest(recall(progress).glacier);
+    return time === undefined ? '' : texts.kept(texts.clock(time / 100));
   },
   scene: RunRenderer,
   cover: { prepared: COVER, area: { x: 0, y: 130, size: VIEW.width }, play: () => {} },

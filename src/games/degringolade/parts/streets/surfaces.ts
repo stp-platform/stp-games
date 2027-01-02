@@ -96,7 +96,19 @@ export function prepareSheet() {
   return preparing ??= prepare().finally(() => { preparing = undefined; });
 }
 
+export const hasSheet = () => !!sheet || !preparing && typeof OffscreenCanvas !== 'undefined';
+
+// Only a leaf silhouette may select the cutout page. Moving or resizing
+// a stone or glass tile must never switch its shader.
+export function foliage(m: Mason, index: number) {
+  tile(m, (index % 4) * 256 + 1, 769, 254, 254, true);
+}
+
 export function texture(m: Mason, x: number, y: number, w: number, h: number) {
+  tile(m, x, y, w, h, false);
+}
+
+function tile(m: Mason, x: number, y: number, w: number, h: number, cutout: boolean) {
   if (!sheet && !preparing && typeof OffscreenCanvas !== 'undefined') {
     const canvas = new OffscreenCanvas(1024, 1024);
     // Standalone drawing tools can request a model synchronously.
@@ -104,5 +116,5 @@ export function texture(m: Mason, x: number, y: number, w: number, h: number) {
     while (!brush.next().done) { /* finish the sheet */ }
     sheet = canvas.transferToImageBitmap();
   }
-  if (sheet) m.tile(sheet, x, y, w, h, y >= 768);
+  if (sheet) m.tile(sheet, x, y, w, h, cutout);
 }

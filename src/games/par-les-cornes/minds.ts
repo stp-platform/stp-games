@@ -57,11 +57,15 @@ export function think(race: Race, seat: number): Cmd {
   if (r.finish !== null) { CMD.steer = clamp(-r.a * 0.1 - r.va * 0.1, -1, 1); return CMD; }
   if (race.time > m.until) { m.until = race.time + 1 + 2.2 * roll(m); m.lane = (roll(m) - 0.5) * 2.4 * (0.3 + 0.7 * temper.wander); }
   const at = r.s - way.from, half = read(way.flat, at), steep = read(r.a < 0 ? way.left.angle : way.right.angle, at);
+  const { fork } = race.track.spec;
+  // On the easy run, beginner rivals sometimes just enjoy the view and keep a blast for the way home.
+  const learning = fork && race.help.skill <= .2;
   if (r.air) {
     if (!m.plan && r.airTime > 0.12) {
       const time = r.hang - 0.25, brave = 0.35 + 0.65 * skill;
       const signs = m.show && r.gauge >= 0.99 && time > 1.1;
-      if (signs) m.plan = 3;
+      if (learning && m.taste > skill + .1 && !r.kick?.big) m.plan = 4;
+      else if (signs) m.plan = 3;
       else if (time < 0.7) m.plan = 4;
       else if (roll(m) < temper.grabs) m.plan = 3;
       else m.plan = roll(m) < temper.flips * 1.5 * brave && time > 1 ? 1 : 2;
@@ -82,7 +86,10 @@ export function think(race: Race, seat: number): Cmd {
   let goal = m.lane * half * 0.8;
   const kick = way.kicks.find((k) => k.s > r.s && k.s - r.s < 95);
   if (kick) goal = clamp(goal, kick.a0 + 2.2, kick.a1 - 2.2);
-  if (r.way === 0 && way.to - r.s < 130 && !race.shut) goal = m.tunnel ? -9.6 : 3 + m.lane * 3;
+  if (r.way === 0 && way.to - r.s < (fork ? 180 : 130) && !race.shut) {
+    if (fork) goal = r.id === 'tuba' || (r.id !== 'banquise' && m.tunnel) ? fork.crest : fork.bumps;
+    else goal = m.tunnel ? -9.6 : 3 + m.lane * 3;
+  }
   for (const o of race.riders) {
     const far = o.s - r.s;
     if (o === r || o.way !== r.way || o.air) continue;
@@ -112,6 +119,6 @@ export function think(race: Race, seat: number): Cmd {
   }
   // Full horns wait for the next great leap when there is one to come and a show to give.
   const waits = m.show && r.gauge > 0.6 && way.kicks.some((k) => k.big && k.s > r.s);
-  if (r.gauge > temper.save && !waits && !kick && Math.abs(heading) < 0.2 && r.boost <= 0 && steep < 1.2) CMD.turbo = true;
+  if ((!learning || r.way === race.track.ways.length - 1) && r.gauge > temper.save && !waits && !kick && Math.abs(heading) < 0.2 && r.boost <= 0 && steep < 1.2) CMD.turbo = true;
   return CMD;
 }

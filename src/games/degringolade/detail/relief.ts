@@ -8,8 +8,10 @@ import { prepareSheet, texture } from '../parts/streets/surfaces';
 import { court } from './court';
 import type { avenues } from './avenues';
 import type { fixtures as cast } from './fixtures';
+import type { FittedSites } from './shops';
 
 type Drawing = [...Front, flags: number, stacks: number, fronts?: number[][]];
+type Setback = [start: number, end: number, depth: number, height: number];
 export interface Elevations {
   version: number;
   id: string;
@@ -18,7 +20,9 @@ export interface Elevations {
   objects?: number[][];
   exits?: number[][];
   bases?: Record<number,number[]>;
+  setbacks?: Record<number, Setback>;
   grids?: Sites['grids'];
+  roofs?: Sites['roofs'];
   islands?: Point[][];
   stairs?: number[][];
   fences?: Point[][];
@@ -41,16 +45,22 @@ const divide = (span: number, weights: number[]) => {
 /** The existing closed shell is the back of the reveals. A return at the head,
  * sill and both jambs meets the stone face. Shade on these planes is baked.
  * Far streets share one atlas with the trees. Never bind a second atlas here. */
-export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[]) {
+export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>, flush = false, released = false) {
   const { m } = site, [edge, bays, widths, levels, heads, balconies, shop, door, dormers, flags, stacks, fronts] = f;
   const ring = b.rings[0], [x, z] = ring[(edge + 1) % ring.length], [a, c] = ring[edge];
   const span = Math.hypot(a - x, c - z), angle = Math.atan2(c - z, a - x);
   const { at, box, bar, out } = frame(site, x, y, z, angle * 180 / Math.PI);
   const measured = !!(flags & 4), street = !!(flags & 8);
-  // The district can be next to the driver while the pavilion assigned
-  // to it is still across >53 m of roadway, walks and private garden.
-  const acrossGarden = !!(flags & 524288);
-  const detail = !street && !measured ? 0 : acrossGarden && site.detail===3 ? 2 : site.detail;
+  // The street flag still anchors this building on the slope. Behind the
+  // first row, retain the roof profile and use the shared glazing atlas.
+  const screened = !!(flags & 2097152);
+  // At La Tour-Maubourg the brick floors sit above two carriage gates
+  // separated by a single narrow bay in a pale stone base.
+  const twinGates = !!(flags & 1048576);
+  // Keep the roof profile across gardens and on bridge approaches.
+  // Only the garden pavilions remain distant as the district passes.
+  const longView = !!(flags & 524288), acrossGarden = longView && (released || !!(flags & 16384));
+  const detail = (!street || screened) && !measured ? 0 : acrossGarden && site.detail===3 ? 2 : site.detail;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
   const joinery = finish ? hex(finish[2]) : iron;
@@ -101,14 +111,18 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         pane(canvas,0,span,v-.95,v-.66,1.65);
       }
     } else if (door >= 0) {
-      const u=axes[door][2], w=widths[door]*.53;
-      pane(joinery,u-w,u+w,0,v,.071);
+      if (twinGates) pane(hex(0xdacdb1), 0, span, 0, levels[1], .055);
+      for (const i of twinGates ? [door, door + 2] : [door]) {
+        const u = axes[i][2], w = widths[i] * .53;
+        pane(joinery, u - w, u + w, 0, v, .071);
+      }
     }
-    return;
+    if (released || !longView || !detail) return;
   }
-  if (rise > .2) {
+  if (rise > (flush ? 0 : .2)) {
     m.use('satin');
-    m.face(roof, out, at(0, h, .39), at(span, h, .39), at(span, b.height, .02), at(0, b.height, .02));
+    const bottom = flush ? 0 : .39, top = flush ? 0 : .02;
+    m.face(roof, out, at(0, h, bottom), at(span, h, bottom), at(span, b.height, top), at(0, b.height, top));
     texture(m, 898, 8, 124, 120);
     if (detail > 1) for (const u of [0, span]) {
       const k = u ? 1 : -1;
@@ -116,16 +130,25 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     }
   }
   m.use('matte');
-  if (detail < 2 && (!measured || acrossGarden)) {
+  if (detail < 2 && (!measured || longView)) {
     // Up to three bays by six storeys per distant quad.
     for (let i = 0; i < bays.length; i += 3) for (let j = 0; j < levels.length - 1; j += 6) {
       const end = Math.min(axes.length, i + 3), top = Math.min(levels.length - 1, j + 6);
-      pane(marble, axes[i][0], axes[end - 1][1], levels[j], levels[top], .027);
+      pane(marble, axes[i][0], axes[end - 1][1], levels[j], levels[top], flush ? 0 : .027);
       texture(m, 1, 1, (end - i) * 128 - 2, (top - j) * 128 - 2);
     }
     if (!detail) return;
   } else for (let j = 0; j < levels.length - 1; j++) {
     if (j === 1 && twoStoreys) continue;
+    // The detached shop has its own glazing, door, frame and transom.
+    // Leave a solid backing on the slope. Never remove a surveyed arch
+    // or portal, even if a shorter shop shares its centre.
+    if (!j && detail >= 2 && !shop.length && (door < 0 || !measured) && !(flags & (1 | 64 | 128 | 1024)) &&
+        !heads.includes('b') && !twinGates && shopWalls?.has(ring[(edge + 1) % ring.length] + '/' + ring[edge])) {
+      pane(marble, 0, span, 0, levels[1], .04);
+      ledge(span / 2, span, levels[1] - .12, .35, .098);
+      continue;
+    }
     const next = !j && twoStoreys ? 2 : j + 1;
     const retail = j === 0 && shop.length > 0, bottom = levels[j], tall = levels[next] - bottom;
     const pieces = retail ? divide(span, shop) : axes;
@@ -137,12 +160,13 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     const gallery = !j && deep && !!(flags & 1024) && !!(flags & 1);
     const face = gallery ? 1.24 : deep ? (finish && !j ? .31 : .235) : .063;
     const painted = finish && retail && !gallery && !darkShop && !(flags & 1);
-    const surround = painted ? joinery : marble;
+    const surround = painted ? joinery : !j && twinGates ? hex(0xdacdb1) : marble;
     const sill = bottom + tall * (retail ? .035 : .15), top = bottom + tall * .84;
     for (const [i, [l, r, u]] of pieces.entries()) {
       const store = retail ? fronts?.[i] : undefined;
       const coat = store ? hex(store[0]) : surround;
-      const entrance = !j && door === i, blind = !retail && heads[i] === 'a';
+      const entrance = !j && (door === i || (twinGates && door + 2 === i));
+      const blind = !retail && heads[i] === 'a';
       const w = Math.min((r - l) * .89, retail ? (r - l) * .84 : widths[i]);
       if (w < .08 || blind) {
         pane(blind ? dim(marble, .9) : marble, l, r, bottom, bottom + tall, face);
@@ -175,7 +199,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         m.face(painted ? dim(coat,.57) : side > 0 ? shadow : dim(marble, .73), normal, at(t, foot, .036), at(t, foot, face), at(t, spring, face), at(t, spring, .036));
         if (close && j < 4 && !gallery) {
           if (flags & 2 && j) {
-            box(dim(white, .89), t + side * .21, (foot + top) / 2, .28, .37, top - foot, .08, 'lrf');
+            box(finish?.[4] === undefined ? dim(white, .89) : hex(finish[4]), t + side * .21, (foot + top) / 2, .28, .37, top - foot, .08, 'lrf');
             for (let k = 1; k < 5; k++) {
               const v = foot + k * (top - foot) / 5;
               pane(shadow, t + side * .21 - .17, t + side * .21 + .17, v, v + .027, .33);
@@ -348,7 +372,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
       box(iron, x, v + .54, depth-.02, .08, .9, .08);
     }
   }
-  if ((detail < 2 && !acrossGarden) || rise < 1.4) return;
+  if ((detail < 2 && !longView) || rise < 1.4) return;
   axes.forEach(([l, r, u], i) => {
     if (dormers[i] === '-' || r - l < 1.3) return;
     const w = Math.min(1.32, (r - l) * .72), tall = Math.min(1.85, rise - .46);
@@ -438,12 +462,35 @@ function furniture({ m, detail }: Site, kind: number, [x, z]: Point, y: number) 
   }
 }
 
-export function decorate(data: Elevations, sites: Sites,
+// The mapped outer ring runs right to left along the street. Move the
+// high part inward along its normal. Both roofs use the same seam.
+export function splitParcel(b: Building, [start, end, depth, height]: Setback): [Building, Building] {
+  const [ring, ...holes] = b.rings;
+  const [x, z] = ring[start], [u, v] = ring[end + 1];
+  const k = depth / Math.hypot(u - x, v - z);
+  const front = ring.slice(start, end + 2);
+  const seam = front.map(([a, c]): Point => [a - (v - z) * k, c + (u - x) * k]);
+  const rear = [...ring.slice(0, start), ...seam, ...ring.slice(end + 2)];
+  const shell = { ...b, ordinary: true, fronts: undefined };
+  return [
+    { ...shell, rings: [rear, ...holes] },
+    { ...shell, height, rise: 0, floors: 2, rings: [[...front, ...seam.slice().reverse()]] },
+  ];
+}
+
+export function decorate(data: Elevations, sites: FittedSites,
   { skyline, junctions, road, garden, square }: typeof avenues,
-  fixtures: typeof cast): Sites {
+  fixtures: typeof cast, compactReturns = false): Sites {
+  // The atlas already closes these rear walls. Keep the exact bay widths
+  // and heights but put the quads directly on the footprint. A photograph,
+  // a shop, or any visible street edge always keeps its original backing.
+  const infill = compactReturns ? data.rows.map(row => new Set(row?.filter(f =>
+    !(f[9] & 4) && (!(f[9] & 8) || (f[9] & 2097152)) && !f[6].length && !f[11]
+  ).map(f => f[0]))) : undefined;
+  const shopWalls = sites.shopfronts && new Set(sites.shopfronts.map(([left, right]) => left + '/' + right));
   // In the cheaper tiers the existing atlas shares stone, slate and glazing
   // across houses. Short returns keep their glazing when the corner passes.
-  return { ...sites, houses: data.rows.length, grids: data.grids,
+  return { ...sites, houses: data.rows.length, grids: data.grids, roofs: data.roofs,
     async prepare() {
       await sites.prepare?.();
       await prepareSheet();
@@ -452,10 +499,10 @@ export function decorate(data: Elevations, sites: Sites,
     fixtures: sites.fixtures ?? (data.objects ? fixtures() : undefined),
     banks: data.exits || data.islands || data.stairs || data.fences ? (add,path)=>{
       sites.banks?.(add,path);
-      if (data.exits) junctions(data.exits)(add,path);
+      if (data.exits) (sites.junctions ?? junctions)(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
       if (data.islands || data.stairs || data.fences)
         square(add,data.islands ?? [],data.stairs ?? [],data.fences ?? [],data.hedges);
-      if (data.garden) garden(add,data.garden);
+      if (data.garden) garden((p, draw) => add(p, Object.assign(draw, { kind: 'furniture' })), data.garden);
     } : sites.banks,
     surface: data.id === 'etoile' ? road : sites.surface,
     canopy: data.id==='etoile' ? ([x,z])=>{
@@ -506,18 +553,32 @@ export function decorate(data: Elevations, sites: Sites,
       const finish = data.colours?.[index];
       const b = finish ? { ...original, wall: finish[0], roof: finish[1] } : original;
       if (sites.envelope?.(site, index, b, y, ground)) return;
+      const step = data.setbacks?.[index];
+      if (faces && step) {
+        // T131, rue Lepic. The tall block is behind a single upper storey.
+        // Keep the rear block inexpensive even on the near mesh.
+        const [rear, front] = splitParcel(b, step);
+        const far = { ...site, detail: 0 as const };
+        building(far, rear, y, tops, ground, 'B');
+        building(far, front, y, tops, ground, site.detail < 2 ? 'B' : undefined);
+        const low = { ...b, height: step[3], rise: 0 };
+        for (const f of faces) if (f[0] >= step[0] && f[0] <= step[1]) facade(site, low, y, f, finish, shopWalls);
+        return;
+      }
       if (faces && site.detail < 2) {
         // At the far end of the avenue the atlas already has the shadow
         // of each course. Omit the duplicate extruded bands on returns.
-        const shell = sites.surface && site.detail ? { ...site, detail: 0 as const } : site;
+        const simplify = sites.surface && !sites.keepDistantBands;
+        const shell = simplify && site.detail ? { ...site, detail: 0 as const } : site;
         building(shell, { ...b, ordinary: true, fronts: undefined }, y, tops, ground, 'B');
         if (finish) for (const f of faces) if ((f[9] & 8) && (f[6].length || f[7] >= 0 || (site.detail && (f[9] & 524288))))
-          facade(site,b,y,f,finish);
+          facade(site, b, y, f, finish, undefined, false, data.id === 'etoile');
         return;
       }
       const entry = faces?.find(f => f[9] & 32768);
       const shell = entry ? court(site, b, y, entry[0], entry[1], entry[3]) : b;
-      building(site, { ...shell, fronts: undefined }, y, tops, ground);
+      const flush = entry ? undefined : infill?.[index];
+      building(site, { ...shell, fronts: undefined }, y, tops, ground, undefined, flush);
       const courses = data.grids?.[index];
       if (courses) grid(site, b, y, courses);
       // A single change of material at the foot of a modern envelope.
@@ -535,8 +596,9 @@ export function decorate(data: Elevations, sites: Sites,
         });
       }
       if (faces) {
-        if (site.defer) site.defer(faces.filter(f => f !== entry).map(f => () => facade(site, b, y, f, finish)));
-        else for (const f of faces) if (f !== entry) facade(site, b, y, f, finish);
+        const draw = (f: Drawing) => facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]), data.id === 'etoile');
+        if (site.defer) site.defer(faces.filter(f => f !== entry).map(f => () => draw(f)));
+        else for (const f of faces) if (f !== entry) draw(f);
       }
     },
   };

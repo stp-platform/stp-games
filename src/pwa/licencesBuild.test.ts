@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
+import { streetData } from '../games/degringolade/streetChoices';
 import { LICENCE_TEXT_FILES, licencePages } from './licences';
 import { buildLicenceAssets, publishLicences } from './licencesBuild';
 import { publish, start, type Files } from './testSite';
@@ -97,8 +98,9 @@ describe('buildLicenceAssets', () => {
       expect(html, name).not.toMatch(/href="https?:/i);
       expect(html, name).toContain('OpenStreetMap');
       expect(html, name).toContain('ODbL 1.0');
-      expect(html, name).toContain('href="../scripts/streets/etoile.json"');
-      expect(html, name).toMatch(name === 'fr' ? /etoile\.json"[^>]*>[^<]*connexion requise/i : /etoile\.json"[^>]*>[^<]*internet required/i);
+      const maps = html.slice(html.indexOf('id="paris-maps"')).split('</ul>', 1)[0];
+      expect(maps, name).toContain(name === 'fr' ? 'connexion requise' : 'internet required');
+      for (const path of streetData) expect(maps, name).toContain(`href="../${path}" download`);
 
       // All exact shipped runtime package copyrights and versions from node_modules.
       for (const expected of [

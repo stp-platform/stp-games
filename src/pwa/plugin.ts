@@ -1,3 +1,4 @@
+import { streetData } from '../games/degringolade/streetChoices';
 import type { Logger, Plugin } from 'vite';
 import type { Language } from '../core/i18n.ts';
 import { shareOf, sharesFor } from '../core/shares.ts';
@@ -23,7 +24,7 @@ const integrityOf = async (data: Uint8Array) => `sha256-${btoa(String.fromCharCo
 const isPublished = (path: string) => path !== 'sw.js' && !path.endsWith('.map') && !/(^|\/)\./.test(path);
 
 /** These files are served on request. The privacy pages should show the current policy without adding to the offline downloads. */
-const onRequest = new Set(['games-list.json', 'scripts/streets/etoile.json', PRIVACY_STYLES, ...Object.values(privacyPages).map(({ file }) => file)]);
+const onRequest = new Set(['games-list.json', ...streetData, PRIVACY_STYLES, ...Object.values(privacyPages).map(({ file }) => file)]);
 const isMusicLoop = (path: string) => /^music\/[^/]+\.mp3$/.test(path);
 
 /** Optional downloads are published without adding their weight to the first install. */

@@ -21,7 +21,14 @@ it('assigns every tracked path exactly once and reconciles the published counts'
     .split('\0').filter(Boolean);
   const owners = new Map<string, string>();
   function assign(pattern: string, licence: string) {
+    // A split street survey keeps the same licence in every subdirectory.
+    const tree = /^(.*\/)\*\*\/\*\.(ts|json)$/.exec(pattern);
     const matches = tracked.filter((path) => {
+      if (tree) return path.startsWith(tree[1]) && path.endsWith('.' + tree[2]);
+      if (pattern.endsWith('/paris-*.ts')) {
+        const start = pattern.slice(0, -4);
+        return path.startsWith(start) && path.endsWith('.ts') && !path.slice(start.length).includes('/');
+      }
       if (pattern.endsWith('/**')) return path.startsWith(pattern.slice(0, -2));
       if (/\/\*\.(mp3|ts|json)$/.test(pattern)) {
         const [directory, suffix] = pattern.split('*');
@@ -58,6 +65,8 @@ it('assigns every tracked path exactly once and reconciles the published counts'
   // The public inventory groups private street studies by type. No
   // survey may be counted with the code, or lost to the fallback.
   for (const path of tracked) if (path.startsWith('src/games/degringolade/detail/')) {
+    expect(path).toMatch(/\.(ts|json)$/);
+    if (path.endsWith('.json')) expect(path).toContain('/detail/data/');
     expect(owners.get(path), path).toBe(path.endsWith('.json') ? 'ODbL 1.0' : 'Apache 2.0');
   }
 

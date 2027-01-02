@@ -15,10 +15,11 @@ import { buildTrack } from './track';
 
 const view = { width: 412, height: 915 };
 
-for (const id of ['etoile', 'opera'] as const) {
+for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides'] as const) {
   const name = `paris-${id}` as const;
   const base = await section(name + '-sites') as Sites;
-  const packet = assemble(await Promise.all([section(name + '-0'), section(name + '-1')]) as Sections);
+  const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
+  const packet = assemble(await Promise.all(blocks.map(i => section(name + '-' + i))) as Sections);
   const detailed = await detail(id, base);
   const part = streets(name, packet, undefined, detailed);
   const track = buildTrack(part.circuit);
@@ -38,7 +39,19 @@ for (const id of ['etoile', 'opera'] as const) {
     const study = await local('paris=' + id);
     expect(loaded).toBe(1);
     expect(study.house).toBeDefined();
-    expect(study.paving?.(id === 'etoile' ? 550 : 1200)).toBe(id === 'etoile' ? 'fan' : 'square');
+    if (id === 'etoile') expect(study.paving?.(550)).toBe('fan');
+    if (id === 'opera') expect(study.paving?.(1200)).toBe('square');
+    if (id === 'iles') expect(study.paving?.(1200)).toBe('plain');
+    if (id === 'montmartre') {
+      expect(study.paving?.(610)).toBe('fan');
+      expect(study.paving?.(650)).toBe('square');
+      expect(study.paving?.(1200)).toBe('plain');
+      expect(study.paving?.(1300)).toBe('fan');
+    }
+    if (id === 'invalides') {
+      expect(study.paving?.(2400)).toBe('plain');
+      expect(study.paving?.(2600)).toBe('square');
+    }
   });
 
   if (id === 'opera') it('ties the exterior shell to the two mapped galleries along Rivoli', () => {

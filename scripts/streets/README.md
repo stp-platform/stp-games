@@ -2,13 +2,15 @@
 
 [Étoile field notes and references](ETOILE.md) · [Download the adapted database](etoile.json)
 
-Étoile follows the col in the classic carousel. Street races keep lap times in memory for the current race only.
+Étoile, Opéra, Les Îles, Montmartre and Invalides follow the col in the classic carousel. Street races keep lap times in memory for the current race only.
 
-The kart stays in the base set. The original four Étoile parts open the grid. Only an Étoile race requests the seven optional sections via the same checked part loader. The Arc, façades, ground, two rows of street fronts and two rows of distant walls have individual offline entries. If any is missing, the race continues with the original drawing. Once complete, `detail/public.ts` supplies a new view of the same track, with the same timekeeping and driving limits.
+The kart stays in the base set. The chosen course loads its checked route and sites for the grid, and requests its optional model, surfaces, street fronts and distant walls separately. The optional parts are kept for offline play. A missing or late part leaves the original drawing available. The detailed view uses the same track, timekeeping and driving limits.
 
-Unobserved bays follow mapped spans and known or estimated heights. The Arc uses solid geometry throughout. The game reads no photographic data. The local review still offers the two earlier controls A and B. Its other four Paris circuits have no public entry point.
+Unobserved bays follow mapped spans and known or estimated heights. The Arc uses solid geometry throughout. The game reads no photographic data. The local comparison tools still offer the two earlier controls A and B.
 
 Map data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See NOTICE for Copernicus. Keep the complete adapted database with any distribution. To reproduce the plain Étoile database from the sections and drawing, run `node scripts/streets/etoile.mjs > scripts/streets/etoile.json`. The arrays in `road` give east, south, width, elevation and distance to the left edge in metres. `objects` lists additional furniture and race spectators. See [Records](#records).
+
+The same adapted database format is available for [Opéra](opera.json), [Les Îles](iles.json), [Montmartre](montmartre.json) and [Invalides](invalides.json). Run `node scripts/streets/public-maps.mjs` to export those four databases from the packed course and its survey sections. The licences link to the five downloadable files.
 
 ## Data pipeline
 

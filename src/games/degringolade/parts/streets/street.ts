@@ -1,9 +1,9 @@
 import { chance, dim, hex, mix, type Paint, type V } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import type { Axis, Prop } from './layout';
-import { texture } from './surfaces';
+import { foliage, hasSheet, texture } from './surfaces';
 
-const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), road = hex(0x606164);
+const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), asphalt = hex(0x606164);
 const gold = hex(0xe5a23c), up: V = [0, 1, 0];
 
 /** Cut a kerb back where the next or previous road crosses it. This is a
@@ -42,7 +42,8 @@ export function kerbEnds(road: Axis[], i: number, a: Axis, b: Axis) {
 }
 
 /** Draw the mapped segment, including the outer wedge at a change of bearing. */
-export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
+export function street({ m, detail, room, asphaltTint = 1 }: Site & { asphaltTint?: number }, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
+  const road = asphaltTint === 1 ? asphalt : dim(asphalt, asphaltTint);
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [vx, vz] = [dx / length, dz / length];
   const at = (s: number, d: number, h: number): V =>
@@ -53,15 +54,37 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.base = at(0, 0, 0);
   // World-space felt grain has fine aggregate, unaffected by the link length.
   m.use('felt');
-  const fan = paving === 'fan', square = paving === 'square';
-  if (detail > 1 && (fan || square)) {
-    const n = Math.ceil(length / 3.9);
-    for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {
+  const fan = paving === 'fan' || paving === 'granite';
+  const square = paving === 'square' || paving === 'small';
+  const joint = paving === 'granite' || paving === 'small' ? .014 : 0;
+  // Granite is tinted for the darker printed pattern. Without a sheet,
+  // keep the road colour across the panels and joints.
+  const setts = joint && hasSheet() ? hex(0x85817d) : road;
+  if (detail < 2 || !(fan || square) || length <= joint) strip(road, left, right, 0);
+  else if (!joint) {
+    const count = Math.ceil(length / 3.9);
+    for (let i = 0; i < count; i++) for (let p = left; p < right; p += 6.4) {
       const end = Math.min(right, p + 6.4);
-      strip(dim(road, 1.1), p, end, 0, i * length / n, (i + 1) * length / n);
-      texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / n), (end - p) * 38);
+      strip(dim(road, 1.1), p, end, 0, i * length / count, (i + 1) * length / count);
+      texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / count), (end - p) * 38);
     }
-  } else strip(road, left, right, 0);
+  } else {
+    const n = Math.ceil(length / 3.9), step = length / n;
+    // From a low camera the road covers half the screen. Only shade the
+    // bedding in the joints. A small overlap under both edges closes the
+    // seam even at grazing angles and at a change of grade.
+    for (let i = 1; i <= n; i++)
+      strip(road, left, right, 0, Math.max(0, i * step - .06), Math.min(length, i * step + .04));
+    for (let p = left; p < right; p += 6.4) {
+      const end = Math.min(right, p + 6.4);
+      strip(road, Math.max(left, end - .06), Math.min(right, end + .04), 0);
+      if (end - p <= joint) continue;
+      for (let i = 0; i < n; i++) {
+        strip(setts, p, end - joint, joint * .25, i * step, (i + 1) * step - joint);
+        texture(m, 899, fan ? 166 : 461, Math.min(121, step * 33), (end - p) * 38);
+      }
+    }
+  }
   const next = Math.hypot(c[0] - b[0], c[1] - b[1]);
   const lanes = Math.max(1, Math.round(a[2] / 3.55));
   const lane = a[2] / lanes;
@@ -164,7 +187,7 @@ function tree({ m, detail }: Site, base: V, h: number, compact: boolean, spread:
       x + Math.cos(a) * d - Math.sin(a) * u * size, y + h * (.4 + t * .52) + v * size, z + Math.sin(a) * d + Math.cos(a) * u * size,
     ];
     m.face(dim(shade, 1.16 + .52 * t), [Math.cos(a), 0, Math.sin(a)], at(-1, -1), at(1, -1), at(1, 1), at(-1, 1));
-    texture(m, (i % 4) * 256 + 1, 769, 254, 254);
+    foliage(m, i);
   }
   m.round = null;
 }

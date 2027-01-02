@@ -1,7 +1,8 @@
 // The first page must weigh the same with 200 games as with 30. Two real builds of the site, whose games are made up: every number is read from what they publish.
+import { streetData } from '../games/degringolade/streetChoices';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { build, createLogger } from 'vite';
 import { afterAll, expect, it, vi } from 'vitest';
 import { FIRST } from '../shell/catalogue/firstPart';
@@ -24,17 +25,25 @@ function speaker(seed: number) {
   return (words: number) => Array.from({ length: words }, word).join(' ').replace(/^./, (letter) => letter.toUpperCase());
 }
 
-/** A small game, with its texts in both languages, its look, and a part for one in ten. */
+/** A small game with texts in both languages. Some bring their first part, others download a part when chosen. */
 function writeGame(directory: string, index: number) {
   const id = `made-up-${index}`;
   const say = speaker(index);
   const texts = () => JSON.stringify({ title: say(3), summary: `${say(9)}.`, learning: `${say(8)}.`, rules: [`${say(10)}.`] });
   const parts = index % 10 === 0;
+  const optional = index % 20 === 0;
+  const story = parts ? {
+    parts: { option: 'story', ...(optional ? { only: ['two'] } : { first: 'one' }) },
+    options: [{
+      id: 'story', label: 'Story', default: 'one',
+      choices: [{ value: 'one', label: 'One' }, { value: 'two', label: 'Two' }],
+    }],
+  } : {};
   // As dark as the colours of real boxes.
   const band = [31, 53, 71].map((step) => (16 + ((index * step) % 112)).toString(16)).join('');
   mkdirSync(join(directory, id, 'parts'), { recursive: true });
   writeFileSync(join(directory, id, 'look.ts'), `export const look = { band: '#${band}', music: 'jardin', ages: ['7-10', '11-14', '15'] };\n`);
-  if (parts) for (const value of ['one', 'two']) writeFileSync(join(directory, id, 'parts', `${value}.ts`), `export default ${JSON.stringify(say(40))};\n`);
+  if (parts) for (const value of optional ? ['two'] : ['one', 'two']) writeFileSync(join(directory, id, 'parts', `${value}.ts`), `export default ${JSON.stringify(say(40))};\n`);
   writeFileSync(join(directory, id, 'index.ts'), `
 import { signal } from '@preact/signals';
 import type { GameModule } from '../../core/contract';
@@ -43,7 +52,7 @@ const { rules, ...texts } = spoken({ fr: ${texts()}, en: ${texts()} });
 const module: GameModule = {
   meta: {
     id: '${id}', ...texts, rules, players: ${index % 3 ? 1 : 2}, view: { width: 360, height: 360 }, categories: ['${SHELVES[index % SHELVES.length]}'],
-    ${parts ? "parts: { option: 'story', first: 'one' }, options: [{ id: 'story', label: 'Story', default: 'one', choices: [{ value: 'one', label: 'One' }, { value: 'two', label: 'Two' }] }]," : ''}
+    ...${JSON.stringify(story)},
   },
   create: () => ({
     status: signal(''), score: signal(null), outcome: signal(null), input() {}, update() {}, dispose() {},
@@ -58,8 +67,11 @@ export default module;
 async function publish(count: number) {
   const site = mkdtempSync(join(tmpdir(), 'stp-growth-'));
   made.push(site);
-  for (const name of ['index.html', 'vite.config.ts', 'package.json', 'tsconfig.json', 'public', 'android/games.json', 'LICENSE', 'LICENSE-APACHE', 'LICENSE-SOUNDS', 'LICENSE-GAMES', 'LICENCE-JEUX.fr.md', 'NOTICE', 'SPLIT.md', 'docs/design/fonts/liberation-serif-LICENSE.txt', 'scripts/streets/etoile.json']) cpSync(join(root, name), join(site, name), { recursive: true });
+  for (const name of ['index.html', 'vite.config.ts', 'package.json', 'tsconfig.json', 'public', 'android/games.json', 'LICENSE', 'LICENSE-APACHE', 'LICENSE-SOUNDS', 'LICENSE-GAMES', 'LICENCE-JEUX.fr.md', 'NOTICE', 'SPLIT.md', 'docs/design/fonts/liberation-serif-LICENSE.txt', ...streetData]) cpSync(join(root, name), join(site, name), { recursive: true });
   cpSync(join(root, 'src'), join(site, 'src'), { recursive: true, filter: (path) => !path.startsWith(join(root, 'src/games')) && !/\.test\.tsx?$/.test(path) });
+  const streetInventory = 'src/games/degringolade/streetChoices.ts';
+  mkdirSync(dirname(join(site, streetInventory)), { recursive: true });
+  cpSync(join(root, streetInventory), join(site, streetInventory));
   cpSync(join(root, 'e2e/unit-sequencer.ts'), join(site, 'e2e/unit-sequencer.ts')); // vite.config.ts reads it
   symlinkSync(join(root, 'node_modules'), join(site, 'node_modules'));
   for (let index = 0; index < count; index++) writeGame(join(site, 'src/games'), index);

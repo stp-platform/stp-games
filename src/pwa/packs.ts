@@ -101,8 +101,8 @@ const isGame = (path: string, name: string) => path.replaceAll('\\', '/').endsWi
 /** The file that begins with this module. */
 const startOf = (bundle: Bundle, name: string) => Object.keys(bundle).find((path) => isGame(bundle[path].facadeModuleId ?? '', name));
 
-/** The four CSS background prints that ship with the ski race. */
-export const CORNES_PRINT = /^assets\/place-(?:descent|turn)-(?:light|dark)-[\w-]{8}\.webp$/;
+/** The ski start screen and course carousel pictures that ship with the game. */
+export const CORNES_PRINT = /^assets\/place-(?:(?:descent|turn)-(?:light|dark)|meadow)-[\w-]{8}\.webp$/;
 
 /**
  * The files of each part of the games, by `<game>/<value>`: what neither the shell nor the game itself has. A file that two parts share is in
@@ -151,7 +151,7 @@ export function findPacks(bundle: Bundle, games: readonly GameWeight[]): Map<str
     const exhibit = showcase ? startingWith(bundle, '/src/shell/Showcase.tsx') : [];
     if (showcase && !exhibit.length) throw new Error(`The showcase of ${id} needs its own file`);
     const own = reach(bundle, [...stories, ...exhibit, start], true, core);
-    // The artwork belongs with the race even if the bundler omits CSS URLs from chunk metadata.
+    // Keep the pictures with the race, including the prints referenced from CSS.
     if (id === 'par-les-cornes') {
       for (const path of Object.keys(bundle)) if (CORNES_PRINT.test(path)) own.add(path);
     }
@@ -254,6 +254,9 @@ export function findLaters(bundle: Bundle, ids: Iterable<string>): Map<string, s
     const texts = LANGUAGES.flatMap((language) => startingWith(bundle, `/src/games/${id}/scenario.json?language=${language}&rest`));
     if (texts.length) found.set(`${id}, texts later`, texts);
     const own = reach(bundle, [startOf(bundle, `${id}/index`) ?? ''], true, core);
+    if (id === 'par-les-cornes') {
+      for (const path of Object.keys(bundle)) if (CORNES_PRINT.test(path)) own.add(path);
+    }
     if (startOf(bundle, `${id}/laterGestures`) && !startOf(bundle, `${id}/later`)) throw new Error(`The game ${id} has laterGestures.ts without later.ts: the page would never ask for it`);
     for (const [file, name] of [['later', 'later'], ['laterGestures', 'gestures later'], ['selection', 'selection']]) {
       const start = startOf(bundle, `${id}/${file}`);

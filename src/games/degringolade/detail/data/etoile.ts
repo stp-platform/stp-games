@@ -6,4 +6,4 @@ import horizon0 from './etoile/horizon0.json' with { type: 'json' };
 import horizon1 from './etoile/horizon1.json' with { type: 'json' };
 import { survey } from '../survey.ts';
 
-export default survey(map, rows0, rows1, horizon0, horizon1);
+export default survey('etoile', map, rows0, rows1, horizon0, horizon1);

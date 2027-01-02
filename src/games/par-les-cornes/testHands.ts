@@ -33,8 +33,8 @@ export function field(hero: RiderId, seed: number): RiderId[] {
 }
 
 /** A whole race of one thumb on a phone of 412 pixels. */
-export function raceOfHand(who: Skill, style: Style, seed: number, options: RaceOptions, hero: RiderId = 'sacha', tunnel = false): Told {
-  const like = HANDS[who], hand = createHand(), race = createRace(track(), field(hero, seed), seed, options), me = race.riders[0], cmd: Cmd = idle();
+export function raceOfHand(who: Skill, style: Style, seed: number, options: RaceOptions, hero: RiderId = 'sacha', variant = false, run = track(), observe?: (race: Race) => void): Told {
+  const like = HANDS[who], hand = createHand(), race = createRace(run, field(hero, seed), seed, options), me = race.riders[0], cmd: Cmd = idle();
   let dice = seed * 7919 + 13;
   const random = () => (dice = (dice * 48271) % 2147483647) / 2147483647;
   const gauss = () => Math.sqrt(-2 * Math.log(random() + 1e-9)) * Math.cos(6.283 * random());
@@ -79,7 +79,11 @@ export function raceOfHand(who: Skill, style: Style, seed: number, options: Race
         if (climbs && lets) press0 = false;
       } else {
         let goal = lane * half;
-        if (way.to - seen.s < 130 && me.way === 0) { if (tunnel) goal = -9.6; else goal = Math.max(goal, -2); }
+        if (way.to - seen.s < 130 && me.way === 0) {
+          const fork = run.spec.fork;
+          if (fork) goal = variant ? fork.bumps : fork.crest;
+          else goal = variant ? -9.6 : Math.max(goal, -2);
+        }
         for (const o of race.riders) if (o !== me && !o.air && o.s - seen.s > 1 && o.s - seen.s < 12 && Math.abs(o.a - goal) < 1.5) goal = o.a + (o.a > goal ? -2.2 : 2.2);
         pull = clamp((clamp((goal - seen.a) / (v * 0.9), -0.3, 0.3) - heading) * 2.6, -1, 1);
         const kick = way.kicks.find((k) => k.s > me.s && k.s - me.s < v * 0.16);
@@ -88,7 +92,7 @@ export function raceOfHand(who: Skill, style: Style, seed: number, options: Race
         if (kick && lets) press0 = false;
         // The bumps: lets go on some of their tops.
         const bump = way.bumps.find((b) => me.s > b.from && me.s < b.to);
-        if (bump) { const u = ((me.s - bump.from) / bump.long) % 1; press0 = !(u > 0.72 && random() < like.lets + 0.2); }
+        if (bump) { const u = (bump.phase?.(me.s - bump.from, me.a) ?? (me.s - bump.from) / bump.long) % 1; press0 = !(u > 0.72 && random() < like.lets + 0.2); }
       }
       aimX = X + clamp(pull * like.gain, -1, 1) * 62;
     }
@@ -102,6 +106,7 @@ export function raceOfHand(who: Skill, style: Style, seed: number, options: Race
     hand.read(me.air, cmd);
     step(race, [cmd, null, null, null, null]);
     for (const e of race.events) if (e.id === 'turbo' && e.seat === 0) blasts++;
+    observe?.(race);
     took ||= race.track.ways[me.way].spec.id === 'tube';
   }
   const time = me.finish ?? 170;

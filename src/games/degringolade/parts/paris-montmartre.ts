@@ -1,3 +1,3 @@
-import { course } from '../parts/streets/course';
+import { course } from './streets/course';
 
 export default await course('paris-montmartre', 3);

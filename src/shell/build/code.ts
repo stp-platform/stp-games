@@ -41,8 +41,16 @@ export function gameCode(): Plugin {
       review = command === 'serve' && !isPreview && mode === 'paris-review';
       return {
         define: { __KART_REVIEW__: JSON.stringify(review) },
-        // Keep the private server on loopback and scan the game page alone, outside the workshop.
-        ...(review && { server: { host: '127.0.0.1' }, optimizeDeps: { entries: ['index.html'] } }),
+        // The virtual catalogue defers the grid and renderer. Discover their
+        // dependencies in the first scan to avoid a stale geometry module
+        // (HTTP 504) when the review opens directly on the kart game.
+        ...(review && {
+          server: { host: '127.0.0.1' },
+          optimizeDeps: { entries: [
+            'index.html', 'src/games/degringolade/index.ts',
+            'src/games/degringolade/parts/paris.ts', 'src/gl3d/renderer.ts',
+          ] },
+        }),
       };
     },
     configResolved(config) {
@@ -59,13 +67,7 @@ export function gameCode(): Plugin {
       const shares = isBuild ? sharesFor(ids.length) : 1;
       if (asked[1] === undefined) return `export default [${Array.from({ length: shares }, (_, share) => `() => import('virtual:game-code-${share}')`).join(', ')}];`;
       if (!isBuild) {
-        const code = shareWith(['*'], []);
-        if (!review) return code;
-        // Only this development server gives the extra parts the normal loader's keys.
-        return code + `
-          const local = import.meta.glob('/src/games/degringolade/review/paris-*.ts', { import: 'default' });
-          for (const [path, load] of Object.entries(local)) parts[path.replace('/review/', '/parts/')] = load;
-        `;
+        return shareWith(['*'], []);
       }
       const here = (name: string) => shareOf(name.split('/')[0], shares) === Number(asked[1]);
       words ??= wordsOf(`${root}/src`);

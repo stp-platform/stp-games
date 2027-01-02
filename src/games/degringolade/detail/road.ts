@@ -10,14 +10,14 @@ const walk = hex(0x827e7b), pale = hex(0xebe6d7), stripe = dim(pale, .89);
  * surface. Widths are estimates. These do not extend the race route. */
 export function junctions(exits: number[][]): NonNullable<Sites['banks']> {
   return add => {
-    for (const [x,z,a,b,width,length] of exits) {
+    for (const [x,z,a,b,width,length,level=0] of exits) {
       const d = Math.hypot(a-x,b-z), dx = (a-x)/d, dz = (b-z)/d, w = width/2;
       add([x,z], ({m,detail}) => {
-        const point = (s: number, t: number, y: number): V => [x+s*dx-t*dz,y,z+s*dz+t*dx];
+        const point = (s: number, t: number, y: number): V => [x+s*dx-t*dz,y+level,z+s*dz+t*dx];
         const band = (p: Paint,l: number,r: number,s: number,t: number,h: number) =>
           m.face(p,up,point(s,l,h),point(t,l,h),point(t,r,h),point(s,r,h));
         m.use('felt');
-        m.base = [x,0,z];
+        m.base = [x,level,z];
         band(asphalt,-w,w,0,length,-.006);
         const start = width >= 12 ? 21 : 10;
         for (const sign of [-1,1]) {

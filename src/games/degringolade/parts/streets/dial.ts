@@ -4,13 +4,12 @@ import type { Area } from '../../../../gl3d/types';
 import type { Race } from '../../state';
 import type { Circuit, Line } from '../../track';
 import { ETOILE } from '../../preview';
-import { texts } from '../../texts';
 import { hex } from '../../solid';
 
 /** Per-round only. Never use a saved ghost to time a new route. */
 export function dial({ x, z, length }: Line, turns: NonNullable<Circuit['streets']>['turns'], race: Race, seat: number, splits: number[]) {
   const etoile = race.circuit === ETOILE;
-  const french = etoile && language === 'fr';
+  const french = language === 'fr';
   const west = Math.min(...x), north = Math.min(...z);
   const east = Math.max(...x), south = Math.max(...z);
   const scale = 67 / Math.max(east - west, south - north);
@@ -63,7 +62,7 @@ export function dial({ x, z, length }: Line, turns: NonNullable<Circuit['streets
     for (const [s, side, street] of turns) {
       const ahead = (s - kart.s % length + length) % length;
       if (ahead > 76) continue;
-      const name = etoile ? texts.streets.directions[street] ?? street : street;
+      const name = etoile && !french && street === 'Avenue des Champs-Élysées' ? 'Champs-Elysees' : street;
       const text = r.measureText(name, 13) || 1, w = Math.min(156, text);
       const x = l + 52 - w, y = t + 118;
       r.rect(x - 16, y - 13, w + 44, 26, ink, { radius: 9 });

@@ -1,4 +1,5 @@
 import { ETOILE, review, reviewSites } from '../../preview';
+import type drawingTools from '../paris-rues-trottoirs';
 import { star } from '../../detail/public';
 import type { Part } from '../../world';
 import { assemble, type Sections } from './layout';
@@ -49,7 +50,7 @@ function sharpness(): NonNullable<Part['watch']> {
 
 // The chooser opens every section through the same checked loader as the
 // other races. A failed download leaves the course unbuilt for the retry.
-export async function course(id: `paris-${string}`, count: number): Promise<Course> {
+export async function course(id: `paris-${string}`, count: number, extra?: { id: string; load: typeof star }): Promise<Course> {
   await prepareSheet();
   let ready: Part | undefined, grid: Part | undefined;
   return {
@@ -65,13 +66,19 @@ export async function course(id: `paris-${string}`, count: number): Promise<Cour
       }
       const base = await read(id + '-sites') as Sites | undefined;
       if (!base) return;
-      const sites = await reviewSites(id, base);
+      const control = review?.choice?.value === id && review.drawing === undefined;
+      const upgrade = control ? undefined : extra?.id === id ? extra.load :
+        id !== ETOILE ? async (base: Sites, read: (name: string) => Promise<unknown>) => {
+          const tools = await read('paris-rues-trottoirs') as typeof drawingTools | undefined;
+          return tools?.optional(id as Parameters<typeof drawingTools.optional>[0]).load(base, read);
+        } : review?.etoile === undefined && !review?.drawing ? star : undefined;
+      const sites = upgrade ? base : await reviewSites(id, base);
       await sites.prepare?.();
       if (ready) return ready;
       const map = readStreets(assemble(sections as Sections));
-      const plain = (await sliced(planStreets(id, map, undefined, sites)))!;
+      const plain = (await sliced(planStreets(id, map, upgrade ? 'B' : undefined, sites)))!;
       if (ready) return ready;
-      if (id === ETOILE && review?.etoile === undefined && !review?.drawing) {
+      if (upgrade) {
         grid = plain;
         plain.watch = sharpness();
         // Only the section reads are shared while in flight. An abandoned
@@ -79,15 +86,15 @@ export async function course(id: `paris-${string}`, count: number): Promise<Cour
         let files: ReturnType<typeof star> | undefined;
         let work: Generator<void, Part> | undefined;
         const fetchDrawing = async () => {
-          try { return await star(base, read); }
+          try { return await upgrade(base, read); }
           finally { files = undefined; }
         };
         function* build(draw: NonNullable<Awaited<typeof files>>) {
           const drawing = yield* draw(map.houses, map.path.length);
           yield;
-          return yield* planStreets(id, map, undefined, drawing);
+          return yield* planStreets(id, map, 'B', drawing);
         }
-        plain.refine = async active => {
+        const refine = async (active?: () => boolean) => {
           if (ready !== plain) return ready;
           try {
             if (!work) {
@@ -103,6 +110,11 @@ export async function course(id: `paris-${string}`, count: number): Promise<Cour
             return;
           }
         };
+        // Concurrent synchronous previews share the whole operation.
+        // Live grids retain independent cancellation checks.
+        let preview: ReturnType<typeof refine> | undefined;
+        plain.refine = active => active ? refine(active) :
+          preview ??= refine().finally(() => { preview = undefined; });
       }
       return ready = plain;
     },

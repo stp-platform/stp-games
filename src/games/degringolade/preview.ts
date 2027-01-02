@@ -1,3 +1,4 @@
+import { etoileDetail, moreStreetDetail, simpleStreetSections, streetIds, sharedStreetDetail } from './streetChoices';
 import { localReview } from './review/local';
 import { texts } from './texts';
 
@@ -9,14 +10,14 @@ export const preview = review?.choice;
 const TYPICAL_ETOILE = true;
 export const ETOILE = 'paris-etoile';
 export const circuits = Object.keys(texts.circuits) as (keyof typeof texts.circuits)[];
-export const streetSections = [ETOILE + '-0', ETOILE + '-1', ETOILE + '-sites', ...(review?.parts ?? [])];
+export const streetSections = streetIds.flatMap(simpleStreetSections);
 export const typicalWindows = (id: string) => id === ETOILE
   ? review?.etoile ?? TYPICAL_ETOILE
   : !!review?.typical;
 export const mapCredit = texts.streets.credit + (review?.credit ?? '');
 
 // These names are part of the offline inventory, never carousel choices.
-export const finishes = ['arc', 'facades', 'sol', 'rues0', 'rues1', 'fond0', 'fond1'].map(name => ETOILE + '-' + name);
+export const finishes = ['paris-cartes', ...etoileDetail, ...sharedStreetDetail, ...streetIds.slice(1).flatMap(id => moreStreetDetail(id).slice(sharedStreetDetail.length))];
 
 /** The public build has no import path to unapproved measurements or models. */
 export async function reviewSites(id: string, base: import('./parts/streets/part').Sites) {

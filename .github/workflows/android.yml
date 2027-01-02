@@ -119,6 +119,10 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
+          # Keep the Actions secret bindings out of child process environments.
+          export -n KEYSTORE STORE_PASS KEY_PASS KEY_ALIAS
+          [[ "$KEY_ALIAS" == upload ]] || { echo '::error::Unexpected Android upload alias'; exit 1; }
+          unset KEY_ALIAS
           export JAVA_HOME="${JAVA_HOME_21_X64}"
           export PATH="${JAVA_HOME}/bin:${PATH}"
           umask 077
@@ -129,12 +133,16 @@ jobs:
             exit 1
           fi
           mkdir -p signed
-          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
-          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          store=$(mktemp "$RUNNER_TEMP/android-upload.XXXXXXXX")
+          trap 'rm -f "$store"' EXIT
+          builtin printf '%s' "$KEYSTORE" | base64 -d > "$store"
+          unset KEYSTORE
           aab=${bundles[0]}
           name=$(basename "$aab" .aab)
-          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASS -keypass:env KEY_PASS \
-            -signedjar "signed/${name}-signed.aab" "$aab" "$KEY_ALIAS"
+          jarsigner -storetype PKCS12 -keystore "$store" -storepass:file /dev/fd/3 -keypass:file /dev/fd/4 \
+            -signedjar "signed/${name}-signed.aab" "$aab" upload \
+            3< <(builtin printf '%s\n' "$STORE_PASS") 4< <(builtin printf '%s\n' "$KEY_PASS")
+          unset STORE_PASS KEY_PASS
           jarsigner -verify "signed/${name}-signed.aab"
           sha256sum "signed/${name}-signed.aab"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

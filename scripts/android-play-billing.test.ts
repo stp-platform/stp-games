@@ -45,7 +45,9 @@ it('signs only an explicitly selected and audited app on main through the protec
   });
   const signing = sign?.steps.find(step => step.name === 'Sign the selected bundle with the upload key');
   expect(signing?.run).toContain('[[ ${#bundles[@]} -ne 1 ]]');
-  expect(signing?.run).toContain('-storepass:env STORE_PASS -keypass:env KEY_PASS');
+  expect(signing?.run).toContain('export -n KEYSTORE STORE_PASS KEY_PASS KEY_ALIAS');
+  expect(signing?.run).toContain('-storetype PKCS12');
+  expect(signing?.run).toContain('-storepass:file /dev/fd/3 -keypass:file /dev/fd/4');
   expect(signing?.env).toEqual({
     KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}',
     STORE_PASS: '${{ secrets.ANDROID_STORE_PASSWORD }}',

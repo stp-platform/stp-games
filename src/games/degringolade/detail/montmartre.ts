@@ -349,7 +349,9 @@ export default (base: Sites): Sites => ({
       ['parapet', 1, 557, 571, 2.34, 1.91], ['fence', 1, 557, 571, 2.34, 1.91],
       ['tree', 1, 558, 571, 6.33, 3.1, 8], ['bin', 1, 563, 563, 1, 1.13],
       // White shutters and clipped paving at the blind wall on Gabrielle.
-      ['tree', 1, 673, 692, 8.35, 2.25, 6.2], ['tree', -1, 705, 757, 7.33, 3.86, 8],
+      ['tree', 1, 673, 692, 8.35, 2.25, 6.2], ['tree', -1, 705, 716, 7.33, 3.86, 8],
+      // V700 and CGab1. Tall growth stops with the garden. Only
+      // the low greenery on the wall continues down Gabrielle.
       ['parapet', -1, 694, 708, 2.29, 3.34], ['fence', -1, 694, 708, 2.29, 3.34],
       ['bin', -1, 707, 707, 1, 1.02],
       ['tree', 1, 828, 832, 7, 2.04, 8], ['tree', 1, 1367, 1374, 6.58, 2.7, 8],

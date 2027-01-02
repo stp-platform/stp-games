@@ -35,6 +35,16 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('keeps the Bourbon cornices in step across the near and distant quays', async () => {
+  const { roofs, rows, horizon } = await drawings['./data/iles.ts']();
+  for (const [index, x, z] of [[119, 441.6, 147], [120, 436.3, 144.4], [121, 431.5, 141.9]]) {
+    const [height, rise] = roofs![index];
+    const face = rows[index]!.find(f => f[9] & 524288)!;
+    expect(height - rise).toBeCloseTo(face[3].at(-1)!, 2);
+    expect(horizon!.find(([a, b]) => a === x && b === z)?.[5]).toBe(height);
+  }
+});
+
 it('keeps both terraces north of Grenelle and the three glazed projections below the apartments', async () => {
   const sections = await Promise.all([0, 1].map(i => section('paris-invalides-' + i)));
   const { houses } = unpack(assemble(sections as Sections));

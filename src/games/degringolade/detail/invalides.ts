@@ -70,9 +70,10 @@ function portico(site: Site, y: number, x: number, z: number, a: number) {
   for (const side of sides) {
     const g = frame(site, x, y, z, a + side * 90);
     // W5531204. Return bays in the projecting wings.
-    for (const h of [1, 13.25, 25.51]) g.box(trim, side * 9, h, 24.6, 30.52, .65, 1.27);
+    g.box(limestone, -side * 9, 13, 23.95, 30.12, 26, 1.41);
+    for (const h of [1, 13.25, 25.51]) g.box(trim, -side * 9, h, 24.6, 30.52, .65, 1.27);
     row(5, 29.75, u => {
-      const p = side * 9 + u;
+      const p = -side * 9 + u;
       for (const h of [3.17, 15.98]) {
         g.panel(1, p, h, 24.79, 3.42, 7.14);
         g.box(trim, p, h + 7.35, 24.86, 4.06, .49, .94, 'lrfud');
@@ -167,9 +168,49 @@ function pavilion(site: Site, y: number, x: number, z: number) {
   f.bar(ochre, -1.34, 8.89, -3.13, 1.12, 9.37, -3.13, .64);
 }
 
+// Nos. 4 and 18, W105749250 / W131052376. The register excludes
+// these from the repeated floor grid. Model the broken shop line and
+// different floor heights separately. The postwar neighbour stays plain.
+function fabert(site: Site, y: number) {
+  for (const [x, z, n, w, retail] of [[-75.55, -370.1, 5, 15.84, 0], [-83.15, -268.4, 11, 34.9, 1]]) {
+    const f = frame(site, x, y, z, -85.7);
+    const levels = retail ? [0, 4.1, 7.7, 11.55, 15.11, 18.3, 21.2, 25] : [0, 4.8, 9.6, 13, 16.3, 19.55, 22.7];
+    f.box(limestone, 0, 12.1, .14, w, 24.2, .42);
+    for (let j = 1; j < levels.length; j++) {
+      const h = levels[j], low = levels[j - 1], tall = h - low;
+      f.box(trim, 0, h - .2, .54, w, .22, .63, 'fud');
+      if (site.detail < 2 && j > 4) continue;
+      row(n, w, (u, i) => {
+        if (j === 1 && retail) {
+          f.box(iron, u, 1.85, .52, 2.84, 3.65, .29);
+          f.box(hex(0x2c3434), u, .42, 2.07, 3.09, .91, .52);
+          f.box(clipped, u, .97, 2.07, 2.98, .37, .56);
+          f.box(trim, u, 2.93, 2.37, 3.18, .26, .096);
+          site.m.face(trim, [0, 1, 0], f.at(u - 1.59, 3.73, .4), f.at(u + 1.59, 3.73, .4),
+            f.at(u + 1.59, 3.03, 2.38), f.at(u - 1.59, 3.03, 2.38));
+          f.bar(iron, u + 1.47, 0, 2.17, u + 1.47, 3.01, 2.17, .073);
+          return;
+        }
+        const length = j === 1 && i === 1 ? 3.89 : tall * .65;
+        const h0 = low + tall * .82 - length;
+        f.box(recess, u, h0 + length / 2, .39, 1.36, length, .064, 'f');
+        if (site.detail < 2) return;
+        for (const k of sides) f.box(trim, u + k * .77, h0 + length / 2, .47, .2, length + .17, .26, 'lrf');
+        f.box(ochre, u, h0 + length / 2, .46, .07, length, .07, 'f');
+        f.box(shade, u, h0 + length + .11, .63, 1.91, .23, .62, 'fud');
+        if (j > 1) {
+          f.box(iron, u, h0 + .61, .82, 1.64, .075, .084, 'fud');
+          row(7, 1.62, p => f.box(iron, u + p, h0 + .27, .8, .041, .67, .057, 'f'));
+        }
+      });
+    }
+    f.box(trim, 0, 24.45, .46, w + .31, .55, 1.43);
+  }
+}
+
 export default (base: Sites): Sites => ({
   ...base,
-  sites: base.sites.map((mark, i) => ({
+  sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
     draw(site, y, parts, rings, fronts) {
       // Skip the original high-cost roof ornament underneath the new
@@ -185,5 +226,5 @@ export default (base: Sites): Sites => ({
         pavilion(site, y, -38.29, 502.38);
       } else if (i === 1) portal(site, y);
     },
-  })),
+  })), { at: [-80, -319], reach: 215, detailedTo: 128, draw: fabert }],
 });

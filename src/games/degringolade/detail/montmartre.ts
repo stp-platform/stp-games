@@ -81,13 +81,55 @@ function planeTree(f: Wall, u: number, d: number, h: number) {
   const bark = hex(0x554838);
   f.bar(bark, u, -.42, d, u - .21, h * .33, d + .08, .41);
   for (const k of sides) {
-    const tip = u + k * h * .17, middle = u + k * h * .12;
+    const tip = u + k * h * (.14 + .052 * Math.sin(u + k)), middle = u + k * h * .12;
     f.bar(bark, u - .21, h * .31, d, middle, h * .54, d - k * .13, .28);
     f.bar(bark, middle, h * .54, d - k * .13, tip, h * .86, d + k * .4, .18);
     for (const t of sides) {
-      f.bar(bark, tip, h * .84, d + k * .4, tip + t * h * .09, h, d + k * .61, .078);
+      const top = h * (1 + .096 * Math.cos(t + 4 * u + k));
+      const x = tip + t * h * .09;
+      f.bar(bark, tip, h * .84, d + k * .4, x, top, d + k * .61, .078);
+      f.bar(bark, x, top, d + k * .61, x + t * .31, top + .42, d + k * .91, .039);
       f.bar(bark, middle, h * .54, d - k * .13, middle + t * h * .15, h * .68, d - t, .1);
     }
+  }
+}
+
+// CDre1 and P1172. The cloth stripes and the planted sills follow
+// the surveyed corners. Keep their projections above the pavement.
+function drevet(site: Site, y: number) {
+  const paint = hex(0x396b43), sage = hex(0xb5cfab);
+  for (const [x, z, a, span] of [[420.17, 8.085, -157.11, 5.26], [424.69, 12.19, -116.66, 5.43]]) {
+    const f = frame(site, x, y, z, a);
+    f.box(paint, 0, .36, .38, span, .96, .27);
+    f.box(sage, 0, 2.63, .36, span, .63, .26);
+    f.box(sage, 0, 6.13, .3, span, .32, .7);
+    row(24, span, (u, i) => {
+      const cloth = i % 2 ? white : sage;
+      const p = (t: number, v: number, d: number) => f.at(u + t * span / 48, v, d);
+      site.m.face(cloth, [0, 1, 0], p(-1, 2.98, .26), p(1, 2.98, .26), p(1, 2.31, 1.36), p(-1, 2.31, 1.36));
+      f.box(cloth, u, 2.22, 1.36, span / 24, .19, .06, 'fud');
+    });
+    row(2, span, u => {
+      f.box(iron, u, 4.51, .36, 1.11, 1.64, .13);
+      f.box(white, u, 4.51, .46, .054, 1.68, .05);
+      for (const k of sides) f.box(paint, u + k * .86, 4.52, .41, .48, 1.77, .16);
+      f.box(paint, u, 3.64, .61, 1.38, .27, .47);
+      if (site.detail > 1) hedge(site, f, u, 3.98, .64, 1.21);
+    });
+  }
+}
+
+function abbesses(site: Site, y: number) {
+  const canvas = hex(0xe5ad46), roses = [hex(0xa23544), hex(0xd8858e), white, pine];
+  for (const [x, z, a, span] of [[168.9, 98.18, -148.09, 8.35], [170.58, 107.31, -74.94, 14.34]]) {
+    const f = frame(site, x, y, z, a);
+    f.box(walnut, 0, .52, .39, span, 1.06, .27);
+    f.box(canvas, 0, 2.6, 1.19, span, .42, .17);
+    f.box(pine, 0, 3.39, .59, span, .49, .72);
+    if (site.detail > 1) row(Math.ceil(span * 3.4), span, (u, i) => {
+      site.m.turn(roses[i % 4], f.at(u, 3.52 + .23 * Math.sin(i * 3.62), .89),
+        [[0, -.37], [.27, -.19], [.23, .13], [0, .26]], 4);
+    });
   }
 }
 
@@ -185,5 +227,7 @@ export default (base: Sites): Sites => ({
       joinery(site, frame(site, x, y, z, i ? -31.4 : 6.74), w, d, foot, h, i === 1);
       if (i === 1) gate(site, y);
     },
-  })), { at: [317.19, -127.4], reach: 124, draw: fountain }],
+  })), { at: [317.19, -127.4], reach: 124, draw: fountain },
+  { at: [420.17, 8.09], reach: 86, draw: drevet },
+  { at: [168.9, 98.18], reach: 89, draw: abbesses }],
 });

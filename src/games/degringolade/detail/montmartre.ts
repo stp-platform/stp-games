@@ -95,28 +95,37 @@ function planeTree(f: Wall, u: number, d: number, h: number) {
   }
 }
 
-// CDre1 and P1172. The cloth stripes and the planted sills follow
-// the surveyed corners. Keep their projections above the pavement.
+// CDre1. The coloured shutters, flower boxes and striped cloth stand
+// proud of the reveals. Both faces share the shop's horizontal roof line.
 function drevet(site: Site, y: number) {
   const paint = hex(0x396b43), sage = hex(0xb5cfab);
-  for (const [x, z, a, span] of [[420.17, 8.085, -157.11, 5.26], [424.69, 12.19, -116.66, 5.43]]) {
+  for (const [x, z, a, span, bays] of [[420.17, 8.085, -157.11, 5.26, 2], [424.69, 12.19, -116.66, 5.43, 1]]) {
     const f = frame(site, x, y, z, a);
     f.box(paint, 0, .36, .38, span, .96, .27);
-    f.box(sage, 0, 2.63, .36, span, .63, .26);
-    f.box(sage, 0, 6.13, .3, span, .32, .7);
+    f.box(sage, 0, 2.88, .36, span, .52, .26);
+    f.box(sage, 0, 6.06, .3, span, .35, .7);
+    f.box(white, 0, 6.23, .32, span, .08, .73);
     row(24, span, (u, i) => {
       const cloth = i % 2 ? white : sage;
       const p = (t: number, v: number, d: number) => f.at(u + t * span / 48, v, d);
-      site.m.face(cloth, [0, 1, 0], p(-1, 2.98, .26), p(1, 2.98, .26), p(1, 2.31, 1.36), p(-1, 2.31, 1.36));
-      f.box(cloth, u, 2.22, 1.36, span / 24, .19, .06, 'fud');
+      const l = p(-1, 2.69, .29), r = p(1, 2.69, .29), left = p(-1, 1.98, 1.39), right = p(1, 1.98, 1.39);
+      site.m.face(cloth, [0, 1, 0], left, right, r, l);
+      site.m.face(dim(cloth, .77), [0, -1, 0], l, r, right, left);
+      f.box(cloth, u, 1.88, 1.39, span / 24, .21, .06, 'fud');
     });
-    row(2, span, u => {
-      f.box(iron, u, 4.51, .36, 1.11, 1.64, .13);
-      f.box(white, u, 4.51, .46, .054, 1.68, .05);
-      for (const k of sides) f.box(paint, u + k * .86, 4.52, .41, .48, 1.77, .16);
-      f.box(paint, u, 3.64, .61, 1.38, .27, .47);
-      if (site.detail > 1) hedge(site, f, u, 3.98, .64, 1.21);
+    row(bays, span, u => {
+      f.box(iron, u, 4.61, .36, 1.23, 1.83, .13);
+      f.box(white, u, 4.61, .46, .054, 1.83, .05);
+      for (const k of sides) f.box(paint, u + k * .91, 4.59, .41, .52, 1.94, .19);
+      f.box(paint, u, 3.59, .61, 1.38, .27, .47);
+      if (site.detail > 1) hedge(site, f, u, 3.82, .64, 1.21);
     });
+    if (site.detail > 1) {
+      const u = bays === 2 ? 0 : span * .37;
+      f.bar(iron, u, 4.69, .26, u, 4.89, .91, .049);
+      site.m.turn(iron, f.at(u, 4.89, .9), [[.057, -.7], [.22, -.21], [.25, -.18], [.04, 0]], 5);
+      site.m.turn(trim, f.at(u, 4.89, .9), [[.082, -.63], [.21, -.25]], 5);
+    }
   }
 }
 
@@ -290,7 +299,9 @@ export default (base: Sites): Sites => ({
       if (i === 1) gate(site, y);
     },
   })), { at: [317.19, -127.4], reach: 124, draw: fountain },
-  { at: [420.17, 8.09], reach: 86, draw: drevet },
-  { at: [168.9, 98.18], reach: 89, draw: abbesses },
+  // Use the same longer surveyed frontage as the house, so the slope
+  // cannot lift the cornice or plant boxes off the underlying wall.
+  { at: [424.6985, 12.1885], reach: 86, draw: drevet },
+  { at: [170.579, 107.3095], reach: 89, draw: abbesses },
   { at: [-46.9, -144.85], reach: 56, draw: courtyard }],
 });

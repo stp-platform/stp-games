@@ -31,6 +31,18 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('anchors the Drevet and Abbesses trim at the exact frontage used to sample the slope', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const study = await detail('montmartre', { objects: [], sites: [] });
+  const anchors = houses.map((b, i) => study.frontage?.(i, b));
+  for (const [x, z] of [[424.6985, 12.1885], [170.579, 107.3095]]) {
+    const near = ([a, c]: Point) => Math.hypot(a - x, c - z) < .005;
+    expect(anchors.filter(point => point && near(point))).toHaveLength(1);
+    expect(study.sites.filter(mark => near(mark.at))).toHaveLength(1);
+  }
+});
+
 function distance([x, z]: Point, [u, v]: Point, [p, q]: Point) {
   const dx = p - u, dz = q - v;
   const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));

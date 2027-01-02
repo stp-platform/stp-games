@@ -42,7 +42,7 @@ export function kerbEnds(road: Axis[], i: number, a: Axis, b: Axis) {
 }
 
 /** Draw the mapped segment, including the outer wedge at a change of bearing. */
-export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string, setts = road) {
+export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, crossing: boolean, station: number, bridge: boolean, kerbs: number[][], paving?: string) {
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [vx, vz] = [dx / length, dz / length];
   const at = (s: number, d: number, h: number): V =>
@@ -53,7 +53,8 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.base = at(0, 0, 0);
   // World-space felt grain has fine aggregate, unaffected by the link length.
   m.use('felt');
-  const fan = paving === 'fan', square = paving === 'square';
+  const fan = paving === 'fan' || paving === 'granite', square = paving === 'square' || paving === 'small';
+  const setts = paving === 'granite' || paving === 'small' ? hex(0x85817d) : road;
   if (detail > 1 && (fan || square)) {
     const n = Math.ceil(length / 3.9);
     for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {

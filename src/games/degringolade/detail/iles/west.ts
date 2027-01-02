@@ -43,6 +43,11 @@ function tower(site: Site, ground: number, part: Structure) {
   const core = frame(site, x, ground, z, angle);
   core.box(limestone, 0, 22.5, 0, w, 45, d);
   core.box(shade, 0, (top + 45) / 2, 0, w - 1.18, top - 45, d - 1.18);
+  // Lower blind arcature of the south return, visible from the quay.
+  row(5, w - 2.76, x => {
+    lancet(site, core, x, 3.25, d / 2 + .23, 1.31, 8.68, 1, shade);
+    core.box(limestone, x, 6.64, d / 2 + .37, .84, 6.26, .21);
+  });
   for (let k = 0; k < 4; k++) {
     const f = frame(site, x, ground, z, angle + k * 90);
     const span = k % 2 ? d : w, depth = (k % 2 ? w : d) / 2;

@@ -3,6 +3,7 @@ import { Mason } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { MODEL_FLOATS } from '../../../gl3d/scene';
 import { assemble, unpack, type Point, type Sections } from '../parts/streets/layout';
+import { street } from '../parts/streets/street';
 import { section } from '../testStreets';
 import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
@@ -89,6 +90,38 @@ it('joins both roofs and the six brick bays round the Lepic bend', async () => {
     }
   }
   expect(far.filter(([, , , , base, h]) => Math.abs(base + h - 35.56) < .1)).toHaveLength(6);
+});
+
+it('covers sloping paving joints without shading the whole carriageway twice', () => {
+  for (const paving of ['granite', 'small']) for (const detail of [1, 2, 3] as const) {
+    for (const length of [.01, 10]) {
+      const m = new Mason();
+      const width = 6.41, start = -3.2, end = width + start;
+      // A 10% grade, a short final strip and a joint beside a district boundary.
+      street({ m, detail, room: () => 9 } as Site, [0, 0, width, 0, -start],
+        [length, 0, width, length / 10, -start], [12, 0, width, 1.2, -start],
+        false, 0, false, [[0, 0], [0, 0]], paving);
+      const { vertices, indices } = m.model();
+      const spans: number[][] = [];
+      let area = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const corners = [indices[i], indices[i + 1], indices[i + 2]].map(k => k * MODEL_FLOATS);
+        const x = corners.map(k => vertices[k]), z = corners.map(k => vertices[k + 2]);
+        if (Math.max(...z) <= start + .0001 || Math.min(...z) >= end - .0001) continue;
+        const height = corners.map((k, j) => vertices[k + 1] - x[j] / 10);
+        expect(Math.min(...height)).toBeGreaterThan(-.0001);
+        expect(Math.max(...height)).toBeLessThan(.004);
+        area += Math.abs((x[1] - x[0]) * (z[2] - z[0]) - (z[1] - z[0]) * (x[2] - x[0])) / 2;
+        spans.push([Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]);
+      }
+      expect(area).toBeGreaterThanOrEqual(.999 * length * width);
+      expect(area).toBeLessThan(1.09 * length * width);
+      for (const s of [0, length / 3 - .002, length / 2, length - .001]) {
+        for (const side of [-3.19, 0, 3.195, 3.205])
+          expect(spans.some(([a, b, l, r]) => a <= s && s <= b && l <= side && side <= r)).toBe(true);
+      }
+    }
+  }
 });
 
 it('leaves the cobbled start of Lepic clear between the two branches of the fork', async () => {

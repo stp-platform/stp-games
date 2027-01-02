@@ -55,18 +55,23 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.use('felt');
   const fan = paving === 'fan' || paving === 'granite', square = paving === 'square' || paving === 'small';
   const setts = paving === 'granite' || paving === 'small' ? hex(0x85817d) : road;
-  // Keep the asphalt continuous between bays and at district changes.
-  // The thin joints between the granite panels expose the bedding below.
-  const paved = detail > 1 && (fan || square);
-  if (!paved || setts !== road) strip(road, left, right, 0);
-  if (paved) {
-    const n = Math.ceil(length / 3.9);
-    for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {
+  const joint = setts === road ? 0 : .014;
+  if (detail < 2 || !(fan || square) || length <= joint) strip(road, left, right, 0);
+  else {
+    const n = Math.ceil(length / 3.9), step = length / n;
+    // From a low camera the road covers half the screen. Only shade the
+    // bedding in the joints. A small overlap under both edges closes the
+    // seam even at grazing angles and at a change of grade.
+    if (joint) for (let i = 1; i <= n; i++)
+      strip(road, left, right, 0, Math.max(0, i * step - .06), Math.min(length, i * step + .04));
+    for (let p = left; p < right; p += 6.4) {
       const end = Math.min(right, p + 6.4);
-      const joint = setts === road ? 0 : .014;
-      if (end - p <= joint || length / n <= joint) continue;
-      strip(setts, p, end - joint, joint * .25, i * length / n, (i + 1) * length / n - joint);
-      texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / n), (end - p) * 38);
+      if (joint) strip(road, Math.max(left, end - .06), Math.min(right, end + .04), 0);
+      if (end - p <= joint) continue;
+      for (let i = 0; i < n; i++) {
+        strip(setts, p, end - joint, joint * .25, i * step, (i + 1) * step - joint);
+        texture(m, 899, fan ? 166 : 461, Math.min(121, step * 33), (end - p) * 38);
+      }
     }
   }
   const next = Math.hypot(c[0] - b[0], c[1] - b[1]);

@@ -34,6 +34,35 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('leaves the cobbled start of Lepic clear between the two branches of the fork', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { road } = unpack(assemble(sections as Sections));
+  const sites = await detail('montmartre', { objects: [], sites: [] });
+  const [x, z, , , left] = road[0], dx = road[1][0] - x, dz = road[1][1] - z;
+  const length = Math.hypot(dx, dz);
+  let arms = 0;
+  sites.banks!(([a, b], draw) => {
+    if (a !== x || b !== z || !('kind' in draw) || draw.kind !== 'junction') return;
+    arms++;
+    for (const tier of [0, 1, 2, 3] as const) {
+      const m = new Mason();
+      draw({ m, detail: tier } as Site);
+      const { vertices } = m.model();
+      let nearest = Infinity, farthest = 0;
+      for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
+        const u = vertices[i] - x, v = vertices[i + 2] - z;
+        nearest = Math.min(nearest, (dz * u - dx * v) / length);
+        farthest = Math.max(farthest, Math.hypot(u, v));
+      }
+      // Permit the bedding to overlap the kerb by a few centimetres.
+      expect(nearest).toBeGreaterThan(left - .12);
+      expect(nearest).toBeLessThan(left + .5);
+      expect(farthest).toBeGreaterThan(58);
+    }
+  }, road);
+  expect(arms).toBe(2);
+});
+
 it('removes the hidden ground floor behind the Lepic cafe and keeps the same upper walls', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { assemble, unpack, type Point, type Sections } from '../parts/streets/layout';
 import { section } from '../testStreets';
+import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
 import type { Elevations } from './stone';
 
@@ -35,6 +36,26 @@ function distance([x, z]: Point, [u, v]: Point, [p, q]: Point) {
   const t = Math.min(1, Math.max(0, ((x - u) * dx + (z - v) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(x - u - t * dx, z - v - t * dz);
 }
+
+it('aligns the Montebello sunshades and door lights with their surveyed openings', async () => {
+  const sections = await Promise.all([0, 1].map(i => section('paris-iles-' + i)));
+  const { road, houses } = unpack(assemble(sections as Sections));
+  const { rows } = await drawings['./data/iles.json']();
+  const sites = await detail('iles', { objects: [], sites: [] });
+  const points = new Map<typeof lights, Point>();
+  sites.banks!((p, draw) => points.set(draw, p), road);
+  for (const [draw, count, door] of [[terrace, 5, -1], [lights, 1, 0]] as const) {
+    const point = points.get(draw)!;
+    expect(point).toBeDefined();
+    const faces = rows.flatMap((row, i) => (row ?? []).filter(([edge]) => {
+      const ring = houses[i].rings[0];
+      return distance(point, ring[edge], ring[(edge + 1) % ring.length]) < .1;
+    }));
+    expect(faces).toHaveLength(1);
+    expect(faces[0][6]).toHaveLength(count);
+    expect(faces[0][7]).toBe(door);
+  }
+});
 
 for (const id of ['montmartre', 'invalides'] as const) {
   it(`keeps the local ${id} entrances on mapped walls without an existing elevation`, async () => {

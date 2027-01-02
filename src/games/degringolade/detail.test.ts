@@ -9,6 +9,7 @@ import game from './index';
 import { assemble, type Sections, unpack } from './parts/streets/layout';
 import { streets, type Sites } from './parts/streets/part';
 import { reviewSites } from './preview';
+import { localReview } from './review/local';
 import { section } from './testStreets';
 import { buildTrack } from './track';
 
@@ -22,6 +23,28 @@ for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides'] as const
   const detailed = await detail(id, base);
   const part = streets(name, packet, undefined, detailed);
   const track = buildTrack(part.circuit);
+
+  it(id + ' only loads the requested local study and retains both control views', async () => {
+    const local = (query: string) => localReview(new URLSearchParams(query)).sites(name, base);
+    expect(await local('')).toBe(base);
+    expect(await local('paris=' + (id === 'etoile' ? 'opera' : 'etoile'))).toBe(base);
+    for (const mode of ['A', 'B']) expect(await local('paris=' + id + '&facade=' + mode)).toBe(base);
+    const study = await local('paris=' + id);
+    expect(study.house).toBeDefined();
+    if (id === 'etoile') expect(study.paving?.(550)).toBe('fan');
+    if (id === 'opera') expect(study.paving?.(1200)).toBe('square');
+    if (id === 'iles') expect(study.paving?.(1200)).toBe('plain');
+    if (id === 'montmartre') {
+      expect(study.paving?.(610)).toBe('fan');
+      expect(study.paving?.(650)).toBe('square');
+      expect(study.paving?.(1200)).toBe('plain');
+      expect(study.paving?.(1300)).toBe('fan');
+    }
+    if (id === 'invalides') {
+      expect(study.paving?.(2400)).toBe('plain');
+      expect(study.paving?.(2600)).toBe('square');
+    }
+  });
 
   if (id === 'etoile') it('loads the George V entrance when passing its court, even looking sideways', () => {
     const fronts: number[] = [];

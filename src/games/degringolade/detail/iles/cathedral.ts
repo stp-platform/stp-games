@@ -6,7 +6,25 @@ import { figure, lancet, rose } from './tracery';
 import { portal, westFront } from './west';
 
 type Wall = ReturnType<typeof frame>;
-const lead = hex(0x8291a4), oldLead = hex(0x586679);
+const lead = hex(0x687485), oldLead = hex(0x49566a);
+
+// ND-S and ND-E. Uneven groups above the embankment with an opening
+// beside the transept. The individual crowns are estimates.
+export function garden(site: Site, f: Wall, trees: number[], depth: number, size: number) {
+  const { m } = site;
+  m.use('matte');
+  for (const [i, u] of trees.entries()) {
+    const h = size * (.88 + .11 * Math.sin(4.27 * i)), d = depth + Math.cos(i * 5);
+    f.bar(hex(0x524733), u, -.36, d, u + .26, h * .64, d, .38);
+    for (const k of sides) {
+      const p = u + k * h * .135, r = h * (k > 0 ? .274 : .23);
+      f.bar(hex(0x594a39), u, h * .34, d, p, h * .6, d + k * .54, .28);
+      const top = hex([0x647533, 0x697939, 0x4c682d, 0x788341][(i + k + 1) % 4]);
+      m.turn(j => j < 2 ? hex(0x344827) : top, f.at(p, h * (.68 + k * .08), d + k * .54),
+        [[0, -1.23 * r], [.84 * r, -.87 * r], [r, -.1 * r], [.77 * r, .91 * r], [0, 1.36 * r]], 6);
+    }
+  }
+}
 
 // Thin sloping cap above a curved intrados. Leave clear sky between
 // the flyer, the lower roof and the pierced head of the chapel.
@@ -147,4 +165,8 @@ export const cathedral: Sites['sites'][number]['draw'] = (site, y, parts) => {
   }
   nave.box(slate, 41, 46.57, 0, .18, 4.74, .18);
   spire(site, x, y, z, a, h + base);
+  garden(site, nave, [-56, -49, -37, -28, -19, 14, 24, 29, 42, 51, 62], 28, 12.3);
+  nave.box(hex(0x60692d), 4, .32, 29.7, 127, .88, 1.41);
+  nave.box(shade, 4, -.71, 30, 128, 1.76, .93);
+  nave.box(limestone, 4, .19, 30, 128, .18, 1.24);
 };

@@ -92,7 +92,8 @@ export function westFront(site: Site, ground: number, parts: Structure[]) {
     }
     arcade(f, u, 8.98, 11.72, i === 1 ? 7 : 6);
   });
-  f.box(shade, 0, 16.8, 10.34, 42.52, 4.4, .32);
+  f.box(hex(0x594d40), 0, 16.8, 10.34, 42.52, 4.4, .32);
+  for (const h of [13.85, 19.91, 34.88, 44.35]) f.box(shade, 0, h, 9.79, 43.1, .73, 2.68, 'lrf');
   row(28, 41.8, u => {
     figure(site, f.at(u, 14.8, 10.83), 3.78);
     f.box(trim, u - .74, 16.7, 10.79, .2, 4.24, .54, 'lrf');

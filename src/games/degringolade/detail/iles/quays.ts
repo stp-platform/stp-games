@@ -2,6 +2,7 @@ import { dim, hex, type Paint } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import { bronze, frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../../parts/streets/architecture';
 import { figure } from './tracery';
+import { garden as plant } from './cathedral';
 
 type Wall = ReturnType<typeof frame>;
 const iron = hex(0x253238), enamel = hex(0x163360), glass = hex(0x333640);
@@ -131,7 +132,7 @@ export function townHall(site: Site, y: number) {
         figure(site, f.at(u, h + .2, .93), 4.19, trim);
       }
       f.box(trim, k * 7.97, 14.54, .54, .64, 14.38, .71);
-      wheel(site, f, k * 4.13, 27.64, -.21, 1.07, iron, 12);
+      wheel(site, f, k * 4.13, 27.64, .29, 1.07, iron, 12);
       f.box(limestone, u, 28.49, -6.19, 1.83, 13.79, 2.81);
       for (const h of [32, 34.65, 35.36]) f.box(trim, u, h, -6.19, 2.18, .49, 3.17);
     }
@@ -161,12 +162,18 @@ export function townHall(site: Site, y: number) {
   const horse = frame(site, 119, y, -208.9, 19.93);
   horse.box(limestone, 0, 3.05, 0, 3.56, 6.1, 2.31);
   for (const h of [.45, 5.55, 6.1]) horse.box(trim, 0, h, 0, 4.19, .4, 2.77);
-  for (const k of sides) for (const j of sides) horse.bar(bronze, k * 1.11, 6.26, j * .31, k * .98, 7.72, j * .32, .24);
+  for (const k of sides) for (const j of sides) {
+    const foot = k + j * .23, knee = k * .78 + .34;
+    horse.bar(bronze, foot, 6.26, j * .32, knee, 6.98, j * .37, .18);
+    horse.bar(bronze, knee, 6.98, j * .37, k * .98, 7.74, j * .32, .32);
+    horse.bar(bronze, 1.48, 8.58, j * .25, .32, 8.92, j * .35, .073);
+  }
   horse.box(bronze, 0, 7.86, 0, 2.74, 1.03, 1.01);
   horse.bar(bronze, .98, 7.91, 0, 1.58, 9.21, 0, .72);
   horse.bar(bronze, 1.46, 9.2, 0, 2.43, 8.95, 0, .52);
   horse.bar(bronze, -1.23, 8.14, 0, -1.82, 6.79, 0, .35);
   figure(site, horse.at(0, 8.21), 1.76, bronze);
+  plant(site, garden, [-32, -27, -17, -8, 2, 13, 29, 33], 11.73, 10.87);
 }
 
 // GV-T. The row of ten oculi belongs to the raised stage house above

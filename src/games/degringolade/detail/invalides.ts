@@ -7,7 +7,7 @@ import { texture } from '../parts/streets/surfaces';
 import { roadway } from './ground';
 import { fronts } from './invalidesShops';
 import { pavement, placement, treeBed } from './pavement';
-import { shops } from './shops';
+import { shops, type FittedSites } from './shops';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -416,8 +416,10 @@ function tourville(site: Site) {
     prop(far, { kind: 0, at: [x, z], height: 12 + 2.11 * Math.sin(z), angle: 0 }, 0, true, 1.39);
 }
 
-export default (base: Sites): Sites => ({
+export default (base: Sites): FittedSites => ({
   ...base,
+  districtReach: 198,
+  keepDistantBands: true,
   canopy([x, z]) {
     // V20, V1770 and V2590. Wide crowns on the long double rows.
     if (z > 485 || x > 146 && z > 80) return 1.53;

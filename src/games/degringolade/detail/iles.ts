@@ -6,11 +6,13 @@ import { boxes, canopy, hospital, lemoine, saintMichel, tournelle } from './iles
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
-import { foot, shops } from './shops';
+import { foot, shops, type FittedSites } from './shops';
 import { pavement, treeBed } from './pavement';
 
-export default (base: Sites): Sites => ({
+export default (base: Sites): FittedSites => ({
   ...base,
+  districtReach: 198,
+  keepDistantBands: true,
   // Long diagonal to the eastern end of Notre-Dame across the Seine.
   hazeDensity: .00069,
   canopy([x, z]) {

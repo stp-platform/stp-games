@@ -325,6 +325,7 @@ const fittings = fixtures();
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites): FittedSites => ({
   ...base,
+  districtReach: 198,
   shopfronts: fronts,
   paving(station) {
     if (station < 615 || station > 1270) return 'fan';

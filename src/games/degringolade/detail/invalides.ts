@@ -1,0 +1,161 @@
+import { dim, hex, type Paint } from '../../../cities/mason';
+import type { Site } from '../../../cities/street';
+import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
+import type { Sites } from '../parts/streets/part';
+
+type Wall = ReturnType<typeof frame>;
+const lead = hex(0x34435c), darkGold = hex(0xa76e24), leaf = hex(0xffda72);
+const iron = hex(0x202825), ochre = hex(0xb49c7b), clipped = hex(0x42562b);
+
+function statue(site: Site, f: Wall, u: number, h: number, d: number, s: number, paint: Paint) {
+  site.m.turn((j, i) => j === 0 || i === 3 ? dim(paint, .69) : paint, f.at(u, h, d),
+    [[s * .22, 0], [s * .16, .13 * s], [s * .11, .47 * s], [s * .17, .72 * s],
+      [s * .063, .8 * s], [s * .1, .93 * s], [0, s]], 6);
+  f.bar(paint, u - .15 * s, h + .72 * s, d, u + .1 * s, h + .47 * s, d + .17 * s, .082 * s);
+}
+
+// DV-L. Blue lead between the gilded ribs, raised cartouches, a
+// projecting gallery and the separate ball beneath the cross.
+function lantern(site: Site, y: number, x: number, z: number) {
+  const { m } = site, centre = [x, y, z] as const;
+  m.use('satin');
+  const shell: [number, number][] = [[13.79, 48.86], [13.5, 54], [12.26, 59], [9.91, 64.44], [6.52, 69], [4.48, 71.42]];
+  m.turn((_, i) => i % 4 === 0 || i % 4 === 3 ? darkGold : lead, centre, shell, 64);
+  row(16, 360, a => {
+    const f = frame(site, x, y, z, a);
+    for (const [h, d, r] of [[52.56, 13.76, .9], [57.31, 12.96, .82], [61.87, 11.29, .67], [66.27, 8.88, .48]]) {
+      m.turn(leaf, f.at(0, h, d), [[0, -1.23 * r], [.96 * r, -.1], [.68 * r, .4], [0, r]], 5);
+      for (const k of sides) f.bar(gilt, k * .18, h - .82, d + .09, k * 1.4 * r, h + .61, d - .21, .27);
+    }
+    f.box(gilt, 0, 72.1, 4.29, .51, 1.87, .63);
+    f.box(iron, 0, 74.63, 4.48, .11, 1.34, .13);
+  });
+  m.turn((i) => i % 2 ? darkGold : leaf, centre, [[4.32, 71.1], [4.7, 72.93], [5.18, 73.34],
+    [5.17, 73.95], [4.14, 74.24]], 24);
+  m.turn(iron, centre, [[4.54, 75.15], [4.54, 75.31]], 24);
+  row(8, 360, a => {
+    const f = frame(site, x, y, z, a);
+    for (const k of sides) m.turn(gilt, f.at(k * 1.23, 0, 3.3), [[.32, 74.29], [.21, 74.62], [.19, 80.1], [.34, 80.52]], 6);
+    for (let i = 0; i < 6; i++) {
+      const p = (j: number) => f.at(1.11 * Math.cos(j * Math.PI / 6), 79.32 + 1.21 * Math.sin(j * Math.PI / 6), 3.49);
+      m.bar(leaf, p(i), p(i + 1), .24);
+    }
+    f.box(gilt, 0, 81.17, 3.32, 3.24, .52, 1.4);
+    statue(site, f, 1.38, 81.42, 3.19, 2.19, leaf);
+    f.bar(gilt, 0, 84.01, 3.41, 0, 96.73, .52, .2);
+  });
+  m.turn(lead, centre, [[3.14, 84.31], [.59, 96.82], [0, 97.47]], 8);
+  m.turn(gilt, centre, [[.43, 96.6], [1.32, 97.38], [1.32, 98.4], [0, 99.37]], 12);
+  m.use('stone');
+}
+
+function drums(site: Site, y: number, x: number, z: number) {
+  row(16, 360, a => {
+    const f = frame(site, x, y, z, a);
+    for (const [h, r, width] of [[29.44, 16.4, 2.58], [40.67, 15.41, 2.56]]) {
+      for (const k of sides) f.box(trim, k * width / 2, h + 2.96, r, .23, 5.88, .57, 'lrf');
+      f.box(shade, 0, h - .13, r, width + .88, .48, .96);
+      f.box(recess, 0, h + 2.68, r - .08, width - .21, 5.68, .14, 'f');
+      f.box(ochre, 0, h + 2.76, r + .01, .11, 5.64, .14, 'lrf');
+    }
+    f.box(trim, 0, 36, 16.55, 3.47, .44, 1.16);
+    f.box(shade, 0, 39.82, 16.06, 6.17, .45, .83);
+    f.box(trim, 0, 47.2, 15.61, 4.52, .32, .76);
+    f.box(dim(gilt, .84), 3.05, 49.11, 15.07, .22, 2.43, .21);
+  });
+}
+
+function portico(site: Site, y: number, x: number, z: number, a: number) {
+  const f = frame(site, x, y, z, a);
+  for (let i = 0; i < 5; i++) f.box(limestone, 0, .17 + i * .29, 28.17 - i * .34, 22.9, .32, 3.17);
+  for (const k of sides) {
+    for (const h of [3.16, 16.11]) {
+      const u = 13.63 * k;
+      for (const j of sides) {
+        f.box(trim, u + j * 2.13, h + 3.72, 25.36, .44, 7.69, .81);
+        f.box(limestone, u + j * 3.97, h + 4.09, 25.21, 1.19, 10.92, .78);
+      }
+      f.box(shade, u, h + 7.84, 25.38, 5.66, .57, 1.87);
+      f.box(ochre, k * 5.11, h + 3.77, 25.38, 2.24, 7.5, .54);
+      statue(site, f, k * 5.11, h + .39, 25.87, 6.26, trim);
+    }
+    f.bar(trim, k * 10.69, 27.33, 28.4, 0, 31.56, 28.4, .67);
+    for (let i = 0; i < 6; i++) f.box(trim, k * (i + .5) * 1.49, 28.19, 28.11, .71, 2.14 - .32 * i, .54);
+  }
+  f.peak(ochre, 0, 27.15, 28.03, 10.7, 4.16);
+  row(30, 22, u => f.box(trim, u, 26.08, 28.07, .36, .56, .66, 'lrfd'));
+  for (const k of sides) row(7, 79, u => {
+    site.m.turn(clipped, f.at(k * 13.39, 0, 73 + u), [[1.51, 0], [1.53, .3], [.21, 4.35], [0, 4.4]], 9);
+  });
+}
+
+// W25614885, IV-P and IV-R. A horse facing right, in relief under
+// the round arch. The blank plinth rests on the upper window heads.
+function portal(site: Site, y: number) {
+  const f = frame(site, 20.5, y, 154.15, -175.75);
+  const { m } = site;
+  f.box(limestone, 0, 19.64, 4.72, 20.77, 10.47, .69);
+  for (const u of [-6.81, 0, 6.81]) {
+    f.box(recess, u, 17.85, 5.14, 3.08, 5.07, .14);
+    for (const k of sides) f.box(trim, u + k * 1.68, 17.84, 5.26, .31, 5.37, .58);
+    f.box(shade, u, 20.56, 5.22, 4.01, .41, .83);
+    f.box(ochre, u, 17.78, 5.32, .19, 5.01, .29);
+  }
+  const p = (i: number, r: number, d: number) => f.at(Math.cos(i * Math.PI / 24) * r, 20.26 + Math.sin(i * Math.PI / 24) * r, d);
+  for (let i = 0; i < 24; i++) {
+    m.face(ochre, f.out, f.at(0, 20.26, 5.14), p(i, 10.83, 5.14), p(i + 1, 10.83, 5.14));
+    m.face(i % 2 ? limestone : trim, f.out, p(i, 10.61, 5.51), p(i, 12, 5.87), p(i + 1, 12, 5.87), p(i + 1, 10.61, 5.51));
+    for (const r of [10.46, 12.03]) m.bar(trim, p(i, r, 5.86), p(i + 1, r, 5.86), .37);
+    m.face(slate, [0, 1, 0], p(i, 12, 5.87), p(i + 1, 12, 5.87), p(i + 1, 12, -3.08), p(i, 12, -3.08));
+  }
+  f.box(limestone, 0, 21.96, 5.42, 10.7, 1.48, .63);
+  for (const h of [21.1, 22.8]) f.box(trim, 0, h, 5.7, 11.4, .29, .86);
+  const relief = hex(0x83705c);
+  for (const k of sides) {
+    f.bar(relief, k * 1.69, 25.16, 5.72, k * 2.24, 24.12, 5.87, .48);
+    f.bar(relief, k * 2.24, 24.12, 5.87, k * 1.97, 22.92, 5.92, .34);
+    f.bar(relief, k * 1.42, 25.1, 6.03, k * 1.16, 23.88, 6.08, .32);
+  }
+  f.bar(relief, -2.09, 25.28, 5.46, 2.23, 25.47, 5.46, 1.63);
+  f.bar(relief, -1.93, 25.73, 5.61, -3.25, 23.39, 5.69, .52);
+  f.bar(relief, 1.83, 25.21, 5.83, 2.57, 27.16, 5.83, 1);
+  f.bar(relief, 2.31, 27.18, 5.88, 3.71, 26.6, 5.88, .72);
+  statue(site, f, 0, 25.9, 5.95, 3.27, shade);
+  f.bar(shade, 0, 28.17, 6.14, -1.84, 27.17, 6.41, .4);
+  f.bar(shade, 0, 26.52, 6.45, .91, 24.69, 6.74, .53);
+  for (const k of sides) {
+    for (const u of [4.98, 10.3]) m.turn(limestone, f.at(k * u, 0, 5.75), [[.87, 0], [.61, 1.61], [.59, 20.32], [.92, 20.86]], 8);
+    row(8, 69, u => m.turn(clipped, f.at(k * 24.56, 0, 49 + u), [[1.66, 0], [1.59, 1.32], [0, 4.87]], 8));
+  }
+}
+
+function pavilion(site: Site, y: number, x: number, z: number) {
+  const f = frame(site, x, y, z, 4.25);
+  f.box(limestone, 0, 3.67, .08, 6.64, 7.42, .64);
+  f.box(recess, 0, 2.89, .42, 1.87, 2.43, .12);
+  for (const k of sides) f.box(trim, k * 1.06, 2.89, .46, .22, 2.83, .61);
+  row(7, 1.78, u => f.box(iron, u, 2.91, .64, .067, 2.51, .09));
+  f.box(iron, 0, 5.76, .46, .72, .48, .13);
+  for (const h of [1.47, 4.25, 6.87, 7.33]) f.box(trim, 0, h, .38, h < 5 ? 2.56 : 7.09, .24, .88);
+  f.roof(shade, 0, 7.43, -3.19, 7.06, 7.11, 1.36, .31, .32);
+  f.bar(ochre, -1.34, 8.89, -3.13, 1.12, 9.37, -3.13, .64);
+}
+
+export default (base: Sites): Sites => ({
+  ...base,
+  sites: base.sites.map((mark, i) => ({
+    ...mark,
+    draw(site, y, parts, rings, fronts) {
+      mark.draw(site, y, parts, rings, fronts);
+      if (site.detail < 2) return;
+      if (i === 0) {
+        const [, x, z, , , , , a] = parts[0];
+        lantern(site, y, x, z);
+        drums(site, y, x, z);
+        portico(site, y, x, z, a);
+        pavilion(site, y, 26.13, 507.23);
+        pavilion(site, y, -38.29, 502.38);
+      } else if (i === 1) portal(site, y);
+    },
+  })),
+});

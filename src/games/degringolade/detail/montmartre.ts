@@ -1,0 +1,147 @@
+import { dim, hex, type Paint } from '../../../cities/mason';
+import type { Site } from '../../../cities/street';
+import { frame, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
+import type { Sites } from '../parts/streets/part';
+
+type Wall = ReturnType<typeof frame>;
+const iron = hex(0x242b29), pine = hex(0x495931), white = hex(0xfff6dc);
+const timber = hex(0x705238), walnut = hex(0x352924), blue = hex(0x193043);
+
+function hedge(site: Site, f: Wall, u: number, h: number, d: number, width: number) {
+  f.box(pine, u, h, d, width, .55, .63);
+  row(Math.ceil(width * 4), width, (x, i) => {
+    const r = .21 + .073 * Math.cos(i * 2.74);
+    site.m.turn(dim(pine, .72 + .13 * (i % 5)), f.at(u + x, h + .12 * Math.sin(i * 7), d + .27),
+      [[0, -.31], [r, -.14], [r * .87, .29], [0, .44]], 4);
+  });
+}
+
+function arch(site: Site, f: Wall, y: number, r: number, d: number, depth: number, paint: Paint) {
+  const n = 20;
+  for (let i = 0; i < n; i++) {
+    const p = (j: number, radius: number, z: number) => f.at(radius * Math.cos(j * Math.PI / n), y + radius * Math.sin(j * Math.PI / n), z);
+    site.m.face(paint, f.out, p(i, r, d), p(i + 1, r, d), p(i + 1, r + .39, d), p(i, r + .39, d));
+    site.m.face(dim(paint, .61), [0, -1, 0], p(i, r, d), p(i + 1, r, d), p(i + 1, r, d - depth), p(i, r, d - depth));
+    site.m.face(dim(paint, .84), [0, 1, 0], p(i, r + .39, d), p(i + 1, r + .39, d), p(i + 1, r + .39, d - depth), p(i, r + .39, d - depth));
+    for (const a of [r + .04, r + .35]) site.m.bar(trim, p(i, a, d + .025), p(i + 1, a, d + .025), .055);
+  }
+}
+
+// CRadet, MR-2, D0458. Follow the diagonal wall between the two
+// shopfronts, separate from the centre and the bearing of the windmill.
+function gate(site: Site, y: number) {
+  const f = frame(site, 171.635, y, -170.893, -28.83);
+  f.box(blue, 0, 1.55, .32, 7.12, 3.61, .46);
+  f.box(recess, 0, 1.72, .63, 2.32, 3.71, .17);
+  f.box(walnut, 0, .07, .91, 1.94, .16, .71);
+  for (const k of sides) {
+    f.box(limestone, k * 2.56, .32, .58, 2.11, 1.21, .64);
+    f.box(trim, k * 2.56, .92, .65, 2.11, .11, .68);
+    f.box(white, k * 1.23, 1.37, 1, .62, 2.97, .92);
+    for (const h of [.23, 1.04, 2.72]) f.box(trim, k * 1.23, h, 1.07, .69, .12, 1.04);
+    f.box(shade, k * 1.22, 1.74, 1.468, .38, .88, .04, 'f');
+    f.box(limestone, k * 1.22, 1.74, 1.496, .31, .77, .02, 'f');
+    row(12, 1.97, u => f.box(iron, k * (2.57 + u), 1.95, .79, .032, 2.04, .042, 'lrf'));
+    for (const h of [1.17, 2.54, 2.85]) f.box(iron, k * 2.57, h, .78, 2.05, .06, .07);
+    f.box(iron, k * 1.41, .46, 2.13, .095, 1.03, .1);
+    site.m.turn(iron, f.at(k * 1.41, .96, 2.13), [[.08, 0], [.08, .12], [0, .17]], 6);
+    hedge(site, f, k * 2.56, 2.98, .82, 2.13);
+  }
+  arch(site, f, 2.78, .94, 1.51, .91, white);
+  for (let i = 0; i < 15; i++) {
+    const t = i * Math.PI / 14;
+    hedge(site, f, 1.57 * Math.cos(t), 2.93 + 1.44 * Math.sin(t), 1, .31);
+  }
+  const shop = frame(site, 165.093, y, -167.167, 7.15);
+  shop.box(blue, 0, 1.57, .17, 4.47, 3.57, .56);
+  row(3, 4.22, u => {
+    shop.box(iron, u, 1.58, .46, 1.17, 2.22, .13);
+    shop.box(blue, u, 2.02, .54, 1.22, .081, .1);
+  });
+  shop.box(trim, 0, 3.27, .35, 4.58, .24, .67);
+  hedge(site, shop, 0, 3.66, .19, 4.46);
+}
+
+// Keep the four original lattice sails and pivots. The rear stairs and
+// galleries are specific to the Blute-Fin (MB-AR), not the Radet.
+function joinery(site: Site, f: Wall, w: number, d: number, base: number, h: number, radet: boolean) {
+  site.m.use('wood');
+  const top = base + h;
+  for (const k of sides) {
+    row(17, d, (z, i) => f.box(dim(timber, (radet ? 1.34 : .84) + .06 * (i % 4)), k * (w / 2 + .07),
+      base + h / 2, z, .09, h, d / 18, 'lrfb'));
+    f.box(walnut, k * w / 2, base + h / 2, d / 2 + .07, .14, h, .14);
+    f.bar(walnut, k * (w / 2 + .22), top, d * .54, 0, top + (radet ? 1.81 : 2.31), d * .38, .12);
+    f.bar(timber, k * w / 2, top - 1.23, d * .52, 0, top + .21, d * .63, .12);
+    for (let i = 0; i < 8; i++) {
+      const t = i / 8;
+      f.box(dim(walnut, 1.28 + .13 * (i % 2)), k * (w * .54 + .07) * (1 - t),
+        top + t * (radet ? 1.8 : 2.3), 0, .28, .13, (d + .43) * (1 - .31 * t), 'lrfu');
+    }
+  }
+  for (const r of [.27, .17, .097]) f.box(r === .17 ? shade : iron, 0, top + .29, d / 2 + 1.43 - r, 2 * r, 2 * r, .19);
+  if (radet) return;
+  for (const [high, back] of [[base + 1.76, -d / 2], [top + 1.88, -.72]]) {
+    f.box(timber, 0, high, back - .56, 3.37, .19, 1.26, 'lrfubd');
+    row(18, 3.37, u => f.box(timber, u, high + .47, back - 1.14, .049, .94, .061));
+    f.box(walnut, 0, high + .96, back - 1.14, 3.44, .094, .11);
+  }
+  for (const k of sides) f.bar(timber, k * .61, base + 2.42, -2.6, k * .61, base + .53, -3.92, .11);
+  for (let i = 0; i < 10; i++) f.box(timber, 0, base + 1.69 - .19 * i, -2.54 - .15 * i, 1.23, .12, .21);
+  site.m.turn(hex(0x798957), f.at(0, base - .38), [[2.73, 0], [3.27, .03], [3.27, .37], [0, .39]], 24);
+  hedge(site, f, 0, .27, 3.46, 5.75);
+}
+
+function fountain(site: Site, y: number) {
+  const f = frame(site, 317.19, y, -127.4, 16.6);
+  const { m } = site;
+  f.box(hex(0xceaaa0), 0, 3.4, .22, 3.61, 7.01, .58);
+  if (site.detail < 2) return;
+  f.box(shade, 0, 3.62, .53, 2.39, 3.95, .15);
+  arch(site, f, 4.65, 1.21, 1.15, .62, limestone);
+  for (const k of sides) f.box(limestone, k * 1.43, 2.26, .79, .39, 4.83, .69);
+  for (const h of [1.54, 4.68, 6.49]) f.box(trim, 0, h, .79, 3.58, .19, .96);
+  for (let i = 0; i < 5; i++) f.box(limestone, 0, 1.12 - i * .24, 1.33 + i * .17, 3.61, .28, 1.32);
+  m.turn(limestone, f.at(0, 1.23, 1.33), [[.81, 0], [1.24, .31], [1.28, .43], [0, .43]], 8);
+  m.turn(iron, f.at(0, 1.68, 1.14), [[.48, 0], [.17, .32], [.15, .69], [.55, 1.04],
+    [.68, 1.58], [.73, 1.71], [.4, 1.91], [.35, 2.15], [.52, 2.21], [0, 2.21]], 16);
+  for (const k of sides) for (let i = 0; i < 8; i++) {
+    const p = (j: number) => f.at(k * (.46 + .38 * Math.cos(j * Math.PI / 4)), 3.74 + .47 * Math.sin(j * Math.PI / 4), 1.14);
+    m.bar(iron, p(i), p(i + 1), .12);
+  }
+  f.bar(slate, 0, 3.03, 1.75, 0, 3.03, 1.98, .13);
+  f.bar(hex(0x91b8c4), 0, 3.03, 1.98, 0, 1.62, 2.13, .038);
+}
+
+// SC-2, Sacree. Only the lanterns and upper drum clear the real
+// skyline. Keep the mapped sight line intervals on the original site.
+function lanterns(site: Site) {
+  for (const [x, z, h, r] of [[604.3, -93.8, 73, 2.54], [591.49, -79.2, 46, 1.43],
+    [618.7, -80.94, 46, 1.43], [617.47, -108.67, 46, 1.43], [588.78, -106.55, 46, 1.43]]) {
+    const y = 39 + h;
+    site.m.turn(recess, [x, y, z], [[r, .24], [r * .94, r * 1.77], [0, r * 1.77]], 10);
+    site.m.turn(white, [x, y, z], [[r * 1.22, r * 1.69], [r * 1.04, r * 2.33], [r * .71, r * 2.81], [0, r * 3.33]], 10);
+    row(10, Math.PI * 2, a => site.m.box(white, [x + Math.sin(a) * r, y + r * .88, z + Math.cos(a) * r], [r * .23, r * 1.93, r * .23]));
+  }
+  for (const h of [90.6, 93, 96.34]) site.m.turn(trim, [604.3, h, -93.8], [[11.15, -.47], [11.31, 0], [10.12, .38]], 24);
+  row(32, 360, a => {
+    const f = frame(site, 604.3, 93.36, -93.8, a);
+    f.box(recess, 0, 1.24, 10.38, 1.58, 2.45, .14, 'f');
+    f.box(white, .89, 1.24, 10.42, .33, 2.78, .47, 'lrf');
+  });
+}
+
+export default (base: Sites): Sites => ({
+  ...base,
+  sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
+    ...mark,
+    draw(site, y, parts, rings, fronts) {
+      mark.draw(site, y, parts, rings, fronts);
+      if (i === 2) return lanterns(site);
+      if (site.detail < 2) return;
+      const [, x, z, w, d, h, foot] = parts[1];
+      joinery(site, frame(site, x, y, z, i ? -31.4 : 6.74), w, d, foot, h, i === 1);
+      if (i === 1) gate(site, y);
+    },
+  })), { at: [317.19, -127.4], reach: 124, draw: fountain }],
+});

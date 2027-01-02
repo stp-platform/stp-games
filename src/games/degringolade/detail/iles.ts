@@ -3,6 +3,8 @@ import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { palace, theatre, townHall } from './iles/quays';
 import { boxes, hospital, tournelle } from './iles/river';
+import { fronts } from './ilesShops';
+import { shops } from './shops';
 import { pavement, treeBed } from './pavement';
 
 export default (base: Sites): Sites => ({
@@ -10,6 +12,7 @@ export default (base: Sites): Sites => ({
   furniture: treeBed,
   banks(add, road) {
     base.banks?.(add, road);
+    shops([add, road], fronts);
     add([333.02, 395.75], tournelle);
     add([253.81, -80.27], boxes);
     add([-78.9, 245.95], terrace);

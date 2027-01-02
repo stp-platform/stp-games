@@ -9,8 +9,8 @@ const timber = hex(0x705238), walnut = hex(0x352924), blue = hex(0x193043);
 
 function hedge(site: Site, f: Wall, u: number, h: number, d: number, width: number) {
   f.box(pine, u, h, d, width, .55, .63);
-  row(Math.ceil(width * 4), width, (x, i) => {
-    const r = .21 + .073 * Math.cos(i * 2.74);
+  row(Math.ceil(width * 2.4), width, (x, i) => {
+    const r = .31 + .073 * Math.cos(i * 2.74);
     site.m.turn(dim(pine, .72 + .13 * (i % 5)), f.at(u + x, h + .12 * Math.sin(i * 7), d + .27),
       [[0, -.31], [r, -.14], [r * .87, .29], [0, .44]], 4);
   });
@@ -33,6 +33,15 @@ function gate(site: Site, y: number) {
   const f = frame(site, 171.635, y, -170.893, -28.83);
   f.box(blue, 0, 1.55, .32, 7.12, 3.61, .46);
   f.box(recess, 0, 1.72, .63, 2.32, 3.71, .17);
+  for (const k of sides) {
+    f.box(blue, k * .52, 1.36, .91, .84, 2.71, .15);
+    f.box(hex(0x35373a), k * .52, 1.74, 1, .71, 1.69, .081);
+    f.box(walnut, k * .52, .57, 1, .68, .49, .074);
+    f.box(hex(0x996b3f), k * .21, 1.01, 1.07, .037, .43, .12);
+  }
+  f.box(trim, 0, 2.76, .92, 2.18, .16, .47);
+  row(13, 1.86, u => f.box(iron, u, 3.19, 1, .054, 1.14 - u * u, .064));
+  f.box(hex(0x762e2b), 0, .17, 1.22, 1.72, .05, 1.19);
   f.box(walnut, 0, .07, .91, 1.94, .16, .71);
   for (const k of sides) {
     f.box(limestone, k * 2.56, .32, .58, 2.11, 1.21, .64);
@@ -60,6 +69,26 @@ function gate(site: Site, y: number) {
   });
   shop.box(trim, 0, 3.27, .35, 4.58, .24, .67);
   hedge(site, shop, 0, 3.66, .19, 4.46);
+  for (const k of sides) {
+    hedge(site, f, 2.77 * k, 1.04, 1.08, 1.37);
+    f.box(blue, 2.52 * k, .58, 1.16, 1.69, .74, .11);
+  }
+}
+
+// The pollarded branches stand in front of both mills in the winter
+// references. Keep clear of the gate and the outer edge of the road.
+function planeTree(f: Wall, u: number, d: number, h: number) {
+  const bark = hex(0x554838);
+  f.bar(bark, u, -.42, d, u - .21, h * .33, d + .08, .41);
+  for (const k of sides) {
+    const tip = u + k * h * .17, middle = u + k * h * .12;
+    f.bar(bark, u - .21, h * .31, d, middle, h * .54, d - k * .13, .28);
+    f.bar(bark, middle, h * .54, d - k * .13, tip, h * .86, d + k * .4, .18);
+    for (const t of sides) {
+      f.bar(bark, tip, h * .84, d + k * .4, tip + t * h * .09, h, d + k * .61, .078);
+      f.bar(bark, middle, h * .54, d - k * .13, middle + t * h * .15, h * .68, d - t, .1);
+    }
+  }
 }
 
 // Keep the four original lattice sails and pivots. The rear stairs and
@@ -80,7 +109,10 @@ function joinery(site: Site, f: Wall, w: number, d: number, base: number, h: num
     }
   }
   for (const r of [.27, .17, .097]) f.box(r === .17 ? shade : iron, 0, top + .29, d / 2 + 1.43 - r, 2 * r, 2 * r, .19);
-  if (radet) return;
+  if (radet) {
+    planeTree(f, -3.61, 5.78, 8.95);
+    return;
+  }
   for (const [high, back] of [[base + 1.76, -d / 2], [top + 1.88, -.72]]) {
     f.box(timber, 0, high, back - .56, 3.37, .19, 1.26, 'lrfubd');
     row(18, 3.37, u => f.box(timber, u, high + .47, back - 1.14, .049, .94, .061));
@@ -89,7 +121,17 @@ function joinery(site: Site, f: Wall, w: number, d: number, base: number, h: num
   for (const k of sides) f.bar(timber, k * .61, base + 2.42, -2.6, k * .61, base + .53, -3.92, .11);
   for (let i = 0; i < 10; i++) f.box(timber, 0, base + 1.69 - .19 * i, -2.54 - .15 * i, 1.23, .12, .21);
   site.m.turn(hex(0x798957), f.at(0, base - .38), [[2.73, 0], [3.27, .03], [3.27, .37], [0, .39]], 24);
-  hedge(site, f, 0, .27, 3.46, 5.75);
+  site.m.use('stone');
+  f.box(shade, 0, -1.44, 5.53, 18.4, 4.43, 1.28);
+  f.box(trim, 0, .82, 5.56, 18.6, .22, 1.57);
+  f.box(pine, 0, -.41, 2.61, 17.9, 2.18, 5.72);
+  for (const k of sides) {
+    hedge(site, f, k * 4.47, 1.07, 4.77, 9.02);
+    planeTree(f, k * 4.53, 5.35, 8.27);
+    planeTree(f, k * 7.18, 3.49, 9.74);
+    for (const h of [1.29, 1.68]) f.box(iron, k * 4.5, h, 5.89, 9, .06, .074);
+    row(20, 9, u => f.box(iron, k * (4.5 + u), 1.41, 5.89, .067, 1.08, .081, 'lrf'));
+  }
 }
 
 function fountain(site: Site, y: number) {

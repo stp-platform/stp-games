@@ -30,7 +30,7 @@ export const fr = {
   riderArrows: { previous: 'Personnage précédent', next: 'Personnage suivant' },
   courseArrows: { previous: 'Piste précédente', next: 'Piste suivante' },
   courses: { 'corne-bleue': 'La Corne bleue', 'pre-des-ballons': 'Le pré des ballons' },
-  courseDetails: { 'corne-bleue': '1 960 m · Moyenne', 'pre-des-ballons': '1 800 m · Facile' },
+  courseDetails: { 'corne-bleue': '1960 m · Moyenne', 'pre-des-ballons': '1800 m · Facile' },
   meadowTips: { fork: 'Crête à gauche, bosses à droite', jump: 'Double saut entre les nacelles !' },
   selection: 'Choisis ton personnage et ta piste',
   back: 'Retour au jeu',

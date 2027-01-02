@@ -221,8 +221,8 @@ export function Selection({ entry, options, age, onClose, onStart }: ComponentPr
           best && texts.best(texts.seconds(best.time), draft.aide !== 'non' && draft.vitesse !== 'fou')].filter(Boolean).join(' · ')}</p>
         : <p>{step === 'vehicle' ? texts.handling[karts[index]] : texts.powers[pilots[index]]}</p>}
       {race && !young && circuit === 'paris' && <small>{texts.credit}</small>}
-      {surveyed && <small>{texts.streets.timing}
-        {typicalWindows(circuit) && <><br />{texts.streets.windows}</>}
+      {surveyed && <small>{words.timing}
+        {typicalWindows(circuit) && <><br />{words.windows}</>}
         <br />{mapCredit}
       </small>}
     </div>

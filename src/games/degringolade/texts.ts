@@ -10,8 +10,7 @@ export interface Texts {
   /** Whom the map comes from: a duty of its licence. */
   credit: string;
   streets: {
-    credit: string; data: string; sources: string; timing: string; windows: string;
-    directions: Record<string, string>;
+    credit: string; data: string; sources: string;
   };
   summary: string;
   learning: string;
@@ -77,27 +76,24 @@ export const fr: Texts = {
   title: 'Gomme brûlée',
   credit: 'Source : IGN, BD TOPO®, 15 septembre 2026, Licence Ouverte 2.0. Données modifiées, parcours adapté.',
   streets: {
-    directions: { 'Avenue des Champs-Élysées': 'Avenue des Champs-Élysées' },
     credit: '© les contributeurs d’OpenStreetMap · ODbL 1.0',
     data: 'Télécharger les données adaptées (connexion requise)',
     sources: 'Paris · Comment les décors sont faits',
-    timing: 'Sans record ni fantôme de course',
-    windows: 'Fenêtres types sur les façades sans photo',
   },
   summary: 'Pilote ton kart dans Paris, sur la plage, dans la jungle ou au col au couchant. Glisse, lance tes gadgets et esquive les coups des autres.',
   learning: 'On apprend à regarder loin devant, à choisir sa ligne et à sentir le bon moment.',
   rules: [
-    'Ton bolide accélère tout seul. Pose le pouce et tire du côté où tu veux aller. Un geste vif et court tourne un peu.',
-    ['Dans un virage, tiens Glisse avec l’autre pouce, puis lâche : tu es lancé. D’un seul pouce : tape deux fois et garde-le posé, puis lève-le. Toucher Glisse un instant fait une petite glissade.', 'Au clavier : les flèches tournent, Espace tenu fait glisser. Lâche Espace : tu es lancé.'],
+    'Le kart accélère seul. Tire le pouce du côté voulu. Un geste bref tourne un peu.',
+    ['En virage, tiens Glisse de l’autre pouce puis relâche pour accélérer. À un pouce, tape deux fois, tiens puis lève. Un appui bref sur Glisse fait une petite glissade.', 'Les flèches tournent. Tiens Espace pour glisser, relâche pour accélérer.'],
     'Plus la glissade est longue, plus elle lance : les étincelles passent du bleu au vert, puis au rose.',
     ['Les cubes donnent un gadget : touche son bouton, ou pousse vite ton pouce vers le haut sans le lever.', 'Les cubes donnent un gadget : la touche X le lance.'],
     'En l’air, demande une glissade : une figure réussie te relance à l’arrivée.',
     'Les chevrons rouges au sol te lancent, et les écrous augmentent ta vitesse.',
-    'À la plage et dans la jungle, le tremplin saute par-dessus l’eau si tu vas vite. À sa gauche, les planches passent toujours.',
-    'Chaque glissade remplit le pouvoir de ton pilote. Quand il est prêt, son bouton s’allume.',
+    'À la plage et dans la jungle, prends le tremplin à pleine vitesse ou les planches à gauche.',
+    'Glisse pour charger ton pouvoir. Son bouton s’allume quand il est prêt.',
     'Un parapluie ouvert arrête un coup, même celui d’un pouvoir. Les autres t’attendent un peu, et la chance aide les derniers.',
     'Sur les circuits avec record, tu peux courir contre le fantôme de ta meilleure course. Les temps avec et sans aide sont séparés.',
-    'Au départ, pose le pouce juste avant le feu vert pour partir plus vite. La course fait trois tours, ou un seul.',
+    'Pose le pouce juste avant le feu vert pour accélérer. Joue un ou trois tours.',
   ],
   options: { circuit: 'Circuit', look: 'Décor de Paris', level: 'Vitesse', laps: 'Course', pilot: 'Pilote', kart: 'Bolide', side: 'Boutons', drive: 'Conduite', help: 'Aide' },
   drives: { pouce: 'Pouce', boutons: 'Deux boutons', expert: 'Expert' },
@@ -187,27 +183,24 @@ export const en: Texts = {
   title: 'Burnt Rubber',
   credit: 'Source: IGN, BD TOPO®, 15 September 2026, Open Licence 2.0. Data changed, route adapted.',
   streets: {
-    directions: { 'Avenue des Champs-Élysées': 'Champs-Elysees' },
     credit: '© OpenStreetMap contributors · ODbL 1.0',
     data: 'Download the adapted map data (internet required)',
     sources: 'Paris · How the scenery was made',
-    timing: 'No saved time or race ghost',
-    windows: 'Typical windows on buildings without photos',
   },
   summary: 'Race through Paris, along the beach, into the jungle or over the mountain pass at sunset. Drift, use gadgets and dodge your rivals’ tricks.',
   learning: 'You learn to look far ahead, to choose your line and to feel the right moment.',
   rules: [
-    'Your racer speeds up by itself. Put your thumb down and pull to the side you want to go. A quick short swipe turns a little.',
-    ['In a bend, hold Slide with the other thumb, then let go: off you go. With one thumb: tap twice and keep it down, then lift it. A short touch on Slide gives a small slide.', 'On a keyboard: the arrows steer, hold Space to slide. Let go of Space: off you go.'],
+    'The kart accelerates on its own. Pull your thumb to steer. A short swipe turns a little.',
+    ['Hold Slide with your other thumb in a bend, then release to boost. With one thumb, double-tap, hold, then lift. A quick press of Slide gives a short slide.', 'Arrows steer. Hold Space to slide and release to boost.'],
     'The longer the slide, the stronger the boost: the sparks turn from blue to green, then to pink.',
     ['The cubes hold a gadget: touch its button, or push your thumb up quickly without lifting it.', 'The cubes hold a gadget: the X key uses it.'],
     'In the air, ask for a slide: a good trick gives you a boost when you land.',
     'The red chevrons on the ground give a boost, and the nuts raise your speed.',
-    'At the beach and in the jungle, the ramp jumps over the water if you are fast. On its left, the planks always get you across.',
-    'Each slide fills the power of your driver. When it is ready, its button lights up.',
+    'At the beach and in the jungle, take the ramp at speed or use the planks on the left.',
+    'Slide to charge your power. Its button lights up when ready.',
     'An open umbrella stops one blow, even from a power. The others wait for you a little, and luck helps the last ones.',
     'On tracks with records, race the ghost of your best run. Times with and without help are kept separately.',
-    'At the start, put your thumb down just before the green light to leave faster. A race has three laps, or one.',
+    'Put your thumb down just before green for a faster start. Race one or three laps.',
   ],
   options: { circuit: 'Track', look: 'Paris scenery', level: 'Speed', laps: 'Race', pilot: 'Driver', kart: 'Racer', side: 'Buttons', drive: 'Driving', help: 'Help' },
   drives: { pouce: 'Thumb', boutons: 'Two buttons', expert: 'Expert' },

@@ -114,11 +114,11 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
     let flags = 2 ** 22;
     const base = (await choice.prepare(async name => {
       const part = await section(name);
-      if (name !== id + '-rues0') return part;
-      const rows = structuredClone(part) as (unknown[][] | null)[];
+      if (name !== id + '-plan') return part;
+      const [map, rows] = structuredClone(part) as [unknown, (unknown[][] | null)[]];
       const first = rows.find(row => row?.length)!;
       first[0][9] = flags;
-      return rows;
+      return [map, rows];
     }))!;
     for (flags of [2 ** 22, -1, .5]) {
       expect(await base.refine!()).toBeUndefined();

@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { language, speak } from '../../core/i18n';
 import { createCity, SHARE } from '../../cities/city';
 import { cap, Mason } from '../../cities/mason';
 import { advance, createRecordingRenderer, createTestContext, testTheme } from '../../core/testing';
@@ -12,6 +13,7 @@ import { ETOILE, finishes, review, streetSections, typicalWindows } from './prev
 import { etoileDetail, simpleStreetSections, streetIds, streetFinishes } from './streetChoices';
 import { localReview } from './review/local';
 import { en, fr } from './texts';
+import { en as chooserEn, fr as chooserFr } from './selection/words';
 import * as memory from './memory';
 import { courses as facadeCourses } from './parts/streets/building';
 import { course } from './parts/streets/course';
@@ -59,8 +61,8 @@ it('offers every surveyed course and keeps individual sections out of the choose
   expect(parts.only!.filter(id => id === circuit.id)).toEqual([ETOILE]);
   expect(typicalWindows(ETOILE)).toBe(true);
   expect(part.theme.id).toBe('streetsDetail');
-  expect(fr.streets.timing).toMatch(/Sans record/);
-  expect(en.streets.timing).toMatch(/No saved time/);
+  expect(chooserFr.timing).toMatch(/Sans record/);
+  expect(chooserEn.timing).toMatch(/No saved time/);
   expect(fr.streets.data).toContain('connexion requise');
   expect(en.streets.data).toContain('internet required');
   expect(game.meta.parts?.variants?.only).toContain('paris1900');
@@ -320,14 +322,24 @@ it('warns both inside and outside drivers before Marceau and holds a completed s
   const race = createRace({ circuit: circuit.id, level: 'normal', karts: grid, laps: 3, seed: 217 }, track);
   const turns = circuit.streets!.turns;
   const turn = turns.find(([, , name]) => name === 'Avenue Marceau')!;
-  expect(fr.streets.directions[turns[0][2]]).toBe('Avenue des Champs-Élysées');
-  expect(en.streets.directions[turns[0][2]]).toBe('Champs-Elysees');
   expect(turn[1]).toBe(1);
   expect(turn[0]).toBeGreaterThan(950);
   expect(turn[0]).toBeLessThan(965);
   const r = createRecordingRenderer(view);
   const free = { ...view, x: 0, y: 0 };
   const splits: number[] = [];
+  const originalLanguage = language;
+  try {
+    race.karts[0].s = turns[0][0] - 22;
+    for (const [lang, label] of [['fr', 'Avenue des Champs-Élysées'], ['en', 'Champs-Elysees']] as const) {
+      speak(lang);
+      r.reset();
+      dial(track, turns, race, 0, splits)(r, free);
+      expect(r.texts()).toContain(label);
+    }
+  } finally {
+    speak(originalLanguage);
+  }
   const draw = dial(track, turns, race, 0, splits);
   for (const d of [-8, 8]) for (const approach of [68, 22]) {
     r.reset();

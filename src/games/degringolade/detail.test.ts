@@ -14,10 +14,11 @@ import { buildTrack } from './track';
 
 const view = { width: 412, height: 915 };
 
-for (const id of ['etoile', 'opera'] as const) {
+for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides'] as const) {
   const name = `paris-${id}` as const;
   const base = await section(name + '-sites') as Sites;
-  const packet = assemble(await Promise.all([section(name + '-0'), section(name + '-1')]) as Sections);
+  const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
+  const packet = assemble(await Promise.all(blocks.map(i => section(name + '-' + i))) as Sections);
   const detailed = await detail(id, base);
   const part = streets(name, packet, undefined, detailed);
   const track = buildTrack(part.circuit);

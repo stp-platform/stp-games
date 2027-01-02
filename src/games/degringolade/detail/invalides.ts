@@ -471,6 +471,7 @@ export default (base: Sites): FittedSites => ({
   ...base,
   districtReach: 198,
   keepDistantBands: true,
+  shopfronts: fronts,
   canopy([x, z]) {
     // V20, V1770 and V2590. Wide crowns on the long double rows.
     if (z > 485 || x > 146 && z > 80) return 1.53;

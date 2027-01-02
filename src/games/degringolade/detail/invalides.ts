@@ -6,7 +6,7 @@ import { prop } from '../parts/streets/street';
 import { texture } from '../parts/streets/surfaces';
 import { roadway } from './ground';
 import { fronts } from './invalidesShops';
-import { pavement, treeBed } from './pavement';
+import { pavement, placement, treeBed } from './pavement';
 import { shops } from './shops';
 import { returns } from './returns';
 
@@ -407,7 +407,7 @@ export default (base: Sites): Sites => ({
   },
   banks(add, road) {
     base.banks?.(add, road);
-    add([-152.2, -465.2], pontDesInvalides);
+    add([-152.2, -465.2], placement('furniture', pontDesInvalides));
     shops([add, road], fronts);
     pavement([add, road], [
       // Tour-Maubourg. Cross-braced rails at the two café corners.

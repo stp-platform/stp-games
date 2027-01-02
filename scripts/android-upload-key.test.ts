@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '..');
@@ -64,12 +64,68 @@ if (args[0] === 'secret' && args[1] === 'set') {
 } else process.exit(1);
 `;
 
+const callback = String.raw`
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const [command, source, dest, ...extra] = process.argv.slice(2);
+const ram = path.dirname(dest);
+if (extra.length || !/^\/dev\/shm\/stp-android-upload\.[a-zA-Z0-9]+$/.test(ram) ||
+    fs.statSync(ram).mode % 512 !== 448 || process.env.TMPDIR !== ram) process.exit(1);
+fs.writeFileSync(process.env.FAKE_RAM, ram);
+const write = bytes => fs.writeFileSync(dest, bytes, { mode: 0o600 });
+const read = () => fs.readFileSync(source);
+const key = Buffer.alloc(32); // A test key for the fake callback only.
+if (command === 'restore') {
+  const encrypted = read();
+  const decrypt = crypto.createDecipheriv('aes-256-gcm', key, encrypted.subarray(0, 12));
+  decrypt.setAuthTag(encrypted.subarray(12, 28));
+  write(Buffer.concat([decrypt.update(encrypted.subarray(28)), decrypt.final()]));
+  process.exit(0);
+}
+if (path.dirname(source) !== ram || !fs.statSync(source).isFile()) process.exit(1);
+switch (process.env.FAKE_BACKUP) {
+  case 'failure': write('partial'); process.exit(7);
+  case 'missing': break;
+  case 'empty': write(''); break;
+  case 'mode': write('wrong mode'); fs.chmodSync(dest, 0o644); break;
+  case 'directory': fs.mkdirSync(dest, { mode: 0o700 }); break;
+  case 'symlink': fs.symlinkSync(source, dest); break;
+  case 'copy': write(read()); break;
+  case 'marker': write('different bytes followed by stp-android-upload-v2'); break;
+  case 'password': {
+    const password = spawnSync('tar', ['-xOf', source, '--', 'store-password']);
+    if (password.status !== 0) process.exit(1);
+    write(Buffer.concat([Buffer.from('different bytes '), password.stdout]));
+    break;
+  }
+  case 'changed': fs.appendFileSync(source, 'changed'); write('fake ciphertext'); break;
+  case 'interrupt': process.kill(process.ppid, 'SIGTERM'); setInterval(() => {}, 1000); break;
+  default: {
+    const proof = spawnSync('bash', ['-eo', 'pipefail', '-c', [
+      'tar -xOf "$1" -- upload.p12 > proof.p12',
+      'tar -xOf "$1" -- store-password > proof-password',
+      'openssl pkcs12 -in proof.p12 -passin file:proof-password -nocerts -noenc | openssl pkey -pubout > proof-key',
+      'openssl pkcs12 -in proof.p12 -passin file:proof-password -clcerts -nokeys | openssl x509 -pubkey -noout | cmp - proof-key',
+    ].join('\n'), 'proof', source], { cwd: ram, stdio: 'ignore' });
+    if (proof.status !== 0) process.exit(1);
+    const nonce = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', key, nonce);
+    const ciphertext = Buffer.concat([cipher.update(read()), cipher.final()]);
+    write(Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]));
+    if (process.env.FAKE_BACKUP === 'policy-changed') {
+      const state = JSON.parse(fs.readFileSync(process.env.FAKE_GH_STATE, 'utf8'));
+      state.branches = [];
+      fs.writeFileSync(process.env.FAKE_GH_STATE, JSON.stringify(state));
+    }
+  }
+}
+`;
+
 const fixtures: string[] = [];
 afterEach(() => {
-  for (const directory of fixtures.splice(0)) {
-    spawnSync('gpgconf', ['--homedir', join(directory, 'gpg'), '--kill', 'all']);
-    rmSync(directory, { recursive: true, force: true });
-  }
+  for (const directory of fixtures.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
 
 function fixture() {
@@ -77,26 +133,35 @@ function fixture() {
   mkdirSync(folder, { recursive: true });
   const directory = mkdtempSync(join(folder, 'a-key-'));
   fixtures.push(directory);
-  const bin = join(directory, 'bin'), home = join(directory, 'gpg');
+  const bin = join(directory, 'bin');
   mkdirSync(bin);
-  mkdirSync(home, { mode: 0o700 });
   writeFileSync(join(bin, 'gh.cjs'), gh, { mode: 0o600 });
-  writeFileSync(join(bin, 'gh'), '#!/bin/sh\nexec node "$(dirname "$0")/gh.cjs" "$@"\n', { mode: 0o700 });
-  // The fixture stands in for an owner directory outside the checkout. No real GitHub CLI is on its command path.
-  writeFileSync(join(bin, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
+  writeFileSync(join(bin, 'callback.cjs'), callback, { mode: 0o600 });
+  const executable = (name: string, body: string) => {
+    const file = join(bin, name);
+    writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o700 });
+    return file;
+  };
+  executable('gh', 'exec node "$(dirname "$0")/gh.cjs" "$@"');
+  // The fixture stands in for an owner directory outside the checkout. Its fake gh saves metadata only.
+  executable('git', 'exit 1');
+  // The keys are throw-away. Exercise the handoff on the real tmpfs even on a test host with swap.
+  executable('findmnt', 'printf "%s\\n" rw,noswap');
+  const backupCommand = executable('backup mock', 'exec node "$(dirname "$0")/callback.cjs" backup "$@"');
+  const restoreCommand = executable('restore mock', 'exec node "$(dirname "$0")/callback.cjs" restore "$@"');
   const signingScript = join(directory, 'upload.sh');
   copyFileSync(join(root, 'scripts/android-upload-key.sh'), signingScript);
   const stateFile = join(directory, 'state.json');
   const state = () => JSON.parse(readFileSync(stateFile, 'utf8')) as { environment: boolean; branches: string[]; secrets: string[]; enabled: boolean };
   const write = (value: ReturnType<typeof state>) => writeFileSync(stateFile, JSON.stringify(value));
   write({ environment: false, branches: [], secrets: [], enabled: false });
-  const passphrase = join(directory, 'test-phrase');
-  writeFileSync(passphrase, 'throw-away test passphrase\n', { mode: 0o600 });
   const backupDirectory = join(directory, 'keys');
-  const backup = join(backupDirectory, 'upload-backup.gpg');
+  const backup = join(backupDirectory, 'upload-backup.sae1');
   const cert = join(backupDirectory, 'upload-certificate.pem');
-  const args = [backupDirectory, '--passphrase-file', passphrase];
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GNUPGHOME: home, FAKE_GH_STATE: stateFile };
+  const args = [backupDirectory, '--backup-command', backupCommand];
+  const recovery = [backupDirectory, '--restore-command', restoreCommand];
+  const ramLog = join(directory, 'last-ram-directory');
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH_STATE: stateFile, FAKE_RAM: ramLog };
   const run = (args: string[], more: Record<string, string> = {}) => spawnSync('bash', [signingScript, ...args], {
     env: { ...env, ...more }, encoding: 'utf8', timeout: 12_000,
   });
@@ -106,28 +171,28 @@ function fixture() {
     return result.stdout;
   };
   const setup = () => { pass(['environment']); pass(['setup', ...args]); };
-  return { run, pass, setup, state, write, args, backup, backupDirectory, cert, env, passphrase, bin };
+  const cleaned = () => {
+    const ram = readFileSync(ramLog, 'utf8');
+    expect(basename(ram)).toMatch(/^stp-android-upload\./);
+    expect(existsSync(ram)).toBe(false);
+  };
+  return { run, pass, setup, state, write, args, recovery, backup, backupDirectory, cert, cleaned, ramLog, executable };
 }
 
-it('backs up one RSA 2048 PKCS12 key, stores four secrets, then enables signing separately', () => {
+it('saves an RSA 2048 PKCS12 recovery archive, stores four secrets, then enables signing separately', () => {
   const f = fixture();
   f.setup();
+  f.cleaned();
   expect(f.state()).toEqual({ environment: true, branches: ['main\tbranch'], secrets: signing, enabled: false });
-  expect(readdirSync(f.backupDirectory).sort()).toEqual(['upload-backup.gpg', 'upload-certificate.pem']);
+  expect(readdirSync(f.backupDirectory).sort()).toEqual(['upload-backup.sae1', 'upload-certificate.pem']);
   expect(statSync(f.backup).mode & 0o777).toBe(0o600);
   expect(statSync(f.cert).mode & 0o777).toBe(0o600);
-  const verified = spawnSync('bash', ['-eo', 'pipefail', '-c', String.raw`
-    gpg --batch --no-tty --pinentry-mode loopback --passphrase-file "$1" --decrypt "$2" 2>/dev/null |
-      { read -r version; read -r password; read -r store; [[ $version == stp-android-upload-v1 ]];
-        builtin printf '%s' "$store" | openssl base64 -d -A |
-          openssl pkcs12 -nocerts -noenc -passin fd:3 3< <(builtin printf '%s\n' "$password") |
-          openssl pkey -pubout | openssl pkey -pubin -text_pub -noout; }
-  `, 'proof', f.passphrase, f.backup], { env: f.env, encoding: 'utf8' });
-  expect(verified.status).toBe(0);
-  expect(verified.stdout).toContain('2048 bit');
-  const cert = spawnSync('openssl', ['x509', '-in', f.cert, '-noout', '-subject'], { encoding: 'utf8' });
+  const cert = spawnSync('openssl', ['x509', '-in', f.cert, '-noout', '-subject', '-text'], { encoding: 'utf8' });
+  expect(cert.status).toBe(0);
   expect(cert.stdout).toMatch(/CN\s*=\s*16987231 Canada Inc\./);
-  f.pass(['enable', ...f.args]);
+  expect(cert.stdout).toMatch(/Public-Key: \(2048 bit\)/);
+  f.pass(['enable', ...f.recovery]);
+  f.cleaned();
   expect(f.state().enabled).toBe(true);
   const status = f.pass(['status']);
   expect(status.trim().split('\n').map(row => row.split('\t')[0])).toEqual(['games-android', ...signing, 'ANDROID_SIGNING']);
@@ -144,6 +209,16 @@ it('refuses setup when a signing secret already exists', () => {
   expect(existsSync(f.backupDirectory)).toBe(false);
 });
 
+it('refuses setup while the signing variable is already set', () => {
+  const f = fixture();
+  f.pass(['environment']);
+  f.write({ ...f.state(), enabled: true });
+  const result = f.run(['setup', ...f.args]);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('ANDROID_SIGNING already exists');
+  expect(existsSync(f.backupDirectory)).toBe(false);
+});
+
 it('refuses a deployment rule that allows anything other than main', () => {
   const f = fixture();
   f.write({ ...f.state(), environment: true, branches: ['main\tbranch', '*\ttag'] });
@@ -152,39 +227,130 @@ it('refuses a deployment rule that allows anything other than main', () => {
   expect(existsSync(f.backupDirectory)).toBe(false);
 });
 
-it('keeps only the encrypted backup and public certificate when a secret upload fails, then resumes', () => {
+it.each([
+  ['stat reports a missing mount', 'exit 1'],
+  ['stat reports a disk filesystem', 'echo ext2/ext3'],
+])('refuses to start when %s', (_, reply) => {
+  const f = fixture();
+  f.pass(['environment']);
+  f.executable('stat', `if [ "$1" = -f ]; then ${reply}; fi\nexec /usr/bin/stat "$@"`);
+  const failed = f.run(['setup', ...f.args]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('memory-backed /dev/shm');
+  expect(existsSync(f.backupDirectory)).toBe(false);
+  expect(existsSync(f.ramLog)).toBe(false);
+  expect(f.state().secrets).toEqual([]);
+});
+
+it('refuses a backup command that is not executable', () => {
+  const f = fixture();
+  f.pass(['environment']);
+  const failed = f.run(['setup', ...f.args.slice(0, -1), f.backup]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('absolute path to an executable file');
+  expect(existsSync(f.backupDirectory)).toBe(false);
+});
+
+it('refuses tmpfs with active swap before creating a key', () => {
+  const f = fixture();
+  f.pass(['environment']);
+  f.executable('findmnt', 'printf "%s\\n" rw');
+  f.executable('awk', 'if [ "$2" = /proc/swaps ]; then exit 1; fi\nexec /usr/bin/awk "$@"');
+  const failed = f.run(['setup', ...f.args]);
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('Active swap could write /dev/shm to disk');
+  expect(existsSync(f.backupDirectory)).toBe(false);
+  expect(existsSync(f.ramLog)).toBe(false);
+  expect(f.state().secrets).toEqual([]);
+});
+
+it.each([
+  ['failure', 'backup command failed'],
+  ['missing', 'nonempty, owner-owned regular file'],
+  ['empty', 'nonempty, owner-owned regular file'],
+  ['mode', 'mode 0600'],
+  ['directory', 'regular file'],
+  ['symlink', 'regular file'],
+  ['copy', 'identical to the clear archive'],
+  ['marker', 'clear archive or credential marker'],
+  ['password', 'clear archive or credential marker'],
+  ['changed', 'changed the recovery archive'],
+])('refuses a bad backup output (%s) before sending secrets', (behavior, message) => {
+  const f = fixture();
+  f.pass(['environment']);
+  const failed = f.run(['setup', ...f.args], { FAKE_BACKUP: behavior });
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain(message);
+  expect(f.state().secrets).toEqual([]);
+  expect(readdirSync(f.backupDirectory)).toEqual([]);
+  f.cleaned();
+});
+
+it('erases the clear archive when interrupted while waiting for backup', () => {
+  const f = fixture();
+  f.pass(['environment']);
+  const interrupted = f.run(['setup', ...f.args], { FAKE_BACKUP: 'interrupt' });
+  expect(interrupted.status).toBe(143);
+  expect(f.state().secrets).toEqual([]);
+  expect(readdirSync(f.backupDirectory)).toEqual([]);
+  f.cleaned();
+});
+
+it('rechecks main-only protection after backup and before handing over secrets', () => {
+  const f = fixture();
+  f.pass(['environment']);
+  const failed = f.run(['setup', ...f.args], { FAKE_BACKUP: 'policy-changed' });
+  expect(failed.status).toBe(1);
+  expect(failed.stderr).toContain('exactly the main branch');
+  expect(failed.stderr).toContain('Encrypted backup remains');
+  expect(f.state().secrets).toEqual([]);
+  expect(existsSync(f.backup)).toBe(true);
+  f.cleaned();
+});
+
+it('keeps the backup and public certificate after partial upload and resumes with the same key', () => {
   const f = fixture();
   f.pass(['environment']);
   const failed = f.run(['setup', ...f.args], { FAKE_GH_FAIL: 'ANDROID_KEY_ALIAS' });
   expect(failed.status).toBe(1);
-  expect(failed.stderr).toContain('Verified encrypted backup remains');
+  expect(failed.stderr).toContain('Encrypted backup remains');
+  expect(failed.stderr).toContain(`resume ${f.backupDirectory} --restore-command`);
   expect(failed.stderr).toContain('Protected secret present: ANDROID_STORE_PASSWORD');
   expect(failed.stderr).not.toContain('Protected secret present: ANDROID_KEY_ALIAS');
   expect(f.state().secrets).toEqual(signing.slice(0, 2));
   expect(f.state().enabled).toBe(false);
+  f.cleaned();
   const backup = readFileSync(f.backup);
-  f.pass(['resume', ...f.args]);
+  const cert = readFileSync(f.cert);
+  rmSync(f.cert);
+  f.pass(['resume', ...f.recovery]);
+  f.cleaned();
   expect(f.state().secrets).toEqual(signing);
   expect(readFileSync(f.backup).equals(backup)).toBe(true);
+  expect(readFileSync(f.cert).equals(cert)).toBe(true);
 }, 20_000);
 
-it('refuses a backup that cannot be decrypted and sends no secrets', () => {
+it('refuses a backup that fails authentication during recovery or enable', () => {
   const f = fixture();
-  const fakeGpg = join(f.bin, 'gpg');
-  writeFileSync(fakeGpg, '#!/bin/sh\ncase " $* " in *" --decrypt "*) exit 1;; esac\nexec /usr/bin/gpg "$@"\n');
-  chmodSync(fakeGpg, 0o700);
-  f.pass(['environment']);
-  const failed = f.run(['setup', ...f.args]);
-  expect(failed.status).toBe(1);
-  expect(failed.stderr).toContain('Backup did not decrypt');
+  f.setup();
+  f.write({ ...f.state(), secrets: [] });
+  const damaged = readFileSync(f.backup);
+  damaged[15] ^= 1;
+  writeFileSync(f.backup, damaged);
+  for (const step of ['resume', 'enable']) {
+    const failed = f.run([step, ...f.recovery]);
+    expect(failed.status).toBe(1);
+    expect(failed.stderr).toContain('failed to authenticate or recover the backup');
+    f.cleaned();
+  }
   expect(f.state().secrets).toEqual([]);
-  expect(readdirSync(f.backupDirectory)).toEqual([]);
-}, 15_000);
+  expect(f.state().enabled).toBe(false);
+});
 
 it('undo disables signing first and removes GitHub settings while preserving the backup', () => {
   const f = fixture();
   f.setup();
-  f.pass(['enable', ...f.args]);
+  f.pass(['enable', ...f.recovery]);
   expect(f.pass(['undo'])).toContain('does not cancel runs, recall signed artifacts, unregister a Play key, or erase local backups');
   expect(f.state()).toEqual({ environment: false, branches: [], secrets: [], enabled: false });
   expect(existsSync(f.backup)).toBe(true);

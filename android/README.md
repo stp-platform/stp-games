@@ -113,42 +113,59 @@ Locally, with JDK 21 and Gradle, run `node scripts/android-games.mjs check` and
 The owner has approved creation. Swarm reads the script and then runs it on the owner’s machine
 with `gh` authenticated for repository settings. One RSA 2048 upload key with certificate common
 name **16987231 Canada Inc.** will serve all three apps. Google still generates a separate Play
-app-signing key for each package. The script uses OpenSSL, GnuPG, Git and GitHub CLI. Google
+app-signing key for each package. The script uses OpenSSL for key generation, plus Git and GitHub CLI. Google
 requires an RSA upload key of at least 2048 bits, and JDK 21 `jarsigner` reads PKCS12.
 [Google Play Help](https://support.google.com/googleplay/android-developer/answer/9842756) · [JDK 21 jarsigner manual](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jarsigner.html)
 
-Use the owner’s GPG fingerprint, with the corresponding private key available for verification.
-Run from the checkout. The protected environment is a separate step before key generation.
+Run from the checkout. Use a writable RAM filesystem at `/dev/shm`. With active swap, use a
+`noswap` tmpfs or ramfs. Supply the absolute paths to swarm’s backup and restore executables.
 
 ```sh
 bash scripts/android-upload-key.sh environment --reviewer rhanka
-bash scripts/android-upload-key.sh setup "$HOME/.stp-android-upload" --recipient "$OWNER_GPG_FINGERPRINT"
+bash scripts/android-upload-key.sh setup "$HOME/.stp-android-upload" --backup-command /absolute/path/to/sae1-backup
 bash scripts/android-upload-key.sh status
-bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --recipient "$OWNER_GPG_FINGERPRINT"
+bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
 ```
 
 1. `environment` configures the exact `main` branch policy and reads it back. The selected reviewer
    must be a verified repository owner. GitHub plan restrictions on required reviewers are reported.
-2. `setup` creates a new private directory outside Git and `/tmp`, containing only
-   `upload-backup.gpg` and the public `upload-certificate.pem`, both `0600`. It compares the
-   SHA-256 of the decrypted stream with the original before sending the four secrets over standard
-   input. The raw key, passwords and unwrapped PKCS12 stay in memory and pipes. The two PKCS12 password
-   secrets carry the same generated password because this store uses one password.
-3. `status` prints names and dates only. Copy `upload-backup.gpg` to separate owner-controlled
-   storage and keep access to its decryption key before the next step. Keep the public certificate
-   for Play upload-key registration and recovery.
-4. `enable` opens the backup again, checks the four secrets and the exact `main` policy, then sets
-   `ANDROID_SIGNING=enabled`. Manual dispatch on `main` with one app remains mandatory.
+2. `setup` creates the key, password and recovery tar in a fresh `0700` directory under `/dev/shm`.
+   It calls the backup executable directly and waits for it to finish. On success, `setup` saves
+   `upload-backup.sae1` and the public `upload-certificate.pem` in the new owner directory outside
+   Git and `/tmp`, both `0600`. Then it sends the four GitHub secrets over standard input. Both
+   password secrets carry the generated PKCS12 password. The RAM files are removed on exit,
+   including on error, interrupt, hangup or termination.
+3. `status` prints names and dates. Copy the encrypted backup to separate owner-controlled
+   storage and keep access to swarm’s decryption key. The public certificate is for Play
+   upload-key registration and recovery.
+4. `enable` authenticates and recovers the original backup into RAM, checks the public certificate,
+   confirms the four secret names and checks the exact `main` policy before setting
+   `ANDROID_SIGNING=enabled`. The workflow requires a manual dispatch on `main` with one app.
 
-For passphrase encryption, replace `--recipient "$OWNER_GPG_FINGERPRINT"` on both commands with
-`--passphrase-file /absolute/path/to/private-passphrase`. Provide an owner-controlled `0600` or
-`0400` file outside Git and `/tmp`, keep the passphrase in the owner’s password manager and remove
-the input file after use. The script reads that file through a descriptor and does not modify it.
+The backup executable receives two arguments in order, the clear tar path and a fresh ciphertext
+destination. Both are in the private RAM directory. It must write the encrypted archive with mode
+`0600`, authenticate and read it back itself, and exit successfully only after checking that the
+original tar is recoverable. The script checks that the output is present, nonempty, differs from the
+tar, has mode `0600`, and contains no clear archive markers. Authentication is the adapter’s
+responsibility. Swarm’s `janitor/archive-stream.mjs` takes four arguments and streams to object
+storage, so swarm supplies an executable with this two-path contract. The restore executable receives
+the saved ciphertext path and a fresh RAM destination for the original tar bytes. It authenticates
+the ciphertext before returning a `0600` tar there. The executables must keep clear data within
+the supplied RAM directory and keep secrets out of logs. Their standard output and error are suppressed
+by the script. The script sets `TMPDIR` to the RAM directory.
 
-If secret installation stops after backup verification, use `status`, then replace `setup` with
-`resume` and use the original directory and encryption option. Resume installs the same four
-secrets from the original encrypted backup. If backup verification failed, no secrets were sent.
-Retry with a new directory or remove the empty directory before retrying.
+If secret installation fails after the backup is saved, keep the original directory and use these
+commands. `resume` installs the same four secrets and recreates a missing public certificate.
+
+```sh
+bash scripts/android-upload-key.sh status
+bash scripts/android-upload-key.sh resume "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+bash scripts/android-upload-key.sh status
+bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+```
+
+If the backup check fails, the script sends no secrets. Retry with a new directory or remove the
+empty owner directory before retrying.
 
 To disable signing and remove the GitHub setup, run `bash scripts/android-upload-key.sh undo`.
 It removes the repository variable first, then the four secrets and the dedicated environment.

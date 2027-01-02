@@ -4,7 +4,7 @@ set +x
 set -euo pipefail
 umask 077
 ulimit -c 0
-unset GH_DEBUG password keystore private_key plain
+unset GH_DEBUG TAR_OPTIONS
 export GH_PROMPT_DISABLED=1
 
 repo=stp-platform/stp-games
@@ -98,165 +98,245 @@ private_path() {
   fi
   printf '%s/%s\n' "${parent%/}" "$name"
 }
+private_directory() {
+  [[ -d $directory && ! -L $directory && -O $directory && $(stat -c '%a' -- "$directory") == 700 ]] ||
+    fail 'Use the original owner-only directory (mode 0700).'
+}
+
 private_file() {
-  local mode
-  [[ -f $1 && ! -L $1 && -O $1 && -s $1 ]] || fail 'A required private file is missing or unsafe.'
-  mode=$(stat -c '%a' -- "$1" 2>/dev/null || stat -f '%Lp' "$1") || fail 'Cannot inspect private file permissions.'
-  [[ $mode == 600 || $mode == 400 ]] || fail 'Private input files must have mode 0600 or 0400.'
+  [[ -f $1 && ! -L $1 && -O $1 && -s $1 && $(stat -c '%a' -- "$1") == 600 ]]
 }
 
-encrypt() {
-  if [[ $protection == --recipient ]]; then
-    gpg --no-options --batch --no-tty --trust-model always --recipient "$credential" --encrypt 2>/dev/null
-  else
-    gpg --no-options --batch --no-tty --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3 \
-      --cipher-algo AES256 --symmetric 3< "$credential" 2>/dev/null
+ram_dir=''
+pending_backup=''
+callback_pid=''
+backup_saved=false
+installing=false
+archive_entries=(android-upload-format upload.p12 key-alias store-password key-password)
+archive_version=stp-android-upload-v2
+
+cleanup() {
+  local result=$? present name
+  if [[ -n $callback_pid ]]; then
+    kill -KILL "$callback_pid" 2>/dev/null || :
+    wait "$callback_pid" 2>/dev/null || :
+  fi
+  if [[ -n $ram_dir ]]; then rm -rf -- "$ram_dir"; fi
+  if [[ -n $pending_backup ]]; then
+    if [[ ! -e $pending_backup ]] && private_file "$backup"; then backup_saved=true; fi
+    rm -f -- "$pending_backup"
+  fi
+  if (( result == 0 )) || [[ $installing != true ]]; then return; fi
+  if [[ $backup_saved != true ]]; then
+    printf '%s\n' 'No credentials were sent. If an empty owner directory remains, remove it before retrying setup.' >&2
+    return
+  fi
+  printf 'Encrypted backup remains at %s.\n' "$backup" >&2
+  if [[ -f $certificate_file ]]; then printf 'Public certificate remains at %s.\n' "$certificate_file" >&2; fi
+  printf 'To resume with the original key, run:\n  bash %q status\n  bash %q resume %q --restore-command /absolute/path/to/sae1-restore\n' \
+    "$0" "$0" "$directory" >&2
+  if present=$(secret_names_present); then
+    for name in "${secret_names[@]}"; do
+      if contains "$name" "$present"; then printf 'Protected secret present: %s\n' "$name" >&2; fi
+    done
   fi
 }
-decrypt() {
-  if [[ $protection == --recipient ]]; then
-    gpg --no-options --batch --no-tty --decrypt "$1" 2>/dev/null
-  else
-    gpg --no-options --batch --no-tty --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3 \
-      --decrypt "$1" 3< "$credential" 2>/dev/null
+
+open_ram() {
+  local filesystem options
+  filesystem=$(stat -f -c '%T' -- /dev/shm 2>/dev/null) || fail 'A memory-backed /dev/shm is required.'
+  [[ -d /dev/shm && ! -L /dev/shm && ( $filesystem == tmpfs || $filesystem == ramfs ) ]] ||
+    fail 'A memory-backed /dev/shm is required.'
+  if [[ $filesystem == tmpfs ]]; then
+    options=$(findmnt -n -o FS-OPTIONS --target /dev/shm 2>/dev/null) ||
+      fail 'Cannot read the /dev/shm mount options.'
+    if [[ ,$options, != *,noswap,* ]]; then
+      awk 'NR > 1 { exit 1 } END { if (NR == 0) exit 1 }' /proc/swaps ||
+        fail 'Active swap could write /dev/shm to disk. Use a noswap tmpfs or ramfs at /dev/shm.'
+    fi
   fi
+  trap cleanup EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  ram_dir=$(mktemp -d /dev/shm/stp-android-upload.XXXXXXXXXX 2>/dev/null) ||
+    fail 'Cannot create a private directory in /dev/shm.'
+  [[ $(stat -c '%a' -- "$ram_dir") == 700 ]] || fail 'The RAM directory must have mode 0700.'
+  export TMPDIR=$ram_dir
+  archive=$ram_dir/credentials.tar
 }
 
-# Secret variables below are local to Bash. Builtin printf writes them to pipes, never an external argv.
-payload() { builtin printf '%s\n' stp-android-upload-v1 "$password" "$keystore"; }
-digest() { openssl dgst -sha256 -r; }
+run_callback() {
+  "$callback" "$1" "$2" </dev/null >/dev/null 2>&1 &
+  callback_pid=$!
+  local result=0
+  wait "$callback_pid" || result=$?
+  callback_pid=''
+  return "$result"
+}
 
-make_backup() {
-  local private_key expected actual
-  private_key=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null) || fail 'OpenSSL could not generate the upload key.'
-  certificate=$(openssl req -new -x509 -config /dev/null -sha256 -days 10000 -subj '/CN=16987231 Canada Inc.' \
+make_archive() {
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$ram_dir/key.pem" 2>/dev/null ||
+    fail 'OpenSSL could not generate the upload key.'
+  openssl req -new -x509 -config /dev/null -sha256 -days 10000 -subj '/CN=16987231 Canada Inc.' \
     -addext 'basicConstraints=critical,CA:FALSE' -addext 'keyUsage=critical,digitalSignature' -addext 'extendedKeyUsage=codeSigning' \
-    -key /dev/fd/3 3< <(builtin printf '%s\n' "$private_key") 2>/dev/null) || fail 'OpenSSL could not create the upload certificate.'
-  password=$(openssl rand -hex 32) || fail 'OpenSSL could not generate the store password.'
-  keystore=$(openssl pkcs12 -export -name "$alias" -inkey /dev/fd/3 -in /dev/fd/4 -passout fd:5 \
-    3< <(builtin printf '%s\n' "$private_key") 4< <(printf '%s\n' "$certificate") \
-    5< <(builtin printf '%s\n' "$password") 2>/dev/null | openssl base64 -A) || fail 'OpenSSL could not create the PKCS12 store.'
-  unset private_key
-  partial=$(mktemp "$directory/.upload-backup.XXXXXXXX") || fail 'Cannot create the encrypted backup file.'
-  expected=$(payload | digest) || fail 'Cannot digest the signing material.'
-  payload | encrypt > "$partial" || fail 'Backup encryption failed.'
-  actual=$(decrypt "$partial" | digest) || fail 'Backup did not decrypt. No secrets were sent.'
-  [[ $expected == "$actual" ]] || fail 'The decrypted backup digest did not match. No secrets were sent.'
-  chmod 600 -- "$partial"
-  mv -- "$partial" "$backup"
-  partial=''
-  verified=true
+    -key "$ram_dir/key.pem" -out "$ram_dir/certificate.pem" 2>/dev/null ||
+    fail 'OpenSSL could not create the upload certificate.'
+  openssl rand -hex -out "$ram_dir/random" 32 || fail 'OpenSSL could not generate the store password.'
+  tr -d '\n' < "$ram_dir/random" > "$ram_dir/store-password"
+  cp -- "$ram_dir/store-password" "$ram_dir/key-password"
+  printf '%s' "$alias" > "$ram_dir/key-alias"
+  printf '%s\n' "$archive_version" > "$ram_dir/android-upload-format"
+  openssl pkcs12 -export -name "$alias" -inkey "$ram_dir/key.pem" -in "$ram_dir/certificate.pem" \
+    -passout "file:$ram_dir/store-password" -out "$ram_dir/upload.p12" 2>/dev/null ||
+    fail 'OpenSSL could not create the PKCS12 store.'
+  rm -- "$ram_dir/key.pem" "$ram_dir/random"
+  tar -cf "$archive" -C "$ram_dir" -- "${archive_entries[@]}" || fail 'Cannot assemble the recovery archive.'
+  (cd -- "$ram_dir" && rm -- certificate.pem "${archive_entries[@]}")
 }
 
-load_backup() {
-  local plain version
-  private_file "$backup"
-  plain=$(decrypt "$backup") || fail 'Cannot decrypt the encrypted backup.'
-  IFS=$'\n' read -r -d '' version password keystore < <(builtin printf '%s\0' "$plain") || fail 'Cannot parse the encrypted backup.'
-  unset plain
-  [[ $version == stp-android-upload-v1 && $password =~ ^[0-9a-f]{64}$ && $keystore =~ ^[A-Za-z0-9+/]+={0,2}$ ]] ||
-    fail 'The decrypted backup has an invalid format.'
-  certificate=$(builtin printf '%s' "$keystore" | openssl base64 -d -A |
-    openssl pkcs12 -passin fd:3 -clcerts -nokeys 3< <(builtin printf '%s\n' "$password") 2>/dev/null |
-    openssl x509 -outform PEM 2>/dev/null) || fail 'Cannot open the backed-up PKCS12 store.'
-  verified=true
-}
-
-require_certificate() {
-  [[ -f $certificate_file && ! -L $certificate_file && $(cat -- "$certificate_file") == "$certificate" ]] ||
-    fail 'The public certificate does not match this backup. Use resume to restore a missing certificate.'
-}
-
-write_certificate() {
-  if [[ -e $certificate_file || -L $certificate_file ]]; then
-    require_certificate
+check_ciphertext() {
+  local encrypted=$1
+  private_file "$encrypted" || fail 'Backup output must be a nonempty, owner-owned regular file with mode 0600.'
+  if cmp -s -- "$archive" "$encrypted"; then
+    fail 'Backup output is identical to the clear archive.'
   else
-    printf '%s\n' "$certificate" > "$certificate_file"
+    [[ $? == 1 ]] || fail 'Cannot compare the backup with the source archive.'
+  fi
+  {
+    printf '%s\n' "$archive_version" "${archive_entries[@]}" ustar "$alias" 'BEGIN PRIVATE KEY' 'BEGIN RSA PRIVATE KEY'
+    cat -- "$ram_dir/store-password"
+    printf '\n'
+  } > "$ram_dir/clear-markers"
+  if LC_ALL=C grep -aFq -f "$ram_dir/clear-markers" -- "$encrypted"; then
+    fail 'Backup output contains a clear archive or credential marker.'
+  else
+    [[ $? == 1 ]] || fail 'Cannot check the backup for clear markers.'
+  fi
+}
+
+save_backup() {
+  local candidate=$ram_dir/upload-backup.sae1 expected actual
+  expected=$(openssl dgst -sha256 < "$archive") || fail 'Cannot read the recovery archive.'
+  printf '%s\n' 'Waiting for the backup command to encrypt the recovery archive and verify its own copy.'
+  run_callback "$archive" "$candidate" || fail 'The backup command failed. No credentials were sent.'
+  actual=$(openssl dgst -sha256 < "$archive") || fail 'The backup command removed the recovery archive.'
+  [[ $expected == "$actual" ]] || fail 'The backup command changed the recovery archive.'
+  load_archive
+  check_ciphertext "$candidate"
+  pending_backup=$(mktemp "$directory/.upload-backup.XXXXXXXX") || fail 'Cannot stage the encrypted backup.'
+  cat -- "$candidate" > "$pending_backup" || fail 'Cannot copy the encrypted backup.'
+  cmp -s -- "$candidate" "$pending_backup" || fail 'The saved backup differs from the verified output.'
+  mv -T -- "$pending_backup" "$backup" || fail 'Cannot save the encrypted backup.'
+  backup_saved=true
+  pending_backup=''
+}
+
+load_archive() {
+  local entry expected actual
+  private_file "$archive" || fail 'The recovery archive must be a nonempty regular file with mode 0600.'
+  expected=$(printf '%s\n' "${archive_entries[@]}")
+  actual=$(tar -tf "$archive" 2>/dev/null) || fail 'The restored archive is unreadable.'
+  [[ $actual == "$expected" ]] || fail 'The restored archive has unexpected entries.'
+  for entry in "${archive_entries[@]}"; do
+    tar -xOf "$archive" -- "$entry" > "$ram_dir/$entry" 2>/dev/null || fail 'Cannot read a recovery archive entry.'
+  done
+  [[ $(cat -- "$ram_dir/android-upload-format") == "$archive_version" &&
+    $(cat -- "$ram_dir/key-alias") == "$alias" &&
+    $(stat -c '%s' -- "$ram_dir/store-password") == 64 ]] &&
+    LC_ALL=C grep -aExq '[a-f0-9]{64}' "$ram_dir/store-password" &&
+    cmp -s -- "$ram_dir/store-password" "$ram_dir/key-password" ||
+    fail 'The recovered upload key metadata is invalid.'
+  openssl pkcs12 -in "$ram_dir/upload.p12" -passin "file:$ram_dir/store-password" \
+    -clcerts -nokeys 2>/dev/null | openssl x509 -out "$ram_dir/certificate.pem" 2>/dev/null ||
+    fail 'The recovered PKCS12 store or its password is invalid.'
+}
+
+restore_backup() {
+  private_file "$backup" || fail 'The original encrypted backup is missing or does not have mode 0600.'
+  backup_saved=true
+  printf '%s\n' 'Waiting for the restore command to authenticate and recover the archive into RAM.'
+  run_callback "$backup" "$archive" || fail 'The restore command failed to authenticate or recover the backup.'
+  load_archive
+  check_ciphertext "$backup"
+}
+
+write_or_check_certificate() {
+  if [[ -e $certificate_file || -L $certificate_file || $1 == enable ]]; then
+    [[ -f $certificate_file && ! -L $certificate_file ]] && cmp -s -- "$ram_dir/certificate.pem" "$certificate_file" ||
+      fail 'The public certificate is missing or does not match this backup. Resume can restore a missing certificate.'
+  else
+    (set -C; cat -- "$ram_dir/certificate.pem" > "$certificate_file") ||
+      fail 'Cannot save the public certificate.'
   fi
 }
 
 set_secret() {
   local name=$1
   gh secret set "$name" --repo "github.com/$repo" --env "$environment" >/dev/null 2>&1 ||
-    fail "Could not set $name. Use status and resume with the same encrypted backup."
+    fail "Could not set $name."
 }
 
 credentials() {
-  [[ $# == 3 ]] || fail 'Expected an absolute directory and --recipient KEY_ID or --passphrase-file PATH.'
-  need openssl; need gpg; need git
+  local flag=$1
+  shift
+  [[ $# == 3 && $2 == "$flag" ]] || fail "Expected DIRECTORY $flag /absolute/path/to/executable."
+  need openssl; need git; need tar
+  [[ $3 == /* && -f $3 && -x $3 ]] || fail 'The callback must be an absolute path to an executable file.'
+  callback=$3
   directory=$(private_path "$1") || exit 1
-  protection=$2
-  case $protection in
-    --recipient)
-      [[ $3 =~ ^(0x)?[0-9A-Fa-f]{16,64}$ ]] || fail 'Use a long GPG key ID or fingerprint.'
-      credential=$3 ;;
-    --passphrase-file)
-      credential=$(private_path "$3") || exit 1
-      private_file "$credential" ;;
-    *) fail 'Choose --recipient or --passphrase-file.' ;;
-  esac
-  backup=$directory/upload-backup.gpg
+  backup=$directory/upload-backup.sae1
   certificate_file=$directory/upload-certificate.pem
 }
 
-report_install_exit() {
-  local result=$? present name
-  if [[ -n $partial ]]; then rm -f -- "$partial"; fi
-  if (( result == 0 )); then return; fi
-  if [[ $verified != true ]]; then
-    printf '%s\n' 'No credentials were sent by this attempt. Any earlier backup is untouched.' >&2
-    return
-  fi
-  printf '%s\n' "Verified encrypted backup remains at $backup." >&2
-  if [[ -f $certificate_file ]]; then printf '%s\n' "Public certificate remains at $certificate_file." >&2; fi
-  if present=$(secret_names_present); then
-    for name in "${secret_names[@]}"; do
-      if contains "$name" "$present"; then printf 'Protected secret present: %s\n' "$name" >&2; fi
-    done
-  else
-    printf '%s\n' 'Cannot confirm which protected secrets were set. Run status before resuming.' >&2
-  fi
+require_signing_disabled() {
+  local variables
+  variables=$(variable_names) || fail 'Cannot check the signing variable.'
+  ! contains ANDROID_SIGNING "$variables" || fail 'ANDROID_SIGNING already exists. Resolve it before installing signing material.'
 }
 
 install_credentials() {
-  local mode=$1 existing variables name
-  partial=''
-  verified=false
+  local mode=$1 flag=--restore-command existing name
   shift
-  credentials "$@"
+  if [[ $mode == setup ]]; then flag=--backup-command; fi
+  credentials "$flag" "$@"
   require_main
-  existing=$(secret_names_present) && variables=$(variable_names) || fail 'Cannot check existing signing settings.'
-  ! contains ANDROID_SIGNING "$variables" || fail 'ANDROID_SIGNING already exists. Resolve it before installing signing material.'
+  require_signing_disabled
   if [[ $mode == setup ]]; then
+    existing=$(secret_names_present) || fail 'Cannot check existing signing secrets.'
     for name in "${secret_names[@]}"; do
       ! contains "$name" "$existing" || fail "$name already exists. Use resume only with its original backup."
     done
-    mkdir -m 700 -- "$directory" || fail 'Setup requires a new private directory.'
   else
-    [[ -d $directory && ! -L $directory && -O $directory ]] || fail 'Resume requires the original private directory.'
-    chmod 700 -- "$directory"
+    private_directory
   fi
-  trap report_install_exit EXIT
-  if [[ $mode == setup ]]; then make_backup; else load_backup; fi
-  write_certificate
+  open_ram
+  installing=true
+  if [[ $mode == setup ]]; then
+    mkdir -m 700 -- "$directory" || fail 'Setup requires a new private directory.'
+    make_archive
+    save_backup
+  else
+    restore_backup
+  fi
+  write_or_check_certificate "$mode"
   require_main
-  builtin printf '%s' "$keystore" | set_secret ANDROID_KEYSTORE
-  builtin printf '%s' "$password" | set_secret ANDROID_STORE_PASSWORD
-  printf '%s' "$alias" | set_secret ANDROID_KEY_ALIAS
-  builtin printf '%s' "$password" | set_secret ANDROID_KEY_PASSWORD
-  unset keystore password
-  trap - EXIT
-  printf '%s\n' "Verified backup: $backup" "Public certificate: $certificate_file" 'Four protected secrets set. Signing still requires enable.'
+  require_signing_disabled
+  openssl base64 -A -in "$ram_dir/upload.p12" | set_secret ANDROID_KEYSTORE
+  set_secret ANDROID_STORE_PASSWORD < "$ram_dir/store-password"
+  set_secret ANDROID_KEY_ALIAS < "$ram_dir/key-alias"
+  set_secret ANDROID_KEY_PASSWORD < "$ram_dir/key-password"
+  printf '%s\n' "Encrypted backup: $backup" "Public certificate: $certificate_file" 'Four protected secrets set. Signing still requires enable.'
 }
 
 enable() {
   local existing name
-  credentials "$@"
+  credentials --restore-command "$@"
   require_main
-  [[ -d $directory && ! -L $directory && -O $directory ]] || fail 'Use the original private directory.'
-  load_backup
-  require_certificate
-  unset keystore password
+  private_directory
+  open_ram
+  restore_backup
+  write_or_check_certificate enable
   existing=$(secret_names_present) || fail 'Cannot list the environment secrets.'
   for name in "${secret_names[@]}"; do contains "$name" "$existing" || fail "Missing $name."; done
   require_main
@@ -306,5 +386,5 @@ case ${1:-} in
   setup|resume) install_credentials "$@" ;;
   enable) shift; enable "$@" ;;
   status|undo) [[ $# == 1 ]] || fail 'Unexpected argument.'; "$1" ;;
-  *) fail 'Usage: android-upload-key.sh environment | setup|resume|enable DIRECTORY --recipient KEY_ID | --passphrase-file PATH | status | undo' ;;
+  *) fail 'Usage: android-upload-key.sh environment | setup DIRECTORY --backup-command EXECUTABLE | resume|enable DIRECTORY --restore-command EXECUTABLE | status | undo' ;;
 esac

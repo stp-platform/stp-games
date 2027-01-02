@@ -55,16 +55,20 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.use('felt');
   const fan = paving === 'fan' || paving === 'granite', square = paving === 'square' || paving === 'small';
   const setts = paving === 'granite' || paving === 'small' ? hex(0x85817d) : road;
-  if (detail > 1 && (fan || square)) {
+  // Keep the asphalt continuous between bays and at district changes.
+  // The thin joints between the granite panels expose the bedding below.
+  const paved = detail > 1 && (fan || square);
+  if (!paved || setts !== road) strip(road, left, right, 0);
+  if (paved) {
     const n = Math.ceil(length / 3.9);
     for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {
       const end = Math.min(right, p + 6.4);
-      // Keep the road material continuous across LOD and kerb wedges.
-      // The cobbles and their joints are already lit in the atlas.
-      strip(setts, p, end, 0, i * length / n, (i + 1) * length / n);
+      const joint = setts === road ? 0 : .014;
+      if (end - p <= joint || length / n <= joint) continue;
+      strip(setts, p, end - joint, joint * .25, i * length / n, (i + 1) * length / n - joint);
       texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / n), (end - p) * 38);
     }
-  } else strip(road, left, right, 0);
+  }
   const next = Math.hypot(c[0] - b[0], c[1] - b[1]);
   const lanes = Math.max(1, Math.round(a[2] / 3.55));
   const lane = a[2] / lanes;

@@ -363,7 +363,10 @@ const forkReturns = new Set([2, 3, 4, 5, 11, 56, 57, 59]);
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites): FittedSites => ({
   ...base,
-  districtReach: 198,
+  // On the hill, a second switchback can fall within the same radius.
+  // Keep the 105 m intermediate range and half a sector of overlap.
+  // The mapped skyline and the sight lines to the mills are independent.
+  districtReach: 124,
   shopfronts: fronts,
   junctions: slopingFork,
   envelope(site, index, b, y, ground) {

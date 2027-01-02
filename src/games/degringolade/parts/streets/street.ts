@@ -1,7 +1,7 @@
 import { chance, dim, hex, mix, type Paint, type V } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import type { Axis, Prop } from './layout';
-import { foliage, texture } from './surfaces';
+import { foliage, hasSheet, texture } from './surfaces';
 
 const ink = hex(0x253331), cream = hex(0xefe8d9), curb = hex(0xbebbb2), road = hex(0x606164);
 const gold = hex(0xe5a23c), up: V = [0, 1, 0];
@@ -54,8 +54,10 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   // World-space felt grain has fine aggregate, unaffected by the link length.
   m.use('felt');
   const fan = paving === 'fan' || paving === 'granite', square = paving === 'square' || paving === 'small';
-  const setts = paving === 'granite' || paving === 'small' ? hex(0x85817d) : road;
-  const joint = setts === road ? 0 : .014;
+  const joint = paving === 'granite' || paving === 'small' ? .014 : 0;
+  // Granite is tinted for the darker printed pattern. Without a sheet,
+  // keep the road colour across the panels and joints.
+  const setts = joint && hasSheet() ? hex(0x85817d) : road;
   if (detail < 2 || !(fan || square) || length <= joint) strip(road, left, right, 0);
   else {
     const n = Math.ceil(length / 3.9), step = length / n;

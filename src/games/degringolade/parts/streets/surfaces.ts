@@ -92,6 +92,8 @@ export async function prepareSheet(extra?: (g: CanvasRenderingContext2D | Offscr
   complete = !!extra;
 }
 
+export const hasSheet = () => !!sheet || typeof OffscreenCanvas !== 'undefined';
+
 // Only a leaf silhouette may select the cutout page. Moving or resizing
 // a stone or glass tile must never switch its shader.
 export function foliage(m: Mason, index: number) {

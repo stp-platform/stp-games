@@ -13,7 +13,7 @@ rtk proxy "$ESSAI" node scripts/streets/jouable/build.mjs "$CIRCUITS"
 rtk proxy "$ESSAI" node scripts/streets/jouable/check.mjs "$CIRCUITS"
 ```
 
-Le contrôle accepte un exécutable Chromium dans `BROWSER`. Il démarre hors ligne avec une page vierge. Il vérifie les quatre choix, le déplacement de la caméra, les commandes tactiles, la pause, la rotation, le redémarrage et les requêtes du navigateur. Les captures et les mesures restent dans `detail/page-b/jeu`, hors du fichier à transmettre.
+Le contrôle accepte un exécutable Chromium dans `BROWSER`. Il démarre hors ligne avec une page vierge. Il vérifie la visibilité des quatre choix sur cinq formats de téléphone ou tablette. Après le départ, il contrôle le déplacement de la caméra et enregistre le geste de direction. Il vérifie aussi la pause, la rotation, le redémarrage et les requêtes du navigateur. Les captures et les mesures restent dans `detail/page-b/jeu`, hors du fichier à transmettre.
 
 ## Contenu
 

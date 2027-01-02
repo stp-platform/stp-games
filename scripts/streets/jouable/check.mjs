@@ -48,7 +48,17 @@ try {
   assert.equal(await page.locator('nav button:visible').count(), 4);
   const client = await page.context().newCDPSession(page);
   const shot = name => page.screenshot({ path: out + '/' + name + '.jpg', quality: 85 });
-  const records = {};
+  const layouts = [], records = {};
+  for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const fits = await page.locator('nav button').evaluateAll(buttons => buttons.every(button => {
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight
+        && button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight;
+    }));
+    assert(fits, 'Course choice clipped at ' + width + ' × ' + height);
+    layouts.push([width, height]);
+  }
   const grid = async () => {
     await page.waitForFunction(() => window.eyes.length > 3 || !!document.querySelector('main:not([hidden])'));
     assert(await page.isVisible('canvas'), errors.join(' '));
@@ -87,6 +97,14 @@ try {
       throw err;
     }
     await shot(id);
+    // Exercise the wheel again once the kart is moving. The first gesture
+    // can be entirely inside the countdown, especially on a slow device.
+    const moving = await progress();
+    await touch('touchStart', .32);
+    await touch('touchMove', .4);
+    await page.waitForFunction(n => window.eyes.length > n + 3, moving.viewUpdates);
+    await shot('direction-' + id);
+    await touch('touchEnd');
     if (i === 2) {
       await page.setViewportSize({ width: 844, height: 390 });
       await page.waitForFunction(() => document.querySelector('canvas').width > document.querySelector('canvas').height);
@@ -103,7 +121,7 @@ try {
     }
     await page.tap('#continue');
     await page.waitForFunction(n => window.eyes.length > n + 2, count);
-    records[id] = { viewport, load, endLoad: loadavg(), ...await page.evaluate(() => ({
+    records[id] = { viewport, steeringAt: moving.viewUpdates, load, endLoad: loadavg(), ...await page.evaluate(() => ({
       viewUpdates: window.eyes.length, first: window.eyes[0], last: window.eyes.at(-1),
       error: document.querySelector('canvas').getContext('webgl2').getError(),
     })) };
@@ -122,7 +140,7 @@ try {
   }
   assert.deepEqual(requests, [pathToFileURL(file).href]);
   assert.deepEqual(errors, []);
-  await writeFile(out + '/controle.json', JSON.stringify({ bytes, requests, errors, records }, null, 2));
+  await writeFile(out + '/controle.json', JSON.stringify({ bytes, requests, errors, layouts, records }, null, 2));
 } finally {
   await browser.close();
 }

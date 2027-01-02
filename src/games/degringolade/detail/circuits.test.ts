@@ -252,6 +252,35 @@ it('keeps the relief of surveyed walls and shops when simplifying the courtyards
   }
 });
 
+it('joins the Montmartre courtyard to its foundation and cap with one layer of glazing', () => {
+  const house = { rings: [[[0, 0], [6, 0], [6, 5], [0, 5]] as Point[]],
+    height: 12, rise: 2, floors: 3, ordinary: true, wall: 0xe2dabc, roof: 0x545554 };
+  function draw(flags: number, compact: boolean) {
+    const study = decorate({ version: 1, id: compact ? 'montmartre' : 'control',
+      rows: [[[0, [1, 1], [1.4, 1.4], [0, 4, 7, 10], 'ff', [], [], -1, '--', flags, 0]]],
+    }, { objects: [], sites: [] });
+    const m = new Mason();
+    study.house!({ m, detail: 3 } as Site, 0, house, 2, new Map(), -1);
+    return m.model();
+  }
+  for (const flag of [0, 2097152 | 8]) {
+    const { vertices, indices } = draw(flag, true);
+    expect(indices.length).toBeLessThan(draw(flag, false).indices.length);
+    const heights: number[] = [];
+    for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
+      expect(vertices[i + 2]).toBeGreaterThanOrEqual(-.001);
+      if (Math.hypot(vertices[i + 2], vertices[i]) < .001) heights.push(vertices[i + 1]);
+    }
+    expect(heights).toEqual(expect.arrayContaining([2, 12, 14]));
+    expect(Math.min(...heights)).toBeCloseTo(-1.1);
+  }
+  for (const flag of [4, 8, 12]) {
+    const plain = draw(flag, false), compact = draw(flag, true);
+    expect(new Uint8Array(compact.vertices.buffer)).toEqual(new Uint8Array(plain.vertices.buffer));
+    expect(compact.indices).toEqual(plain.indices);
+  }
+});
+
 it('anchors the Drevet and Abbesses trim at the exact frontage used to sample the slope', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));

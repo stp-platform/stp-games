@@ -44,7 +44,7 @@ const divide = (span: number, weights: number[]) => {
 /** The existing closed shell is the back of the reveals. A return at the head,
  * sill and both jambs meets the stone face. Shade on these planes is baked.
  * Far streets share one atlas with the trees. Never bind a second atlas here. */
-export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>) {
+export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: number[], shopWalls?: ReadonlySet<string>, flush = false) {
   const { m } = site, [edge, bays, widths, levels, heads, balconies, shop, door, dormers, flags, stacks, fronts] = f;
   const ring = b.rings[0], [x, z] = ring[(edge + 1) % ring.length], [a, c] = ring[edge];
   const span = Math.hypot(a - x, c - z), angle = Math.atan2(c - z, a - x);
@@ -118,9 +118,10 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     }
     return;
   }
-  if (rise > .2) {
+  if (rise > (flush ? 0 : .2)) {
     m.use('satin');
-    m.face(roof, out, at(0, h, .39), at(span, h, .39), at(span, b.height, .02), at(0, b.height, .02));
+    const bottom = flush ? 0 : .39, top = flush ? 0 : .02;
+    m.face(roof, out, at(0, h, bottom), at(span, h, bottom), at(span, b.height, top), at(0, b.height, top));
     texture(m, 898, 8, 124, 120);
     if (detail > 1) for (const u of [0, span]) {
       const k = u ? 1 : -1;
@@ -132,7 +133,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     // Up to three bays by six storeys per distant quad.
     for (let i = 0; i < bays.length; i += 3) for (let j = 0; j < levels.length - 1; j += 6) {
       const end = Math.min(axes.length, i + 3), top = Math.min(levels.length - 1, j + 6);
-      pane(marble, axes[i][0], axes[end - 1][1], levels[j], levels[top], .027);
+      pane(marble, axes[i][0], axes[end - 1][1], levels[j], levels[top], flush ? 0 : .027);
       texture(m, 1, 1, (end - i) * 128 - 2, (top - j) * 128 - 2);
     }
     if (!detail) return;
@@ -478,7 +479,13 @@ export function splitParcel(b: Building, [start, end, depth, height]: Setback): 
 
 export function decorate(data: Elevations, sites: FittedSites,
   { skyline, junctions, road, garden, square, paving }: typeof avenues,
-  fixtures: typeof cast): Sites {
+  fixtures: typeof cast, compactReturns = false): Sites {
+  // The atlas already closes these rear walls. Keep the exact bay widths
+  // and heights but put the quads directly on the footprint. A photograph,
+  // a shop, or any visible street edge always keeps its original backing.
+  const infill = compactReturns ? data.rows.map(row => new Set(row?.filter(f =>
+    !(f[9] & 4) && (!(f[9] & 8) || (f[9] & 2097152)) && !f[6].length && !f[11]
+  ).map(f => f[0]))) : undefined;
   const shopWalls = sites.shopfronts && new Set(sites.shopfronts.map(([left, right]) => left + '/' + right));
   // In the cheaper tiers the existing atlas shares stone, slate and glazing
   // across houses. Short returns keep their glazing when the corner passes.
@@ -569,7 +576,8 @@ export function decorate(data: Elevations, sites: FittedSites,
       }
       const entry = faces?.find(f => f[9] & 32768);
       const shell = entry ? court(site, b, y, entry[0], entry[1], entry[3]) : b;
-      building(site, { ...shell, fronts: undefined }, y, tops, ground);
+      const flush = entry ? undefined : infill?.[index];
+      building(site, { ...shell, fronts: undefined }, y, tops, ground, undefined, flush);
       const courses = data.grids?.[index];
       if (courses) grid(site, b, y, courses);
       // A single change of material at the foot of a modern envelope.
@@ -586,7 +594,7 @@ export function decorate(data: Elevations, sites: FittedSites,
           site.m.face(hex(colour),n,point(x,z,0),point(a,c,0),point(a,c,h),point(x,z,h));
         });
       }
-      if (faces) for (const f of faces) if (f !== entry) facade(site, b, y, f, finish, shopWalls);
+      if (faces) for (const f of faces) if (f !== entry) facade(site, b, y, f, finish, shopWalls, flush?.has(f[0]));
     },
   };
 }

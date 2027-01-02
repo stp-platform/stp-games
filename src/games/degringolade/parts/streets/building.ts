@@ -93,7 +93,7 @@ export function courses(house: Building, span: number) {
   return { height, levels, bays: span < 2.1 || height / levels < 2 ? 0 : Math.max(1, Math.round(span / 3.05)) };
 }
 
-export function building(site: Site, b: Building, base: number, tops: Map<string, number>, ground: number, treatment?: Treatment) {
+export function building(site: Site, b: Building, base: number, tops: Map<string, number>, ground: number, treatment?: Treatment, infill?: ReadonlySet<number>) {
   const { m, detail } = site;
   const ordinary = b.ordinary && treatment;
   const seed = chance(...b.rings[0][0]);
@@ -117,6 +117,12 @@ export function building(site: Site, b: Building, base: number, tops: Map<string
     const band = (bottom: number, top: number, colour: Paint) => {
       if (top > bottom) m.face(colour, outside, [x, base + bottom, z], [u, base + bottom, v], [u, base + top, v], [x, base + top, z]);
     };
+    // A flush return can supply the entire wall up to the roof cap.
+    // On hills its foundation must still extend to the lower pavement.
+    if (ring === b.rings[0] && infill?.has(i)) {
+      band(low, 0, wall);
+      return;
+    }
     const eaves = ordinary || (visible && !b.fronts) ? height : b.height - b.rise;
     if (visible && span > .8) {
       const foot = Math.min(.62, eaves * .12);

@@ -7,5 +7,5 @@ export { facade, splitParcel, type Elevations } from './relief';
 
 // The local viewer and survey tools have the whole drawing in memory.
 export function decorate(data: Elevations, sites: Sites): Sites {
-  return relief(data, sites, avenues, fixtures);
+  return relief(data, sites, avenues, fixtures, data.id === 'montmartre');
 }

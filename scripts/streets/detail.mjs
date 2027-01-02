@@ -177,10 +177,14 @@ export function compile(dir) {
   const objects=fittings(data,edits,refs,out);
   // Directions are the first mapped links out of the course. The
   // register records the estimated visible width and length of each.
-  const exits=edits.exits?.map(([way,width,length])=>{
-    const end=data.route.closures.find(c=>c.id===way);
-    assert(end && width>0 && length>0,'Unknown junction '+way);
-    return [...data.route.points[end.at].slice(0,2),...end.heading,width,length].map(round);
+  const exits=edits.exits?.map(([way,width,length,index,adjacent])=>{
+    // Some surveyed ways meet a route twice. Keep the original junction
+    // index as well as its OSM reference to identify the correct end.
+    const end=index===undefined ? data.route.closures.find(c=>c.id===way) : data.route.closures[index];
+    assert(end && (end.id??end.osmWay??end.way??end.osm?.id)===way && width>0 && length>0,'Unknown junction '+way);
+    const [x,z,,height]=data.route.points[end.at], [u,v]=end.heading??adjacent;
+    assert(Math.hypot(x-u,z-v)>.01,'Invalid heading '+way);
+    return [x,z,u,v,width,length,...(height?[height]:[])].map(round);
   });
   const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,bases:Object.keys(bases).length?bases:undefined,
     lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined})+'\n';

@@ -362,7 +362,10 @@ export function decorate(data: Elevations, sites: Sites): Sites {
   return { ...sites, houses: data.rows.length,
     objects: [...sites.objects,...data.objects ?? []],
     fixtures: data.objects ? fixtures : sites.fixtures,
-    banks: data.exits ? junctions(data.exits) : sites.banks,
+    banks: data.exits ? (add, path) => {
+      sites.banks?.(add, path);
+      junctions(data.exits!)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
+    } : sites.banks,
     surface: data.id === 'etoile' ? road : sites.surface,
     skyline: data.horizon ? skyline(data.horizon, data.lap, data.sectors) : sites.skyline,
     paving(station) {

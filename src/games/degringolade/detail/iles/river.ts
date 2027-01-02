@@ -251,7 +251,7 @@ export function marcheNeuf(site: Site, y: number) {
   }
   for (const f of [wall(-408.8, -73.8, -415.5, -63.9), wall(-415.5, -63.9, -415, -61.3),
     wall(-415, -61.3, -403, -54.8)]) {
-    const { box, span, at, out } = f;
+    const { box, span, at } = f;
     box(wood, 0, 1.64, .077, span, 3.32, .13, 'f');
     if (!detail) continue;
     const n = Math.max(1, Math.round(span / 2.44)), r = span / 2;

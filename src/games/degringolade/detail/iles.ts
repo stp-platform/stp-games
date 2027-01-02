@@ -31,6 +31,7 @@ export default (base: Sites): FittedSites => ({
         (z < -12 && z > -62 && Math.abs(x + .67*z + 473.5) < 14.2) || // Saint-Michel
         (z > 64 && z < 144 && Math.abs(x + .57*z - 544.7) < 10.4)) // Marie
       return [63, -angle * Math.PI / 180];
+    return undefined;
   }),
   surface: roadway('iles', [
     0.1, 105.1, 179.6, 263.8, 290.6, 358, 418.1, 451.3, 531, 661.5, 687.5,

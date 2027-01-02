@@ -63,6 +63,10 @@ export function roadway(id: Place, crossings: number[]): Surface {
     }
     if (id === 'iles' && station > 1080 && station < 1186)
       band(hex(0xe0bc5d), left + .31, left + .49, .022);
+    if (fabert && station > 1366 && station < 1397) {
+      for (let p = Math.ceil((start - .65) / 1.38) * 1.38 - start; p < length; p += 1.38)
+        band(hex(0xd6ab52), right - .21, right - .075, .023, Math.max(p, 0), Math.min(p + .65, length));
+    }
     if (id === 'iles' && station < 282 || id === 'invalides' && station < 273 || fabert) {
       for (let p = Math.ceil((start - 1.21) / 4.52) * 4.52 - start; p < length; p += 4.52)
         band(edge, left + .54, left + .65, .017, Math.max(p, 0), Math.min(p + 1.21, length));

@@ -9,7 +9,7 @@ type Wall = ReturnType<typeof frame>;
 type Item = 'cross' | 'fence' | 'tree' | 'stall' | 'bin' | 'parapet' | 'rack' | 'timber';
 type Side = -1 | 1;
 export type Run = [what: Item, side: Side, first: number, last: number, interval: number, setback: number, size?: number];
-export type Strip = [first: number, last: number, side: Side, width: number, tint: number, edge?: number];
+export type Strip = [first: number, last: number, side: Side, width: number, tint: number, edge?: number, raised?: boolean];
 
 const iron = hex(0x1b292c), cap = hex(0x485656);
 const green = hex(0x214c3e), shade = hex(0x152f2a), linen = hex(0xf2e4c8);
@@ -122,12 +122,21 @@ export function pavement([add, road]: Parameters<NonNullable<Sites['banks']>>, r
             m.face(tint, up, at(u, edge + side * low, y), at(u, edge + side * high, y),
               at(v, edge + side * high, y), at(v, edge + side * low, y));
           stripe(hex(0x363939), -.29, -.16, .018);
-          for (const [first, last, sign, w, tint, offset = .36] of strips) {
+          for (const [first, last, sign, w, tint, offset = .36, raised] of strips) {
             if (side !== sign || s >= last || s + r - l <= first) continue;
             const p = Math.max(l, first - stations[i]), q = Math.min(r, last - stations[i]);
             stripe(hex(tint), offset, offset + w, .006, p, q);
             stripe(dim(stone, .82), offset, offset + .13, .031, p, q);
             stripe(joints, offset + w, offset + w + .12, .017, p, q);
+            if (raised) {
+              const g = edge + side * (offset - .28);
+              stripe(stone, offset - .28, offset + .1, .182, p, q);
+              m.face(joints, [side * dz, 0, -side * dx], at(p, g, -.03), at(q, g, -.03),
+                at(q, g, .182), at(p, g, .182));
+              const firstJoint = Math.ceil((stations[i] + p) / 1.68) * 1.68 - stations[i];
+              if (site.detail > 1) for (let u = firstJoint; u < q; u += 1.68)
+                stripe(joints, offset - .28, offset + .1, .186, u, Math.min(q, u + .032));
+            }
           }
           if (site.detail < 2) return;
           // Stone joints wrap over the lip and down the riser. The dark

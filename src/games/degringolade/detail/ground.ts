@@ -19,7 +19,12 @@ export function roadway(id: Place, crossings: number[]): Surface {
     const fan = fabert || marie || id === 'iles' && station > 1194 && station < 1302 ||
       id === 'invalides' && station > 2260 && station < 2657;
     const surface = fan || paving === 'fan' ? 'granite' : paving === 'square' ? 'small' : paving;
-    street(site, a, b, c, crossing, station, bridge, kerbs, surface);
+    // The two open stairwells at Petit Pont occupy the outer half of
+    // this walk. Stop its slab at the cycleway so the steps are visible.
+    const stationWalk = id === 'iles' && station > 687.58 && station < 702.72;
+    street(stationWalk ? {
+      ...site, room: (s, side) => side > 0 ? 6.61 : site.room(s, side),
+    } : site, a, b, c, crossing, station, bridge, kerbs, surface);
     const { m, detail } = site;
     if (!detail) return;
     const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
@@ -65,6 +70,11 @@ export function roadway(id: Place, crossings: number[]): Surface {
           band(tar, u - .16, u - .091, .031, p, Math.min(p + chip, q));
         }
       }
+    }
+    // V687. Short lane dividers on the pink two-way cycleway.
+    if (id === 'iles' && station > 637 && station < 824) {
+      for (let p = Math.ceil((start - 1.32) / 4.6) * 4.6 - start; p < length; p += 4.6)
+        band(edge, right + 1.08, right + 1.17, .046, Math.max(p, 0), Math.min(length, p + 1.32));
     }
     // V2504. The solid line starts below the pylon. Follow the first
     // lane division through both changes of grade on the bridge deck.

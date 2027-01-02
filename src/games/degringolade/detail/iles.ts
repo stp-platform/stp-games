@@ -2,12 +2,12 @@ import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { bourbon, palace, theatre, townHall } from './iles/quays';
-import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, placeSaintMichel, saintMichel, tournelle, tournelleFronts } from './iles/river';
+import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, petitPont, placeSaintMichel, saintMichel, tournelle, tournelleFronts } from './iles/river';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
 import { foot, shops, type FittedSites } from './shops';
-import { pavement, treeBed } from './pavement';
+import { pavement, placement, treeBed } from './pavement';
 
 export default (base: Sites): FittedSites => ({
   ...base,
@@ -52,6 +52,7 @@ export default (base: Sites): FittedSites => ({
     shops([add, road], fronts);
     const quay = foot([450, 151.2], road);
     add([450, 151.2], site => bourbon(site, quay));
+    add([-309.8, 63.5], placement('furniture', petitPont));
     const arcades = foot([-389.7, 50.25], road);
     add([-389.7, 50.25], site => fanlights(site, arcades));
     const place = foot([-438, 30.5], road);
@@ -78,7 +79,7 @@ export default (base: Sites): FittedSites => ({
       // Concrete cycle separator, with gaps across the mapped crossings.
       [4, 102, 1, 2.73, 0x66696b, 1.55, true], [109, 136, 1, 2.73, 0x66696b, 1.55, true],
       [158, 264, 1, 2.7, 0x66696b, 1.55],
-      [290, 448, 1, 2.63, 0x66696b, 1.55], [637, 824, 1, 2.28, 0x9c5758, 1.47],
+      [290, 448, 1, 2.63, 0x66696b, 1.55], [637, 824, 1, 2.22, 0xaa5a64, .08],
       [1198, 1291, -1, 2.94, 0x686664, .41, true],
       [1817, 2053, 1, 2.53, 0x64696b, 1.58],
     ]);

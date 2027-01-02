@@ -42,6 +42,49 @@ export function lemoine(site: Site) {
   }
 }
 
+// V687. Two opposed flights to the same station landing. Wall outlines
+// 1278310130/1 and seventeen steps on ways 421837432 and 421837434.
+// Dimensions below the top of the wall are estimated.
+export function petitPont(site: Site) {
+  const { m, detail } = site;
+  const { box, at } = frame(site, -304.72, 6.51, 73.82, -156.8);
+  const walk = hex(0x99938a), rail = hex(0x525049), middle = 7.47;
+  // Fill the walk up to the parapet, leaving the two wells open.
+  box(walk, 7.55, -.06, 9.28, 15.13, .11, 2.08, 'u');
+  for (const [start, end] of [[0, 2], [6.37, 10.63], [14.98, 15.12]])
+    box(walk, (start + end) / 2, -.06, middle, end - start, .11, 1.86, 'u');
+  for (const sign of sides) {
+    const first = sign === 1 ? 2 : 14.98;
+    const last = first + sign * 4.37, centre = (first + last) / 2;
+    for (const k of sides) {
+      const d = middle + k * .79;
+      box(limestone, centre, -.91, d, 4.39, 3.85, .21, 'lfbru');
+      if (detail < 2) continue;
+      box(trim, centre, 1.026, d, 4.47, .096, .234, 'lfbru');
+      m.bar(rail, at(first, .85, d - k * .18), at(last, -1.97, d - k * .18), .057);
+    }
+    box(limestone, last, -.91, middle, .17, 3.85, 1.55, 'ufblr');
+    if (detail < 2) {
+      box(recess, centre, -.05, middle, 4.35, .04, 1.42, 'u');
+      continue;
+    }
+    for (let i = 0; i < 17; i++) {
+      const u = first + sign * (i + .5) * 4.37 / 17;
+      box(i < 4 ? shade : recess, u, -.17 * i - .19, middle, 4.37 / 17, .18, 1.41, sign === 1 ? 'ul' : 'ur');
+    }
+    if (sign === 1) {
+      box(trim, first - .42, .003, middle, .58, .035, 1.43, 'u');
+      if (detail === 3) row(11, 1.34, d =>
+        box(shade, first - .42, .026, middle + d, .42, .016, .057, 'u'));
+    }
+  }
+  if (!detail) return;
+  // A slim pole with a short side arm over the second entrance.
+  box(rail, 9.43, 2.21, middle, .114, 4.5, .114, 'lrfb');
+  box(rail, 9.43, 4.29, middle + .53, .092, .078, 1.12, 'lrfbd');
+  box(trim, 9.43, 4.29, middle + 1.09, .26, .24, .18, 'lrfbd');
+}
+
 // SM-E / V687. A second, recessed profile across the water fills the
 // interval before the bridge's own districts are loaded.
 export function saintMichel(site: Site) {

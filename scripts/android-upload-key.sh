@@ -142,17 +142,42 @@ cleanup() {
   fi
 }
 
+swap_blocked_by_cgroup() {
+  local hierarchy controllers path limit
+  while IFS=: read -r hierarchy controllers path; do
+    [[ $hierarchy == 0 && -z $controllers ]] || continue
+    [[ $path == /* && $path/ != */../* ]] || return 1
+    path=${path%/}
+    while :; do
+      if ! { IFS= read -r limit < "/sys/fs/cgroup$path/memory.swap.max"; } 2>/dev/null; then
+        return 1
+      fi
+      [[ $limit == 0 ]] && return 0
+      [[ $limit == max || $limit =~ ^[0-9]+$ ]] || return 1
+      [[ -n $path ]] || return 1
+      path=${path%/*}
+    done
+  done < /proc/self/cgroup
+  return 1
+}
+
 open_ram() {
-  local filesystem options
+  local filesystem options script
   filesystem=$(stat -f -c '%T' -- /dev/shm 2>/dev/null) || fail 'A memory-backed /dev/shm is required.'
   [[ -d /dev/shm && ! -L /dev/shm && ( $filesystem == tmpfs || $filesystem == ramfs ) ]] ||
     fail 'A memory-backed /dev/shm is required.'
   if [[ $filesystem == tmpfs ]]; then
     options=$(findmnt -n -o FS-OPTIONS --target /dev/shm 2>/dev/null) ||
       fail 'Cannot read the /dev/shm mount options.'
-    if [[ ,$options, != *,noswap,* ]]; then
-      awk 'NR > 1 { exit 1 } END { if (NR == 0) exit 1 }' /proc/swaps ||
-        fail 'Active swap could write /dev/shm to disk. Use a noswap tmpfs or ramfs at /dev/shm.'
+    if [[ ,$options, != *,noswap,* ]] &&
+      ! awk 'NR > 1 { exit 1 } END { if (NR == 0) exit 1 }' /proc/swaps &&
+      ! swap_blocked_by_cgroup 2>/dev/null; then
+      script=$(realpath -- "${BASH_SOURCE[0]}") || fail 'Cannot resolve the absolute script path.'
+      printf '%s\n' 'Active swap could write /dev/shm to disk. Start this command with a zero swap limit:' >&2
+      printf '  systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 bash %q' "$script" >&2
+      printf ' %q' "$@" >&2
+      printf '\n' >&2
+      exit 1
     fi
   fi
   trap cleanup EXIT
@@ -310,7 +335,7 @@ install_credentials() {
   else
     private_directory
   fi
-  open_ram
+  open_ram "$mode" "$@"
   installing=true
   if [[ $mode == setup ]]; then
     mkdir -m 700 -- "$directory" || fail 'Setup requires a new private directory.'
@@ -334,7 +359,7 @@ enable() {
   credentials --restore-command "$@"
   require_main
   private_directory
-  open_ram
+  open_ram enable "$@"
   restore_backup
   write_or_check_certificate enable
   existing=$(secret_names_present) || fail 'Cannot list the environment secrets.'

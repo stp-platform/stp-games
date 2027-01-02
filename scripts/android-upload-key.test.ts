@@ -150,7 +150,8 @@ function fixture() {
   const backupCommand = executable('backup mock', 'exec node "$(dirname "$0")/callback.cjs" backup "$@"');
   const restoreCommand = executable('restore mock', 'exec node "$(dirname "$0")/callback.cjs" restore "$@"');
   const signingScript = join(directory, 'upload.sh');
-  copyFileSync(join(root, 'scripts/android-upload-key.sh'), signingScript);
+  const sourceScript = join(root, 'scripts/android-upload-key.sh');
+  copyFileSync(sourceScript, signingScript);
   const stateFile = join(directory, 'state.json');
   const state = () => JSON.parse(readFileSync(stateFile, 'utf8')) as { environment: boolean; branches: string[]; secrets: string[]; enabled: boolean };
   const write = (value: ReturnType<typeof state>) => writeFileSync(stateFile, JSON.stringify(value));
@@ -176,7 +177,21 @@ function fixture() {
     expect(basename(ram)).toMatch(/^stp-android-upload\./);
     expect(existsSync(ram)).toBe(false);
   };
-  return { run, pass, setup, state, write, args, recovery, backup, backupDirectory, cert, cleaned, ramLog, executable };
+  const mockSwap = (ancestor: string, leaf?: string) => {
+    executable('findmnt', 'printf "%s\\n" rw');
+    executable('awk', 'if [ "$2" = /proc/swaps ]; then exit 1; fi\nexec /usr/bin/awk "$@"');
+    const cgroups = join(directory, 'cgroups');
+    const membership = join(directory, 'membership');
+    mkdirSync(join(cgroups, 'parent', 'child'), { recursive: true });
+    writeFileSync(membership, '0::/parent/child\n');
+    writeFileSync(join(cgroups, 'parent', 'memory.swap.max'), `${ancestor}\n`);
+    if (leaf !== undefined) writeFileSync(join(cgroups, 'parent', 'child', 'memory.swap.max'), `${leaf}\n`);
+    writeFileSync(signingScript, readFileSync(sourceScript, 'utf8')
+      .replace('/proc/self/cgroup', `"${membership}"`).replace('/sys/fs/cgroup', cgroups));
+    // Stop immediately after the RAM gate without creating a directory or key.
+    executable('mktemp', 'exit 1');
+  };
+  return { run, pass, setup, state, write, args, recovery, backup, backupDirectory, cert, cleaned, ramLog, executable, mockSwap };
 }
 
 it('saves an RSA 2048 PKCS12 recovery archive, stores four secrets, then enables signing separately', () => {
@@ -251,14 +266,24 @@ it('refuses a backup command that is not executable', () => {
   expect(existsSync(f.backupDirectory)).toBe(false);
 });
 
-it('refuses tmpfs with active swap before creating a key', () => {
+it.each([
+  { label: 'accepts a local zero limit', ancestor: 'max', leaf: '0', allowed: true },
+  { label: 'accepts a zero ancestor limit', ancestor: '0', leaf: 'max', allowed: true },
+  { label: 'refuses unlimited swap', ancestor: 'max', leaf: 'max', allowed: false },
+  { label: 'refuses a missing limit', ancestor: '0', leaf: undefined, allowed: false },
+])('$label with active swap on tmpfs', ({ ancestor, leaf, allowed }) => {
   const f = fixture();
   f.pass(['environment']);
-  f.executable('findmnt', 'printf "%s\\n" rw');
-  f.executable('awk', 'if [ "$2" = /proc/swaps ]; then exit 1; fi\nexec /usr/bin/awk "$@"');
+  f.mockSwap(ancestor, leaf);
   const failed = f.run(['setup', ...f.args]);
   expect(failed.status).toBe(1);
-  expect(failed.stderr).toContain('Active swap could write /dev/shm to disk');
+  if (allowed) {
+    expect(failed.stderr).toContain('Cannot create a private directory in /dev/shm');
+  } else {
+    expect(failed.stderr).toContain('Active swap could write /dev/shm to disk');
+    expect(failed.stderr).toContain('systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 bash');
+    expect(failed.stderr).toContain(`setup ${f.backupDirectory} --backup-command`);
+  }
   expect(existsSync(f.backupDirectory)).toBe(false);
   expect(existsSync(f.ramLog)).toBe(false);
   expect(f.state().secrets).toEqual([]);

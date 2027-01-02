@@ -117,14 +117,20 @@ app-signing key for each package. The script uses OpenSSL for key generation, pl
 requires an RSA upload key of at least 2048 bits, and JDK 21 `jarsigner` reads PKCS12.
 [Google Play Help](https://support.google.com/googleplay/android-developer/answer/9842756) · [JDK 21 jarsigner manual](https://docs.oracle.com/en/java/javase/21/docs/specs/man/jarsigner.html)
 
-Run from the checkout. Use a writable RAM filesystem at `/dev/shm`. With active swap, use a
-`noswap` tmpfs or ramfs. Supply the absolute paths to swarm’s backup and restore executables.
+Run from the checkout. The commands below use a systemd user unit with swap and core dumps
+disabled. The script checks its own cgroup v2 and accepts a readable `memory.swap.max` of `0`
+there or in an ancestor. This allows the existing `/dev/shm` tmpfs with active host swap.
+A writable `noswap` tmpfs or ramfs also works. Supply the absolute paths to swarm’s backup
+and restore executables.
 
 ```sh
-bash scripts/android-upload-key.sh environment --reviewer rhanka
-bash scripts/android-upload-key.sh setup "$HOME/.stp-android-upload" --backup-command /absolute/path/to/sae1-backup
-bash scripts/android-upload-key.sh status
-bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+KEY_SCRIPT="$(realpath scripts/android-upload-key.sh)"
+bash "$KEY_SCRIPT" environment --reviewer rhanka
+systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  bash "$KEY_SCRIPT" setup "$HOME/.stp-android-upload" --backup-command /absolute/path/to/sae1-backup
+bash "$KEY_SCRIPT" status
+systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  bash "$KEY_SCRIPT" enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
 ```
 
 1. `environment` configures the exact `main` branch policy and reads it back. The selected reviewer
@@ -158,10 +164,12 @@ If secret installation fails after the backup is saved, keep the original direct
 commands. `resume` installs the same four secrets and recreates a missing public certificate.
 
 ```sh
-bash scripts/android-upload-key.sh status
-bash scripts/android-upload-key.sh resume "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
-bash scripts/android-upload-key.sh status
-bash scripts/android-upload-key.sh enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+bash "$KEY_SCRIPT" status
+systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  bash "$KEY_SCRIPT" resume "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+bash "$KEY_SCRIPT" status
+systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
+  bash "$KEY_SCRIPT" enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
 ```
 
 If the backup check fails, the script sends no secrets. Retry with a new directory or remove the

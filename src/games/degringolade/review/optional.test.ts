@@ -109,6 +109,23 @@ for (const key of ['iles', 'montmartre', 'invalides'] as const) {
     expect(complete?.circuit).toBe(simple.circuit);
   });
 
+  it(id + ' rejects fractional and unknown facade flags before switching the grid', async () => {
+    const choice = await course(id, count, selected.extra);
+    let flags = 2 ** 22;
+    const base = (await choice.prepare(async name => {
+      const part = await section(name);
+      if (name !== id + '-rues0') return part;
+      const rows = structuredClone(part) as (unknown[][] | null)[];
+      const first = rows.find(row => row?.length)!;
+      first[0][9] = flags;
+      return rows;
+    }))!;
+    for (flags of [2 ** 22, -1, .5]) {
+      expect(await base.refine!()).toBeUndefined();
+      expect(choice.ready).toBe(base);
+    }
+  });
+
   it(id + ' keeps the original circuit on rejection or a mismatched map', async () => {
     const choice = await course(id, count, selected.extra);
     let reject = true;

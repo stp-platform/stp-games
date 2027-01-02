@@ -48,11 +48,14 @@ export function* checkSurvey(data: Elevations, houses: Building[], length: numbe
     }
     for (const [wall,bays,widths,levels,heads,balconies,shop,door,dormers,flags,stacks,fronts] of rows[i] ?? []) {
       edge(wall);
+      // The private survey encodes paired gates in bit 20 and screened
+      // courtyards in bit 21. Check the bit mask separately from lengths.
+      check(extended ? index(flags, 2 ** 22) : finite(flags));
       const n = bays.length;
       check(n > 0 && bays.every(positive) && shop.every(positive) &&
         widths.length === n && widths.every(finite) && heads.length === n && dormers.length === n &&
         levels.length >= 2 && levels.every((v,j) => finite(v) && (!j || v > levels[j-1])) &&
-        index(door+1,(extended && shop.length ? shop.length : n)+1) && finite(flags) && index(stacks, 100) &&
+        index(door+1,(extended && shop.length ? shop.length : n)+1) && index(stacks, 100) &&
         (!fronts || fronts.length === shop.length && fronts.every(f => f.length === 2 && f.every(colour))));
       for (const [j,a,b] of balconies) check(index(j,levels.length) && index(a,n) && index(b,n) && a<=b);
     }
@@ -62,6 +65,7 @@ export function* checkSurvey(data: Elevations, houses: Building[], length: numbe
   for (const w of data.exits ?? [])
     check((w.length === 6 || extended && w.length === 7) && line(w) && positive(w[4]) && positive(w[5]));
   for (const w of data.stairs ?? []) check(w.length === 6 && line(w) && positive(w[4]));
+  for (const point of data.garden ?? []) check(point.length === 2 && point.every(finite));
   for (const item of data.objects ?? []) check(item.length === 4 && item.every(finite));
   for (const ring of [...data.islands ?? [], ...data.hedges ?? [], ...data.fences ?? []]) {
     check(ring.length > 1 && ring.every(p => p.length === 2 && p.every(finite)));

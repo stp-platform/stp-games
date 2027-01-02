@@ -1,6 +1,6 @@
 import type { Point } from '../parts/streets/layout';
 import type { Sites } from '../parts/streets/part';
-import { facade } from './stone';
+import { facade } from './relief';
 
 // Short, manually joined frontages on Lepic, Drevet and the Invalides
 // approaches. The survey splits these walls across several parcel edges.

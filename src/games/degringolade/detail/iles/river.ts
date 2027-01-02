@@ -249,6 +249,9 @@ export function marcheNeuf(site: Site, y: number) {
     });
     row(detail === 3 ? 29 : 13, span, x => box(iron, x, 6.73, .711, .054, .96, .045, 'f'));
   }
+  // V877 and P15. The deep green return reads as a continuous band
+  // from the first crossing. The lettering is deliberately absent.
+  const awning = hex(0x23483c);
   for (const f of [wall(-408.8, -73.8, -415.5, -63.9), wall(-415.5, -63.9, -415, -61.3),
     wall(-415, -61.3, -403, -54.8)]) {
     const { box, span, at } = f;
@@ -259,9 +262,9 @@ export function marcheNeuf(site: Site, y: number) {
       box(pane, x, 1.67, .17, span / n - .16, 2.11, .07, 'f');
       box(shade, x, 2.54, .24, span / n - .2, .117, .12, 'fd');
     });
-    m.face(wood, [0, 1, 0], at(-r, 3.28, .11), at(r, 3.28, .11), at(r, 2.95, 1.08), at(-r, 2.95, 1.08));
-    box(wood, 0, 2.82, 1.08, span, .35, .1, 'fd');
-    box(cream, 0, 2.64, 1.08, span, .073, .12, 'f');
+    m.face(awning, [0, 1, 0], at(-r, 3.28, .11), at(r, 3.28, .11), at(r, 2.95, 1.38), at(-r, 2.95, 1.38));
+    box(awning, 0, 2.82, 1.38, span, .35, .1, 'fd');
+    box(cream, 0, 2.64, 1.38, span, .073, .12, 'f');
   }
 }
 

@@ -19,7 +19,11 @@ export default (base: Sites,
   canopy([x, z]) {
     // V1003. The two rows almost meet above the boulevard du Palais.
     // T915. The three trees across the bridge hide much of the cafe.
-    if (x < -397 && x > -424 && z > -60 && z < -37) return 1.67;
+    if (x < -397 && x > -424 && z > -60 && z < -37) return [1.52, 15.32 + 1.3 * Math.sin(x)];
+    if (x > -431 && x < -376 && z < -63 && z > -141) return [1.88, 18.16 + .8 * Math.sin(x)];
+    // QB. The crown of the plane near the parapet rises past the
+    // shop and first two storeys, leaving the corner gable visible.
+    if (Math.hypot(x - 444.4, z - 136.6) < .55) return [1.32, 14.86];
     if (x < -312 && z < -29 && z > -238) return 1.41;
     // V296 and V412. Broader trees along the high walk at Montebello.
     if (z > 164 && x < 158 && x > -187) return 1.23;

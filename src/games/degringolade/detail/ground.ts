@@ -96,7 +96,12 @@ export function roadway(id: Place, crossings: number[]): Surface {
     // arrows to their links so the paint follows both grades.
     if (id === 'iles' && station > 879 && station < 937) {
       const axis = left + (right - left) * .36;
-      band(edge, left + .29, left + .38, .016);
+      // The inner of the paired lines. The other runs by the gutter.
+      band(edge, left + .58, left + .685, .016);
+      const mid = (left + right) / 2;
+      // Widen the dashes on the bus side in phase with the lane paint.
+      for (let p = 9 * Math.floor(start / 9) - start; p < length; p += 9)
+        if (p + 2.8 > 0) band(chalk, mid - .14, mid + .14, .018, Math.max(0, p), Math.min(length, p + 2.8));
       for (const tip of [893, 925]) {
         const s = tip - start, tail = Math.max(0, s - 3.62), neck = Math.min(length, s - 1.18);
         if (neck > tail) band(chalk, axis - .105, axis + .105, .019, tail, neck);

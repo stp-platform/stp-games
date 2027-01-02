@@ -50,7 +50,7 @@ export interface Sites {
   hazeDensity?: number;
   districtReach?: number;
   surface?(...args: [...Parameters<typeof street>, number[]]): void;
-  canopy?(at: Point): number;
+  canopy?(at: Point): number | readonly [spread: number, height: number];
   fixtures?(objects: Prop[], locate: (at: Point) => [station: number, y: number]): NonNullable<Theme['air']>;
   paving?(station: number): 'fan' | 'square' | 'plain';
   frontage?(index: number, b: Building): Point | undefined;
@@ -109,8 +109,11 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
   sites?.banks?.((p, draw) => add(nearest(p), draw), road);
   for (const o of objects) {
     const s = nearest(o.at), base = sites?.footing?.(o.at, o.kind) ?? high[s];
+    const crown = !o.kind ? sites?.canopy?.(o.at) : undefined;
+    const tree = crown && typeof crown !== 'number' ? { ...o, height: crown[1] } : o;
+    const spread = typeof crown === 'number' ? crown : crown?.[0];
     add(s, site => {
-      prop(site, o, base, !!sites?.house, !o.kind ? sites?.canopy?.(o.at) : undefined);
+      prop(site, tree, base, !!sites?.house, spread);
       sites?.furniture?.(site, o.kind, o.at, base);
     });
   }

@@ -129,7 +129,7 @@ export function compile(dir) {
         !(edit.faces?.length && /^Only a portal/.test(record.plain??''))));
     const notes = edit.notes ?? [];
     const sheet = {id:record.id,version:record.version,name:record.name,height:record.height,materials:record.materials,
-      roof:record.roof,source:record.source,notes,excluded,reason:excluded ? record.plain : undefined,faces:[]};
+      roof:record.roof,source:record.source,notes,excluded,reason:excluded ? (edit.reason ?? record.plain) : undefined,faces:[]};
     sheets.push(sheet);
     for(const [key] of notes) assert(['estimated','mapped'].includes(key)||refs[key],record.id+' unknown evidence '+key);
     if(!b) {
@@ -171,7 +171,6 @@ export function compile(dir) {
         throw new Error(`${id} ${record.id} wall ${edge} (survey edges ${sourceEdges})`,{cause});
       }
       for(const key of result.evidence) assert(refs[key],record.id+' unknown reference '+key);
-      sheet.faces.push({...header,...result});
       const {bays,openings,levels,heads,balconies,shop,door,dormers,arches,shutters,chimneys}=result.values;
       // In the narrow streets around Vendôme the 55 m envelope included
       // both courtyard returns and the backs of the next block. Keep the
@@ -182,6 +181,7 @@ export function compile(dir) {
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
       const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
         (flags & 8) && !first.has(record.id+'/'+edge);
+      sheet.faces.push({...header,...result,screened:screened || undefined});
       // Keep bit 8 for district ownership and sampling the street slope.
       const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,
         screened ? flags | 524288 : flags,chimneys];

@@ -78,6 +78,12 @@ function pointAt(way: Way, s: number, frame: Frame, { side, at, out }: Column, a
   const gap = way.gaps.find((g) => (after ? s >= g.from - .6 && s < g.to - .01 : s > g.from + .01 && s <= g.to + .01));
   if (gap) high -= gap.deep * (.86 + .2 * noise(s / 9, a / 7 + out / 8, 11));
   p.x = frame.x + frame.bx * ux + frame.nx * uy; p.y = frame.y + frame.by * ux + frame.ny * uy + high; p.z = frame.z + frame.bz * ux + frame.nz * uy;
+  if (spring && (s === way.from || s === way.to)) {
+    // The two paths have slightly different tangents. Lap their edges by a few
+    // centimetres to keep the sky from showing between their last triangles.
+    const lap = s === way.to ? .06 : -.06;
+    p.x += frame.tx * lap; p.y += frame.ty * lap; p.z += frame.tz * lap;
+  }
   p.a = a + side * out; p.out = out; p.up = C.c;
   return p;
 }
@@ -116,7 +122,7 @@ function* carve(o: Carver, { way, from, to, few, net: { columns: net, step, fine
     const [a, b] = [ends[part], ends[part + 1]], rows = Math.max(1, Math.round((b - a) / step)), first = o.vertices;
     for (let row = 0; row <= rows; row++) {
       yield;
-      const s = a + (b - a) * row / rows, after = row < rows || part + 2 === ends.length && !breaks.includes(b);
+      const s = a + (b - a) * row / rows, after = row < rows || part + 2 === ends.length && !breaks.includes(b) && (!spring || s < way.to);
       const along = clamp(s + (after ? .5 : -.5), way.from, way.to);
       frameAt(way, s, F); frameAt(way, along, A);
       const iced = read(way.ice, s - way.from), gap = way.gaps.find((g) => s > g.from - .01 && s < g.to - .01), run = way.gusts.find((g) => s > g.s - 1 && s < g.s + g.long + 1);
@@ -214,7 +220,7 @@ export function createRidge(track: Track, decorate: Decorate, spring = false) {
       if (from >= to) continue;
       // The meadow opens again before the junction. Show the other bank there, even from the low path.
       const other = way !== now && way.from === now.from && way.to === now.to;
-      const mouth = spring && other && to > way.to - STRIP;
+      const mouth = spring && other && (from < way.from + STRIP || to > way.to - STRIP);
       if (other && !both && !mouth) continue;
       const ahead = net !== nets.far && way.from > now.from && way.to !== track.ways.at(-1)!.to;
       const mesh = mouth ? nets.far : ahead ? (few ? nets.far : nets.middle) : net;

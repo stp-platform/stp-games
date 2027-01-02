@@ -76,11 +76,17 @@ const hoop = (o: Carver, [x, y, z, h]: readonly number[], wide: number, high: nu
   const points: Vec[] = Array.from({ length: 9 }, (_, i) => { const a = PI * (i / 8); return [cos(a) * wide * (1 + .08 * (chance(seed, i, 1) - .5)), sin(a) * high - 2 * Number(i === 0 || i === 8), (chance(seed, i, 2) - .5) * 1.6]; });
   o.put(x, y, z, 0, -h, 0).tube(points, (t) => thick * (1 + .5 * abs(t * 2 - 1) + .25 * sin(t * 31 + seed)), (u, v) => mix(0x3db7e4, 0xeafaff, .5 + .5 * sin(v * TAU + u * 9)), fine ? 9 : 6, fine ? 3 : 2, .12);
 };
-export const banner = (o: Carver, way: Way, s: number, wide: number, high: number, one: number, two: number) => {
+export const banner = (o: Carver, way: Way, s: number, wide: number, high: number, one: number, two: number, checks = false) => {
   const [x, y, z, h] = spot(way, s, 0);
   o.put(x, y, z, 0, -h, 0);
   for (const e of [-1, 1]) o.paint(0x2b2440).ring(.16, -1, .12, high + 1, 7, 0, e * wide, 0);
-  o.net(16, 2, (u, v) => [(u - .5) * 2 * wide, high + 1 - v * 1.7 - .5 * sin(u * PI), .12 * sin(u * 19)], (u, v) => ((Math.floor(u * 16) + (v > .5 ? 1 : 0)) % 2 ? one : two), true, .1);
+  const flag = (u: number, v: number) => [(u - .5) * 2 * wide, high + 1 - v * 1.7 - .5 * sin(u * PI), .12 * sin(u * 19)] as const;
+  if (checks) {
+    // Each square has its own corners so the cloth shader cannot blend across a check.
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) {
+      o.net(1, 1, (u, v) => flag((i + u) / 16, (j + v) / 2), (i + j) % 2 ? one : two, true, .1);
+    }
+  } else o.net(16, 2, flag, (u, v) => ((Math.floor(u * 16) + (v > .5 ? 1 : 0)) % 2 ? one : two), true, .1);
 };
 
 const each = (from: number, to: number, step: number, draw: (s: number, i: number) => void) => { for (let i = Math.ceil(from / step); i * step < to; i++) draw(i * step, i); };

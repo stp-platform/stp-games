@@ -23,6 +23,7 @@
 }
 .cornes-run strong { display: block; font-size: 1.2rem; }
 .carousel__item[inert] .cornes-run { opacity: .55; }
+.carousel__item[inert] .cornes-run figcaption { visibility: hidden; }
 @media (orientation: landscape) and (min-width: 540px) {
   .cornes-rider .carousel__track { block-size: clamp(7rem, calc(100dvh - 12rem), 23rem); }
   .cornes-run { height: clamp(6.5rem, 30dvh, 10rem); }

@@ -112,5 +112,5 @@ export const meadowDecor: Decorate = (o, way, from, to, fine, few) => {
   for (const s of [22, 29, 1250, 1254, 1786, 1791, 1796, 1802, 1807, 1812]) {
     if (here(s) && (!few || s % 2)) for (const e of [-1, 1]) fan(o, spot(way, s, e * 99, 0, 1), PI + e * 1.2, s * 3 + e);
   }
-  if (here(1800)) banner(o, way, 1800, 14, 8, 0xffffff, 0x23203e);
+  if (here(1800)) banner(o, way, 1800, 14, 8, 0xffffff, 0x23203e, true);
 };

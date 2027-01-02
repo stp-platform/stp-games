@@ -31,6 +31,13 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('leaves the modern theatre and the plain Fabert block as envelopes', async () => {
+  const hill = await drawings['./data/montmartre.json']();
+  const square = await drawings['./data/invalides.json']();
+  expect(hill.rows[243]).toBeNull();
+  expect(square.rows[167]).toBeNull();
+});
+
 it('keeps the relief of surveyed walls and shops when simplifying the courtyards of Montmartre', async () => {
   const { rows } = await drawings['./data/montmartre.json']();
   const screened = rows.flatMap(row => row?.filter(f => f[9] & 524288) ?? []);

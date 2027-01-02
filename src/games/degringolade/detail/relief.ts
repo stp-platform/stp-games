@@ -199,7 +199,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         m.face(painted ? dim(coat,.57) : side > 0 ? shadow : dim(marble, .73), normal, at(t, foot, .036), at(t, foot, face), at(t, spring, face), at(t, spring, .036));
         if (close && j < 4 && !gallery) {
           if (flags & 2 && j) {
-            box(dim(white, .89), t + side * .21, (foot + top) / 2, .28, .37, top - foot, .08, 'lrf');
+            box(finish?.[4] === undefined ? dim(white, .89) : hex(finish[4]), t + side * .21, (foot + top) / 2, .28, .37, top - foot, .08, 'lrf');
             for (let k = 1; k < 5; k++) {
               const v = foot + k * (top - foot) / 5;
               pane(shadow, t + side * .21 - .17, t + side * .21 + .17, v, v + .027, .33);

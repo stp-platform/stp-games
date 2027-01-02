@@ -319,11 +319,11 @@ function gardenWall(site: Site, f: Wall, seed: number) {
 }
 
 // L88 and L88R. The two short survey edges (80 and 81 cm) make a
-// single entrance across the corner. Use the July 2025 colours and awning.
+// single entrance across the corner. Use the October 2024 colours of V370.
 function tholoze(site: Site, y: number) {
   const { m, detail } = site, f = frame(site, 102.066, y, -164.276, 146.94);
-  const ochre = hex(0xc2a16b), cloth = hex(0x6a91bb);
-  f.box(ochre, 0, 1.86, .091, 1.67, 3.72, .18, 'f');
+  const navy = hex(0x103b66), cloth = hex(0x92432d);
+  f.box(navy, 0, 1.86, .091, 1.67, 3.72, .18, 'f');
   f.box(recess, 0, 1.43, .187, 1.13, 2.86, .14, 'f');
   // The opening under the cornice is glazed. The one below it is blind.
   f.box(shade, 0, 5.48, .073, 1.08, 2.26, .13, 'f');
@@ -339,7 +339,7 @@ function tholoze(site: Site, y: number) {
   f.box(iron, 0, 11.59, .15, 1.9, .17, .37, 'fdu');
   if (detail < 2) return;
   for (const k of sides) {
-    f.box(ochre, k * .627, 1.49, .216, .153, 3, .22, 'lrf');
+    f.box(navy, k * .627, 1.49, .216, .153, 3, .22, 'lrf');
     f.box(trim, k * .607, 9.4, .188, .115, 2.8, .27, 'lrf');
     f.bar(iron, k * .69, 2.14, .24, k * 1.46, 2.45, 1.74, .039);
   }
@@ -357,7 +357,7 @@ const forkReturns = new Set([2, 3, 4, 5, 11, 56, 57, 59]);
 const oak = (x: number, z: number) => Math.hypot(x + 31.499, z + 23.676) < .12;
 export default (base: Sites,
   { roadway, pavement, placement, treeBed, foot, shops, fixtures, returns }: Tools,
-  { maistre, slopingFork }: typeof import('./maistre'),
+  { maistre, slopingFork, lepic }: typeof import('./maistre'),
 ): FittedSites => ({
   ...base,
   // On the hill, a second switchback can fall within the same radius.
@@ -397,7 +397,12 @@ export default (base: Sites,
   ]),
   furniture: treeBed,
   // V700. The crowns project over the wall of the garden.
-  canopy: ([x, z]) => oak(x, z) ? 1.4 : x > 360 && z < -13 ? 1.32 : 1,
+  canopy([x, z]) {
+    // V559. The six mapped stems are in the hollow in front of the
+    // school. Only the lower floors disappear behind the crowns.
+    if (x > 288 && x < 302.1 && z < -77 && z > -96) return [1.18, 6.5 + .76 * Math.cos(z)];
+    return oak(x, z) ? 1.4 : x > 360 && z < -13 ? 1.32 : 1;
+  },
   banks(add, road) {
     base.banks?.(add, road);
     // Both branches and the last stretch of Abbesses share the near mesh.
@@ -416,6 +421,7 @@ export default (base: Sites,
     // The approach to Berthe passes a walled garden on the uphill side.
     const step = foot([214.41, -138.62], road);
     add([214.41, -138.62], placement('shop', site => carriage(site, step)));
+    lepic(add, road, foot, placement);
     for (let j = 0; j < 7; j++) {
       const x = 370.32 + 4.72 * j, z = -22.99 + 2.09 * j;
       const y = foot([x, z], road);
@@ -427,9 +433,10 @@ export default (base: Sites,
       ['bin', 1, 230, 230, 1, 1.39],
       // Garden walls on the climb. Leave both mill gates in view.
       ['tree', -1, 326, 356, 11.4, 3.49, 9], ['tree', -1, 370, 376, 5.82, 4.27, 7],
-      ['tree', -1, 483, 496, 5.78, 2.15, 7], ['tree', -1, 538, 545, 6.42, 3.3, 7],
+      ['tree', -1, 483, 496, 5.78, 2.15, 9.4],
+      ['terrace', -1, 516, 542, 2.12, .59],
       ['parapet', 1, 557, 571, 2.34, 1.91], ['fence', 1, 557, 571, 2.34, 1.91],
-      ['tree', 1, 558, 571, 6.33, 3.1, 8], ['bin', 1, 563, 563, 1, 1.13],
+      ['tree', 1, 564, 571, 6.33, 3.1, 7], ['bin', 1, 563, 563, 1, 1.13],
       // White shutters and clipped paving at the blind wall on Gabrielle.
       ['tree', 1, 673, 692, 8.35, 2.25, 6.2], ['tree', -1, 705, 716, 7.33, 3.86, 8],
       // V700 and CGab1. Tall growth stops with the garden. Only

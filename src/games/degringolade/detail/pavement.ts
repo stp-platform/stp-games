@@ -6,7 +6,7 @@ import type { Sites } from '../parts/streets/part';
 import { kerbEnds, prop } from '../parts/streets/street';
 
 type Wall = ReturnType<typeof frame>;
-type Item = 'cross' | 'fence' | 'tree' | 'stall' | 'bin' | 'parapet' | 'rack' | 'timber';
+type Item = 'cross' | 'fence' | 'tree' | 'stall' | 'bin' | 'parapet' | 'rack' | 'timber' | 'terrace';
 type Side = -1 | 1;
 export type Run = [what: Item, side: Side, first: number, last: number, interval: number, setback: number, size?: number];
 export type Strip = [first: number, last: number, side: Side, width: number, tint: number, edge?: number, raised?: boolean];
@@ -26,6 +26,17 @@ function draw(site: Site, kind: Item, f: Wall, size: number) {
       bar(iron, 0, .71, k * .51, 0, .8, k * .41, .042);
     }
     box(iron, 0, .8, 0, .046, .046, .83, 'lru');
+  } else if (kind === 'terrace') {
+    // V525. Short lengths of timber step up the slope beside the tables.
+    const oak = hex(0x815533);
+    box(oak, -size / 2, .43, 0, .115, 1.12, .111, 'lrfu');
+    box(oak, 0, .91, 0, size, .122, .13, 'ufd');
+    box(hex(0x65422c), 0, .12, 0, size, .33, .13, 'uf');
+    if (detail > 1) {
+      box(oak, 0, .51, 0, size, .072, .086, 'uf');
+      box(hex(0x533829), 0, .84, -.21, 1.23, .2, .31, 'frl');
+      box(green, 0, 1, -.21, 1.19, .22, .31, 'uflr');
+    }
   } else if (kind === 'timber') {
     box(hex(0x4b412f), 0, .25, 0, .21, .56, .21);
     if (detail > 1) box(joints, 0, .53, 0, .213, .04, .213, 'ulrfb');

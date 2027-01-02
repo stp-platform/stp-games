@@ -341,7 +341,7 @@ for (const id of ['montmartre', 'invalides'] as const) {
   });
 }
 
-for (const [id, count] of [['iles', 45], ['montmartre', 76], ['invalides', 11]] as const) {
+for (const [id, count] of [['iles', 45], ['montmartre', 79], ['invalides', 11]] as const) {
   it(`keeps the ${id} shopfronts on their walls and all fixtures off the roadway`, async () => {
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));

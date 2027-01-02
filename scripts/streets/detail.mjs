@@ -153,7 +153,7 @@ export function compile(dir) {
     }
     if(tinted) {
       const palette=finish(record,edit);
-      sheet.finish={palette,source:'estimated',order:['wall','roof','joinery','canvas']};
+      sheet.finish={palette,source:'estimated',order:['wall','roof','joinery','canvas','shutters'].slice(0,palette.length)};
       colours.push(palette.map(v=>parseInt(v,16)));
       if (edit.grid) {
         const { height, levels, base, glass, edges, evidence } = edit.grid;

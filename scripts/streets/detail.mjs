@@ -120,6 +120,7 @@ export function compile(dir) {
   const first = id==='montmartre' && existsSync(plan) ?
     new Set(read(plan).records.map(r => r.id+'/'+r.edge)) : null;
   const sheets = [], rows = [], colours = [], bases = {}, grids = {}, setbacks = {};
+  const rearWalls = new Map();
   const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
     const index = ordered.indexOf(record), b = houses[index], edit = edits.buildings?.[record.id] ?? {};
@@ -217,6 +218,10 @@ export function compile(dir) {
       assert(!drawings.some(f=>(f[9]&4) && (f[0]<start || f[0]>end)));
       sheet.setback={start,end,depth,height,source:'estimated'};
       setbacks[index]=edit.setback;
+      // The horizon survey uses the original map edges, rounded to
+      // decimetres. Match positions, not simplified edge indices.
+      const p=ring[start], q=ring[end+1], scale=depth/distance(p,q);
+      rearWalls.set(record.id,{p,q,dx:(p[1]-q[1])*scale,dz:(q[0]-p[0])*scale});
     }
     for(const f of edit.faces??[]) assert(sheet.faces.some(s=>s.sourceEdges.includes(f.edge)),record.id+' missing edge '+f.edge);
     for(const [edge,n] of edit.grid?.edges??[]) {
@@ -231,7 +236,21 @@ export function compile(dir) {
   for (const key of Object.keys(edits.buildings??{})) assert(sheets.some(s=>s.id===key),'unknown building '+key);
   const skyline = join(out,'horizon.json');
   const far = existsSync(skyline) ? read(skyline) : undefined;
-  const horizon = far?.rows.map(({edge})=>edge);
+  const horizon = far?.rows.map(({id:key,edge})=>{
+    if (!(edge[6]&2)) return edge;
+    // Keep the cached continuation behind the actual street elevation,
+    // including when reading a survey from before a parcel was corrected.
+    const cut = rearWalls.get(key), edit=edits.buildings?.[key];
+    const wall = edge.slice();
+    if (edit?.plain && !edit.grid) wall[6]=3;
+    else if (!(wall[6]&1) && wall[5]>13 && edit?.faces?.some(f=>f.shop?.length)) wall[6]|=4;
+    if (cut) for (const i of [0,2]) {
+      if (gap([wall[i],wall[i+1]],cut.p,cut.q)>.1) continue;
+      wall[i]=Math.round((wall[i]+cut.dx)*10)/10;
+      wall[i+1]=Math.round((wall[i+1]+cut.dz)*10)/10;
+    }
+    return wall;
+  });
   if(horizon) for(const edge of horizon) assert(edge.length===8 && edge.every(Number.isFinite) && edge[5]>0 && edge[7]>0);
   const objects=fittings(data,edits,refs,out);
   // Directions are the first mapped links out of the course. The

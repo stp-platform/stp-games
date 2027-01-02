@@ -34,7 +34,7 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
 it('steps the upper floors back from the shop row on rue Lepic at every level of detail', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { houses } = unpack(assemble(sections as Sections));
-  const { rows, setbacks } = await drawings['./data/montmartre.json']();
+  const { rows, setbacks, horizon } = await drawings['./data/montmartre.json']();
   const b = houses[71], ring = b.rings[0];
   const [rear, shops] = splitParcel(b, setbacks![71]);
   expect(shops.height).toBe(6.82);
@@ -47,6 +47,12 @@ it('steps the upper floors back from the shop row on rue Lepic at every level of
     expect(Math.hypot(x - ring[i][0], z - ring[i][1])).toBeCloseTo(5.8);
   }
   for (const f of rows[71]!.slice(0, 2)) expect(f[3].at(-1)).toEqual(shops.height);
+  // A continuation of the old full-height street wall would fill in the setback.
+  for (const [x, z] of rear.rings[0].slice(0, 3)) {
+    expect(horizon!.some(([a, c]) => Math.hypot(a - x, c - z) < .1)).toBe(true);
+  }
+  const [x, z] = ring[1];
+  expect(horizon!.some(([a, c, , , , height]) => height > 25 && Math.hypot(a - x, c - z) < .1)).toBe(false);
 });
 
 it('pairs the La Tour-Maubourg gates and wraps the Grenelle mansard around the corner', async () => {

@@ -10,7 +10,7 @@ const optIn = `\${{ ${manual} && '1' || '0' }}`;
 type Step = { name?: string; run?: string; if?: string; env?: Record<string, string> };
 type Workflow = {
   on: { workflow_dispatch: { inputs: Record<string, unknown> } };
-  jobs: { build: { env?: Record<string, string>; steps: Step[] } };
+  jobs: { build: { env?: Record<string, string>; steps: Step[] }; sign?: { if: string; needs: string; environment: string; steps: Step[] } };
 };
 
 for (const name of ['release', 'android']) {
@@ -33,6 +33,26 @@ for (const name of ['release', 'android']) {
     }
   });
 }
+
+it('signs only an explicitly selected and audited app on main through the protected environment', () => {
+  const [workflow] = loadAll(readFileSync('.github/workflows/android.yml', 'utf8')) as Workflow[];
+  expect(workflow.on.workflow_dispatch.inputs.game).toMatchObject({ type: 'string', default: '' });
+  expect(workflow.jobs.build.env?.ANDROID_GAME).toBe("${{ inputs.game || '' }}");
+  const sign = workflow.jobs.sign;
+  expect(sign).toMatchObject({
+    if: "${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.game != '' && vars.ANDROID_SIGNING == 'enabled' }}",
+    needs: 'build', environment: 'games-android',
+  });
+  const signing = sign?.steps.find(step => step.name === 'Sign the selected bundle with the upload key');
+  expect(signing?.run).toContain('[[ ${#bundles[@]} -ne 1 ]]');
+  expect(signing?.run).toContain('-storepass:env STORE_PASS -keypass:env KEY_PASS');
+  expect(signing?.env).toEqual({
+    KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}',
+    STORE_PASS: '${{ secrets.ANDROID_STORE_PASSWORD }}',
+    KEY_PASS: '${{ secrets.ANDROID_KEY_PASSWORD }}',
+    KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}',
+  });
+});
 
 it('discovers both proofs from the Android app list and refuses missing coverage', () => {
   const { games } = readGames(readFileSync(GAMES_FILE, 'utf8'));

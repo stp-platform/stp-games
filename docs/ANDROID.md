@@ -71,6 +71,9 @@ are in `docs/play-store/FORMS.md`.
 
 ## What the owner does, in order
 
+For the first pinball upload, use the shorter [Internal testing checklist](play-store/RELEASE.md).
+It covers one app and puts the Play distribution fingerprint after the first signed upload.
+
 1. **Confirm the package names and the titles** in `android/games.json`. A package name is
    permanent once the app is at Google. Note: the brief calls the kart game « Dégringolade », but
    its title in the code is **Gomme brûlée / Burnt Rubber** — confirm which name the store shows.
@@ -82,7 +85,8 @@ are in `docs/play-store/FORMS.md`.
    app of one game link the pages.
 3. **Create or open the Google Play Console developer account** and register the three packages;
    create the three app listings.
-4. **Enable Play App Signing** for each app and create the upload keystore. Put the keystore
+4. **Enable Play App Signing** for each app and create its upload keystore. For the first pinball
+   key use the [owner command](../android/README.md#owner-upload-key). Put the keystore
    (base64) and its passwords in the secrets of the protected GitHub environment `games-android`
    (`ANDROID_KEYSTORE`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and
    set `ANDROID_SIGNING` to `enabled` under the repository's Actions variables. Protect the environment with required
@@ -93,7 +97,8 @@ are in `docs/play-store/FORMS.md`.
    `/.well-known/assetlinks.json` is served (the release pipeline generates and carries
    this one hidden file; nginx serves it from the current release only) — **before** expecting the
    browser bar to disappear.
-6. **Run the Android workflow** (Actions → Android → Run workflow, on `main`). Before each upload
+6. **Run the Android workflow** (Actions → Android → Run workflow, on `main`). Set `game` to the
+   single app ID whose upload key is configured. Before each upload
    of an app, raise its `code` in `android/games.json` above the last code uploaded for that
    package — each package has its own code, and an update of one app alone needs no new site
    version. Download `android-store-pictures` and `android-signed` — the unsigned bundles are for

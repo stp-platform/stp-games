@@ -199,7 +199,7 @@ it('requires the billing permission only when the Flipper build enables it', () 
 });
 
 it('refuses a permission that was not chosen', () => {
-  const bundles = good.map((bundle) => ({ ...bundle }));
+  const bundles = good.map((bundle) => ({ ...bundle, permissions: [...bundle.permissions] }));
   bundles[0].permissions.push('com.google.android.gms.permission.AD_ID');
   const faults = audit(bundles, games);
   expect(faults.filter((fault) => fault.includes('AD_ID'))).toHaveLength(1);
@@ -214,6 +214,14 @@ it('refuses a second bundle for a package, a missing package and a package not i
   const faults = audit(foreign, games);
   expect(faults.some((fault) => fault.includes('package not in games.json'))).toBe(true);
   expect(faults.some((fault) => fault.includes('no bundle for the package ca.senttech.games.flipper'))).toBe(true);
+});
+
+it('only accepts the audited app in a single-app dispatch', () => {
+  expect(audit(good.slice(0, 1), games.slice(0, 1))).toEqual([]);
+  expect(audit(good.slice(1, 2), games.slice(0, 1))).toEqual([
+    expect.stringContaining('package not in games.json selection'),
+    expect.stringContaining('no bundle for the package'),
+  ]);
 });
 
 it('refuses a bundle whose manifest reads as no permission: the audit must see inside', () => {

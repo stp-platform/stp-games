@@ -7,7 +7,8 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { upright, VIEW } from '../src/tiles/layout.ts';
 import { join } from 'node:path';
-import { readGames } from './android-games.mjs';
+import { SETTLE_MS } from '../src/shell/settle.ts';
+import { readGames, selectedGames } from './android-games.mjs';
 import { FEATURE, makeStore } from './android-store.mjs';
 import { startKartCarousel } from './kart-choices.mjs';
 
@@ -99,6 +100,10 @@ async function startRound(page, base, id, options) {
     const chooser = page.locator('.flipper-selection');
     const index = await chooser.locator(`[data-table-choice="${options.table}"]`).evaluate(element =>
       [...element.parentElement.children].indexOf(element));
+    // The start screen can still be guarding the first tap on a chooser control.
+    await page.evaluate(delay => new Promise(resolve => {
+      requestAnimationFrame(() => setTimeout(resolve, delay));
+    }), SETTLE_MS + 20);
     await chooser.locator('.carousel__dots button').nth(index).tap();
     await page.locator(`.flipper-selection[data-table="${options.table}"] [data-round-confirm="table"]`).tap();
   }
@@ -210,7 +215,8 @@ async function capture(browser, base, shot) {
 
 if (process.argv[1] === import.meta.filename) {
   const { chromium } = await import('@playwright/test');
-  const { games } = readGames(readFileSync(join(root, 'android/games.json'), 'utf8'));
+  const data = readGames(readFileSync(join(root, 'android/games.json'), 'utf8'));
+  const games = selectedGames(data.games, process.env.ANDROID_GAME);
   const port = 4174;
   const base = `http://127.0.0.1:${port}/`;
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: root, stdio: 'inherit' });

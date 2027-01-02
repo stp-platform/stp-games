@@ -13,71 +13,81 @@ captures the scenes for the feature graphics and phone pictures.
 
 ## Flipper des histoires / Storybook Pinball — `ca.senttech.games.flipper`
 
-### Français
+Ten tables verified against the live site’s game packs on 2 January 2027 (web release `0.2.220`) and
+the bilingual names in `src/games/flipper/texts.ts`. Paste one complete pair for the selected build.
+Titles fit 30 characters and short descriptions fit 80.
 
-**Titre (30 max — 21) :** Flipper des histoires
+### A. Internal test, purchases off
 
-**Description courte (80 max) :** Deux tables gratuites, huit avec un achat unique. Sans publicité.
+#### Français (Canada)
 
-**Description longue :**
+**Titre** Flipper des histoires
 
-Flipper des histoires est un flipper qui raconte des histoires : dix tables, deux flippers, une
-balle puis plusieurs. Visez, attendez le bon moment, suivez l'histoire jusqu'au bout.
+**Description courte** Dix tables de flipper inspirées des livres. Gratuit, sans publicité.
 
-L’Île au trésor et Vingt mille lieues sous les mers sont gratuites. Un achat unique dans
-l’application ouvre les huit autres tables sans limite de durée. Sans publicité ni compte de jeu.
-Les dix tables sont gratuites sur games.sent-tech.ca.
+**Description longue**
 
-- Dix tables et leurs histoires, en français et en anglais.
-- Se joue hors connexion une fois le premier téléchargement terminé ; chaque table ouverte une fois
-  est ensuite gardée sur l’appareil.
-- Au doigt, sur téléphone ou tablette.
-- L'application ouvre directement le jeu. Le bouton retour ramène des réglages au jeu, puis quitte l'application.
-- Les réglages des parents (mode éducatif, limites de temps) restent accessibles, désactivés par
-  défaut.
-- Les données du jeu restent sur l'appareil : scores, parties en cours, réglages.
-- Comme tout site, l'hébergeur voit les données de connexion habituelles (adresse IP, en-têtes du
-  navigateur) ; à l'ouverture du panneau de notation, la page lui demande si un service de comptes
-  existe — les comptes sont fermés en ligne aujourd'hui.
+Faites avancer une histoire en jouant au flipper. Lancez la balle, visez les passages de la table et
+terminez les étapes du récit. Partez à la recherche du trésor, plongez à bord du Nautilus ou traversez
+les mers avec Ulysse.
 
-### English
+Les dix tables sont gratuites dans l’application et sur games.sent-tech.ca. Sans publicité, sans
+achat intégré et sans compte de jeu. Jouez en français ou en anglais, au doigt, sur téléphone ou
+tablette. Après son téléchargement, une table peut se jouer hors connexion. Les réglages des
+parents permettent d’activer le mode éducatif et de fixer des limites de temps.
 
-**Title (30 max — 17) :** Storybook Pinball
+#### English (Canada)
 
-**Short description (80 max) :** Two free tables, eight with a one-time purchase. No ads.
+**Title** Storybook Pinball
 
-**Long description :**
+**Short description** Ten pinball tables inspired by books. Free, with no ads.
 
-Storybook Pinball is a pinball that tells stories: ten tables, two flippers, one ball then
-several. Aim, wait for the right moment, follow the story to its end.
+**Full description**
 
-Treasure Island and Twenty Thousand Leagues Under the Seas are free. One in-app purchase
-unlocks the other eight tables for life. No ads or game account. All ten tables are free on
-games.sent-tech.ca.
+Play pinball to move a story forward. Launch the ball, aim for passages on the table and finish
+each part of the tale. Hunt for treasure, dive aboard the Nautilus or cross the seas with Odysseus.
 
-- Ten tables and their stories, in French and in English.
-- Playable offline once the first download has finished; each table opened once is then kept on the
-  device.
-- By touch, on phone or tablet.
-- The app opens straight to the game. Back returns from settings to the game, then leaves the app.
-- Parent settings (learning mode, time limits) stay reachable, off by default.
-- Game data stays on the device: scores, rounds in progress, settings.
-- Like any site, the host sees ordinary connection data (IP address, browser headers); when the
-  rating panel opens, the page asks the host whether an account service exists — accounts are
-  closed online today.
+All ten tables are free in the app and on games.sent-tech.ca. No ads, in-app purchases or game
+account. Play in English or French with touch controls on a phone or tablet. Once a table has
+downloaded, you can play it offline. Parent settings include an optional learning mode and time limits.
 
----
+### B. Purchase-enabled release
 
-### If the first public build ships with purchases off
+#### Français (Canada)
 
-Use the same titles, count and offline wording. Replace the short descriptions and the
-purchase paragraphs above with these texts.
+**Titre** Flipper des histoires
 
-- **FR court** Dix tables de flipper inspirées des livres. Gratuit, sans publicité.
-- **FR long** Les dix tables sont gratuites dans l’application et sur games.sent-tech.ca.
-  Sans publicité ni compte de jeu.
-- **EN short** Ten pinball tables inspired by books. Free, with no ads.
-- **EN long** All ten tables are free in the app and on games.sent-tech.ca. No ads or game account.
+**Description courte** Deux tables gratuites, huit avec un achat unique. Sans publicité.
+
+**Description longue**
+
+Faites avancer une histoire en jouant au flipper. Lancez la balle, visez les passages de la table et
+terminez les étapes du récit. Découvrez dix tables inspirées de livres, de contes et de mythes.
+
+L’Île au trésor et Vingt mille lieues sous les mers sont gratuites. Un seul achat dans l’application
+ouvre les huit autres tables sans limite de durée. Les dix tables restent gratuites sur
+games.sent-tech.ca. Sans publicité ni compte de jeu.
+
+Jouez en français ou en anglais, au doigt, sur téléphone ou tablette. Après son téléchargement, une
+table ouverte peut se jouer hors connexion. Les réglages des parents permettent d’activer le mode
+éducatif et de fixer des limites de temps.
+
+#### English (Canada)
+
+**Title** Storybook Pinball
+
+**Short description** Two free tables, eight with a one-time purchase. No ads.
+
+**Full description**
+
+Play pinball to move a story forward. Launch the ball, aim for passages on the table and finish
+each part of the tale. Explore ten tables inspired by books, folktales and myths.
+
+Treasure Island and Twenty Thousand Leagues Under the Seas are free. One in-app purchase unlocks
+the other eight tables for life. All ten tables remain free on games.sent-tech.ca. No ads or game account.
+
+Play in English or French with touch controls on a phone or tablet. Once an unlocked table has
+downloaded, you can play it offline. Parent settings include an optional learning mode and time limits.
 
 ### One-time product when purchases are enabled
 

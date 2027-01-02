@@ -1,23 +1,46 @@
 # Storybook Pinball first Google Play release
 
-Package `ca.senttech.games.flipper`. The release branch started at the checked-out
-`origin/main`. Use [PURCHASE.md](PURCHASE.md), [STORE.md](STORE.md), [FORMS.md](FORMS.md)
-and the build and signing instructions in [android/README.md](../../android/README.md).
+Package `ca.senttech.games.flipper`. First upload goes to **Internal testing** with billing off and
+all ten tables free. The two complete listings and proposed Console answers are in [STORE.md](STORE.md)
+and [FORMS.md](FORMS.md).
 
-| Order | Who | Remaining work | Owner’s yes |
-| --- | --- | --- | --- |
-| 1 | Owner | Confirm the permanent package, both names, intended audiences, launch countries, content rating answers, paid distribution rights for the game and all audio, publisher identity and privacy contact. Confirm production account and hosting/logging facts for Data safety. | Yes |
-| 2 | Owner | Choose the first public build: all ten free with the switch off (recommended), or purchases on after the checks below. For the paid option, confirm the two free tables, CAD, both prices, the manual sales threshold and the client-only limits. Confirm the parent code setup and actual target audience alongside the Families requirements. | Yes |
-| 3 | Saved-data team and owner | Approve the new browser storage record described below before release. | Yes |
-| 4 | Owner | In Play Console, create the free Flipper app and complete developer and merchant setup as applicable. Provide the upload signing material in the protected GitHub environment as documented. Set up Play App Signing and retrieve the **app signing** fingerprint. If Console first requires an uploaded bundle, do steps 7–8 for the internal upload, then finish step 5 before device testing. | Yes |
-| 5 | Conductor | Record the fingerprint in `android/fingerprints.json`, verify the public privacy pages with the owner’s contact and release the site. For billing, coordinate the live privacy policy update from the bilingual drafts. Deploy the nginx app-shell payment header before building the billing trial and verify the shell serves `payment=(self)` on HTTPS. Verify public HTTPS responses for both policies and `/.well-known/assetlinks.json`, which must authorize the Play app signature. Keep the web version live at least two weeks before public promotion, per the existing release runbook. | Yes for the deployment and live policy |
-| 6 | Owner | For internal billing trials, in Monetize with Play → Products → One-time products, create `flipper_all_tables` as one permanent Buy option using the bilingual metadata in [STORE.md](STORE.md). Leave multiple quantities disabled. Set the approved regional availability and verify the proposed prices in Console. Use license testers and a test payment method. | Yes before activation |
-| 7 | Conductor | Dispatch the Android workflow on the pushed branch for the unsigned bundle and permission audit. Merge via the usual release process. For an approved billing trial or release, explicitly select `play_billing` on the manual Android and Release dispatches. The enabled Android wrapper adds `billing=play` to its verified launcher URL and needs the matching hosted build. Leave the input off for a regular release. Use the Play billing proof on the PR for built-file checks, browser checks and phone captures. Bump `flipper`’s `code` in `android/games.json` above the last uploaded code if applicable, dispatch Android from main, and verify the signed AAB and permission audit. Supply listing assets and correct language text for the selected build. | Yes to enable billing and authorize signing |
-| 8 | Owner | Complete listings and App content in Console, including Data safety, content rating, target audience, ads, privacy policy and other declarations shown there. Upload only the Flipper signed AAB to Internal testing and add testers. | Yes before sending to Play |
-| 9 | Google | Re-sign with the Play app signing key, distribute internally and process any declarations or reviews required by the account. | — |
-| 10 | Conductor | Run the signed-device checks below. Save the bilingual paid chooser screenshots for the paid listing. Capture the six gameplay pictures for each language using the Android workflow. Compare published copy, price, screenshots and the installed variant. | Yes to accept results and scope any fixes |
-| 11 | Owner and Google | If the account is a personal developer account created after 13 November 2023, run the required closed test with 12 testers opted in for 14 consecutive days, then apply for production access. Google decides access and reviews the app. The owner confirms the final listing and approves public promotion. [Play testing requirements, checked 2027-01-01](https://support.google.com/googleplay/android-developer/answer/14151465) | Yes before requesting access or promoting |
-| 12 | Owner | If billing goes public, reconcile estimated sales near 1,000 orders and edit the Canadian price on the existing Buy option after confirming the count. Compare the subsequent Play price in app. | Yes before changing the live price |
+## Shortest path to the first signed AAB
+
+| Who | Step | Owner’s yes |
+| --- | --- | --- |
+| Owner | In `stp-platform/stp-games`, create the GitHub environment `games-android`. Restrict deployments to `main` and require approval by the appropriate reviewers. A read-only GitHub check on 2 January 2027 found no environment with that name. | Yes |
+| Owner | Create and back up the upload key using [the owner command and recovery instructions](../../android/README.md#owner-upload-key). The four required environment secrets are `ANDROID_KEYSTORE` (base64 JKS), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. After backup, set the repository Actions variable `ANDROID_SIGNING` to `enabled`. That variable was absent in the same read-only check. | Yes before key generation, setting secrets, or enabling signing |
+| Conductor | Merge the reviewed branch into `main`. The pinball version code is now **20190**, above 20189. Before signing, compare it with the highest code already used for this package in Console and raise it if necessary. `CONTACT_EMAIL` is set to `contact@sent-tech.ca`. Both privacy URLs returned HTTP 200 on 2 January 2027. | Owner confirms any existing Play version code and approves deployment to the signing environment |
+| Conductor | Manually run **Actions → Android → Run workflow** on `main`, set `game` to `flipper` and leave `play_billing` off. Once the protected job is approved, download the sole AAB from `android-signed`. Get the icon, feature graphics and phone captures from `android-store-pictures`. | Yes for the signing approval |
+| Owner | Open or create the free app in Console. Go to **Testing → Internal testing → Create new release**, keep Google’s generated Play signing key, upload the one signed AAB, add the tester list and release notes, then start the internal rollout when the Console allows it. Use listing A if the Console asks for listing fields. | Yes before upload and rollout |
+| Google | Accept the upload signed with our upload key and sign the version distributed to testers with the separate Play app-signing key. | — |
+
+Choosing Google’s generated key leaves the signing requirements above in force. The key that signs
+the first AAB becomes our upload key. Google creates and holds the separate distribution key.
+There is no private app-signing key to export to Google, and the Play app-signing fingerprint can
+follow the upload. Use **App integrity → App signing → App signing key certificate → SHA-256** for
+Digital Asset Links. `/.well-known/assetlinks.json` returned HTTP 404 on 2 January 2027. The conductor
+should add the Play fingerprint to `android/fingerprints.json` and deploy it before checking fullscreen
+on an installed build. [Android Play App Signing, checked 2 January 2027](https://developer.android.com/studio/publish/app-signing#configure-play-app-signing)
+
+## Before promotion or a billing trial
+
+- **Owner and saved-data team** approve the saved-data changes below for the release comparison.
+  The owner confirms the audience, territories, rights, privacy facts, content rating, listing and
+  Data safety answers before promotion. The internal-only track has a Data safety exemption.
+- **Conductor** confirms the Play-signed device results below and keeps the web release live for at
+  least two weeks before public promotion. If the account is personal and was created after
+  13 November 2023, the owner runs the required closed test with 12 testers opted in for 14
+  consecutive days and requests production access. Google decides access. [Play testing requirements, checked 2 January 2027](https://support.google.com/googleplay/android-developer/answer/14151465)
+- **Owner** approves a billing trial, the parent gate, actual audience and Families answers, paid rights
+  for the game and audio, countries and currency. Set up the one-time `flipper_all_tables` Buy option
+  with multiple quantities off and use license testers with a test payment method. Verify the
+  opening CAD 0.20 and later CAD 0.50 prices in Console. The owner reviews sales around 1,000 buyers
+  and approves and makes the price change manually. [PURCHASE.md](PURCHASE.md)
+- **Conductor** deploys the privacy update and verifies `payment=(self)` on the app shell. For an
+  approved paid trial or release, select `play_billing` explicitly on both the manual Android and
+  Release dispatches. Install the Play-signed version, run the checks below, and capture the locked
+  chooser for listing B. The owner approves activation and any public promotion.
 
 ## Signed-device acceptance
 

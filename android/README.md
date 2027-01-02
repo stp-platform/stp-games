@@ -17,11 +17,11 @@ Google.**
 
 | id | package | code | fr | en | age |
 | --- | --- | --- | --- | --- | --- |
-| `flipper` | `ca.senttech.games.flipper` | 20189 | Flipper des histoires | Storybook Pinball | 13+ |
+| `flipper` | `ca.senttech.games.flipper` | 20190 | Flipper des histoires | Storybook Pinball | 13+ |
 | `degringolade` | `ca.senttech.games.gommebrulee` | 20189 | Gomme brûlée | Burnt Rubber | 13+ |
 | `la-barque-coincee` | `ca.senttech.games.barque` | 20189 | La barque coincée | The Stuck Boat | 13+ |
 
-`scripts/android-games.mjs` is the only reader of the file:
+`scripts/android-games.mjs` validates the file and generates Android resources.
 
 - `node scripts/android-games.mjs check` validates it and checks that each id is a game of the site.
 - `node scripts/android-games.mjs res` writes the resources of each game (names in both languages,
@@ -78,14 +78,15 @@ the **sharp** of `android/tools/`, pinned to an exact version with its committed
 with `npm ci --ignore-scripts`: sharp's prebuilt binaries come with its optional dependencies, so
 no install script runs. The Android workflow (`.github/workflows/android.yml`, manual dispatch or
 a `try/android*` branch)
-checks the data file, makes the resources and the store pictures, builds the three release bundles
-and checks their permissions (`scripts/android-permissions.mjs` reads the manifest of each built
-bundle — a zip whose manifests are protocol buffers — identifies each bundle by the package of its
-manifest, requires exactly one bundle per package of `games.json`, and refuses any permission we
-did not choose: only the `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` that androidx.core declares for
-each package). It uploads two artifacts, kept 7 days:
+checks the data file, makes the resources and the store pictures, and builds the release bundles.
+Set `game` to one registered game ID on manual dispatch to build and capture only that app. Leave it
+blank for an unsigned trial of all three. The permission audit reads the package and permissions
+from each built manifest, requires exactly one bundle per selected package, and refuses any permission we
+did not choose. The baseline is `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` from androidx.core.
+The audit also requires Play Billing permission for the enabled Flipper bundle. The workflow uploads
+two artifacts, kept 7 days:
 
-- `android-unsigned` — the three bundles, one per game, in `app/build/outputs/bundle/<id>Release/`.
+- `android-unsigned` — one bundle per selected game, in `app/build/outputs/bundle/<id>Release/`.
   `versionName` comes from the root `package.json`; `versionCode` is the `code` of the package in
   `games.json`. Each package has its own version space at Google, and its code alone grows: before
   each upload of an app, raise its `code` in `games.json` above the last code uploaded for that
@@ -93,22 +94,41 @@ each package). It uploads two artifacts, kept 7 days:
   app alone (an Android-only fix, for instance) needs no new version of the site.
 - `android-store-pictures` — the store pictures of `android/store/<id>/`.
 
-**Signing.** Today the bundles are unsigned. When the owner has created the protected GitHub
-environment `games-android` with the upload keystore secrets (`ANDROID_KEYSTORE`, base64;
-`ANDROID_STORE_PASSWORD`; `ANDROID_KEY_ALIAS`; `ANDROID_KEY_PASSWORD`) and set the variable
-`ANDROID_SIGNING` to `enabled`, the workflow's `sign` job signs the three bundles with the upload
-key (jarsigner) and uploads `android-signed`. Until then that job is skipped and nothing is signed.
-Signing runs only from a **manual dispatch on `main`**, through the environment — which the owner
-protects with required reviewers and restricts to `main` — so trial pushes and dispatches from
-other branches never sign; the job passes the passwords to jarsigner through the environment
-(`:env`, not on the command line) and removes the decoded keystore on exit. The job also refuses
+**Signing.** A **manual dispatch on `main`** with a single `game` and repository Actions variable
+`ANDROID_SIGNING=enabled` can sign the one audited bundle. The owner restricts `games-android` to
+`main` and sets required reviewers. Following approval, the job makes `android-signed` with one
+AAB. The job passes the passwords to jarsigner through environment variables and removes the
+decoded keystore on exit. It also refuses
 while `CONTACT_EMAIL` is empty in `src/pwa/privacy.ts`
 (`node scripts/android-contact.mjs`): the store listings need the privacy policy URL, and the
-pages and their links stay hidden without a contact. Play App Signing then re-signs each app with
-Google's key at upload.
+pages and their links stay hidden without a contact. For the first Flipper upload, select `flipper`,
+leave `play_billing` off and follow the [internal test checklist](../docs/play-store/RELEASE.md).
 
-Locally, with a JDK 21 and Gradle: `node scripts/android-games.mjs check res`, then
-`cd android && gradle :app:bundleRelease`.
+Locally, with JDK 21 and Gradle, run `node scripts/android-games.mjs check` and
+`node scripts/android-games.mjs res`, then `cd android && gradle :app:bundleRelease`.
+
+### Owner upload key
+
+After approving key generation, create the protected `games-android` environment and sign into
+`gh` on the owner’s machine with access to its secrets. From the checkout run one command:
+
+```sh
+bash scripts/android-upload-key.sh setup "$HOME/.storybook-pinball-upload"
+```
+
+The script needs `keytool` from a JDK, `openssl`, `git`, and `gh`. It creates a new private directory
+outside Git worktrees and keeps the JKS, password files, alias file, base64 JKS and public upload
+certificate at mode `0600`. It sends `ANDROID_KEYSTORE`, `ANDROID_STORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to the environment through standard input.
+If a secret upload stops midway, keep the original directory and use `resume` in place of `setup`
+with the same path. Verify existing environment secrets belong to this package before resuming.
+
+Back up the entire directory to encrypted, owner-controlled storage with a second protected copy.
+Keep permissions `0700` for the directory and `0600` for the files. Keep the backup separate from
+the machine and retain access for future uploads. Never put the directory in Git, attach it to a
+ticket, or paste its contents into Console. Enable `ANDROID_SIGNING` in repository Actions variables
+after the backup. Keep the upload certificate for registration or recovery. Google provides the
+separate distribution certificate after Play App Signing is configured.
 
 ## The Android level Google asks for
 

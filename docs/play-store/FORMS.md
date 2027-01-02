@@ -4,6 +4,42 @@ For the three apps of `android/games.json`. Each answer below states the fact in
 supports it; the owner confirms the final answers in the console, which computes the ratings.
 Markers `[TO CONFIRM]` are judgments only the owner can make.
 
+## Storybook Pinball Console worksheet
+
+Start with **Internal testing, purchases off**. Use the paid answers only for a later approved
+billing build. Google may show additional questions based on earlier answers or account status.
+
+| Console question or field | Proposed answer | Fact behind the answer | Confirmed by |
+| --- | --- | --- | --- |
+| App name, default language, translations | Flipper des histoires (French Canada), with Storybook Pinball (English Canada). Choose French Canada as the default. | Both languages are available throughout the app. Both listings are complete in [STORE.md](STORE.md). | owner for default language |
+| App or game and category | Game, Arcade. | Touch-controlled pinball with ten story tables. | |
+| Free or paid download | Free in both variants. | The proposed purchase is a separate one-time unlock. | |
+| Package, AAB, version code | `ca.senttech.games.flipper`, the sole signed AAB with version code 20190. | `android/games.json` declares the package and code. A single-app dispatch builds and audits its bundle. | owner to confirm the highest code already used |
+| Play App Signing | Keep the Google-generated app-signing key and sign the upload with our upload key. | The Play distribution key and our upload key have separate roles. [Play App Signing](https://developer.android.com/studio/publish/app-signing) | owner |
+| Release track, name, and notes | Internal testing. Name `20190 internal` and paste `Ten free pinball tables. This build has no in-app purchases.` / `Dix tables de flipper gratuites. Cette version ne contient aucun achat intégré.` | The first bundle has billing off. The notes describe the actual build. | owner for rollout |
+| Testers and feedback contact | Use the owner’s email list or Google Group and approved feedback contact. | Tester membership and the invitation link are configured in Console. | owner |
+| Store assets and listing text | Use [listing A](STORE.md#a-internal-test-purchases-off) now and [listing B](STORE.md#b-purchase-enabled-release) for billing. Add the matching icon, feature graphics and screenshots. | The Android workflow produces localized artwork and gameplay captures. | owner for final selection |
+| Store contact details and developer identity | Confirm the publisher’s identity, contact email, website and any public phone or address fields shown. Proposed contact `contact@sent-tech.ca` and site `https://games.sent-tech.ca/`. | The contact is configured in the app, and the site is live. Required legal and account fields depend on the owner’s account. | owner |
+| Developer verification and EU trader status, if shown | Complete the account verification and declare the publisher’s actual status and contact details. | These answers depend on the owner’s account and legal status. | owner |
+| Privacy policy URL | `https://games.sent-tech.ca/confidentialite.html` for French, `https://games.sent-tech.ca/privacy.html` for English. If only one URL is accepted, use the default listing language. Review the updated policy before a paid release. | Both URLs returned HTTPS 200 on 2 January 2027. Billing-specific draft language is in the bilingual privacy files. | owner for publisher policy and later update |
+| Does the app contain ads? | No. | No ad SDK or ad identifier permission. | |
+| Does the app use the advertising ID? | No. | The Android manifest removes the permission, and the bundle audit rejects it. | |
+| App access or restricted functionality | Testing with billing off needs no account or special instructions after installation. For billing review, disclose the parent PIN gate and provide working reviewer instructions for the paid features. | The free app opens the game. With billing on, eight tables need Play ownership and the purchase panel first needs an existing parent code. | owner for reviewer access when billing is on |
+| Target ages, appeal to children, and Families requirements | Prior draft is 13+. Select only the age groups that reflect the actual audience and answer Families questions accordingly. | The metadata says 13+. Story themes, controls, and parent settings can appeal to children. The metadata alone cannot determine the intended audience. | owner |
+| Content rating category and contact email | Game questionnaire. Use the responsible contact and let Console compute the rating. | The app is an arcade game based on classic stories. | owner for contact and rating review |
+| IARC violence, weapons, fear, frightening content or blood | Describe mild illustrated story peril and weapon props. Confirm how Console classifies them. No blood or realistic injury observed. | Treasure Island has ship gun details. The Odyssey shows axes and describes an arrow passing through them. The ten stories include monsters and fairy-tale peril. | owner |
+| IARC language, sex or nudity, alcohol or drugs, and gambling | Proposed No. Pinball scores do not pay out and the unlock is fixed. Review story text against the actual questionnaire. | The game uses short bilingual story text and drawings. There is no wager, payout, or randomly purchased item. | owner for final questionnaire |
+| IARC user interaction, public user content, and location sharing | No for the observed deployment. | There is no chat or leaderboard. Rating comments stay local when the account service is unavailable. The anonymous live `/api/games/v1/me` probe returned HTML on 2 January 2027, which the app does not accept as an account response. | owner to confirm configuration |
+| IARC in-app purchases and random purchases | Off: No. Paid: Yes for a fixed one-time unlock. Random purchases: No. | The paid product opens eight known tables for life. | |
+| Data safety form | The internal-only track is exempt. Complete the form before closed, open or production rollout. | Google’s internal-only exemption applies to the Data safety form. [Google Play Data safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469) | owner for Console state |
+| Data collection, sharing, retention and purposes | Confirm hosting, ingress, cookies, logs, retention and disclosures before answering. Exclude gameplay data kept exclusively on device. For billing, review purchase history and Google Play handling in the signed variant. | The site receives IP and normal HTTPS headers. Gameplay data is stored locally in the observed deployment. Billing handles purchase verification through Play and keeps an offline ownership flag locally. | owner |
+| Encryption in transit | Proposed Yes for app-to-site traffic. Confirm every service’s data handling before submitting. | The web origin is HTTPS, and Google Play handles payments. | owner |
+| Account creation and deletion, data deletion requests | Play requires no game account. Confirm publisher-side deletion rights, contact and procedure for any retained data. | The observed account endpoint is unavailable to the app. Users can clear local app site data. Play handles Google account and order records. | owner |
+| Sensitive permissions | No location, camera, mic, contacts or photos permission. | The permission audit allows only the chosen receiver permission and, for enabled Flipper, Play Billing. | |
+| Government, health, financial, or news app declarations, if shown | Proposed No for each. Verify the wording in the Console. | The app provides pinball gameplay and offers one Play-processed table unlock in the paid variant. | owner |
+| Distribution countries, availability and rights | Choose approved territories and confirm the rights to distribute the game, music and assets there. | Console manages distribution. The publisher holds or must confirm applicable rights. | owner |
+| Paid variant product, price and tax setup | Later only. One `flipper_all_tables` permanent Buy product, multiple quantities off. Verify pricing support for CAD 0.20, then manually change to CAD 0.50 after reviewing the first 1,000 purchases. | Treasure Island and Twenty Thousand Leagues Under the Seas are free. Eight known tables unlock permanently. Pricing and merchant details are set in Console. [PURCHASE.md](PURCHASE.md) | owner |
+
 ## Data safety (all three apps)
 
 The facts of the code today, with the accounts closed online. `[TO CONFIRM]` marks what only the

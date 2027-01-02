@@ -10,7 +10,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, inflateRawSync } from 'node:zlib';
-import { readGames } from './android-games.mjs';
+import { readGames, selectedGames } from './android-games.mjs';
 
 const root = join(import.meta.dirname, '..');
 
@@ -196,7 +196,7 @@ export function audit(bundles, games, flipperBilling = false) {
   for (const bundle of bundles) {
     const names = bundle.permissions;
     console.log(`${bundle.path}: ${bundle.package} — ${names.length ? names.join(', ') : 'no permission read'}`);
-    if (!games.some((game) => game.package === bundle.package)) faults.push(`${bundle.path}: package not in games.json: ${bundle.package}`);
+    if (!games.some((game) => game.package === bundle.package)) faults.push(`${bundle.path}: package not in games.json selection: ${bundle.package}`);
     if (seen.has(bundle.package)) faults.push(`${bundle.path}: a second bundle for ${bundle.package} (first: ${seen.get(bundle.package)})`);
     else seen.set(bundle.package, bundle.path);
     const allowed = new Set([`${bundle.package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`]);
@@ -233,7 +233,7 @@ if (process.argv[1] === import.meta.filename) {
       faults.push(`${path}: ${error.message}`);
     }
   }
-  faults.push(...audit(bundles, games, process.env.VITE_PLAY_BILLING === '1'));
+  faults.push(...audit(bundles, selectedGames(games, process.env.ANDROID_GAME), process.env.VITE_PLAY_BILLING === '1'));
   for (const fault of faults) console.error(fault);
   process.exit(faults.length ? 1 : 0);
 }

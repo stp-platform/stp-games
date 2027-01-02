@@ -466,7 +466,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
   // across houses. Short returns keep their glazing when the corner passes.
   return { ...sites, houses: data.rows.length, grids: data.grids,
     objects: [...sites.objects.filter(([x,z,k])=>k!==10 || !data.stairs?.some(([a,b])=>Math.hypot(a-x,b-z)<.2)),...data.objects ?? []],
-    fixtures: data.objects ? fixtures(data.id) : sites.fixtures,
+    fixtures: sites.fixtures ?? (data.objects ? fixtures() : undefined),
     banks: data.exits || data.islands || data.stairs || data.fences ? (add,path)=>{
       sites.banks?.(add,path);
       if (data.exits) junctions(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
@@ -474,7 +474,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
         square(add,data.islands ?? [],data.stairs ?? [],data.fences ?? [],data.hedges);
       if (data.garden) garden(add,data.garden);
     } : sites.banks,
-    surface: data.id === 'etoile' || data.id === 'opera' ? road : sites.surface,
+    surface: data.id === 'etoile' ? road : sites.surface,
     canopy: data.id==='etoile' ? ([x,z])=>{
       // Keep surveyed stems and heights. Broader crowns meet above the
       // double ring of walks, while Marceau has a more open canopy.
@@ -484,13 +484,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
     skyline: data.horizon ? skyline(data.horizon, data.lap, data.sectors) : sites.skyline,
     paving(station) {
       if (data.id === 'etoile') return 'fan';
-      if (data.id === 'opera' && station > 1155 && station < 1345) return 'square';
-      if (data.id === 'montmartre') {
-        if (station < 615 || station > 1270) return 'fan';
-        if (station >= 635 && station < 1060) return 'square';
-      }
-      if (data.id === 'invalides' && station > 2510 && station < 2730) return 'square';
-      return 'plain';
+      return sites.paving?.(station) ?? 'plain';
     },
     // A parcel may start on the far side of a block. Tie its mesh to the
     // middle of its street frontage so it stays in the driver's sight.

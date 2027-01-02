@@ -320,6 +320,11 @@ function gardenWall(site: Site, f: Wall, seed: number) {
 
 export default (base: Sites): Sites => ({
   ...base,
+  paving(station) {
+    if (station < 615 || station > 1270) return 'fan';
+    if (station >= 635 && station < 1060) return 'square';
+    return 'plain';
+  },
   surface: roadway('montmartre', [
     41.4, 56.5, 167.2, 318.2, 456, 469, 581.3, 625.5, 637.9, 771.8, 783.8,
     818, 830.3, 989.4, 1026.9, 1066.3, 1076.3, 1149.8, 1162.7, 1181.5, 1273.9, 1288.6,

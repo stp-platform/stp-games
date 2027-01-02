@@ -3,6 +3,7 @@ import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { palace, theatre, townHall } from './iles/quays';
 import { boxes, canopy, hospital, lemoine, saintMichel, tournelle } from './iles/river';
+import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
 import { shops } from './shops';
@@ -19,6 +20,13 @@ export default (base: Sites): Sites => ({
     if (z > 164 && x < 158 && x > -187) return 1.23;
     return 1;
   },
+  fixtures: fixtures(({ at: [x, z], angle }) => {
+    // The plinth and finial are an additional casting on each bridge lamp.
+    if ((z < -270 && z > -345 && Math.abs(x + .41*z + 425.4) < 11.3) || // Change
+        (z < -12 && z > -62 && Math.abs(x + .67*z + 473.5) < 14.2) || // Saint-Michel
+        (z > 64 && z < 144 && Math.abs(x + .57*z - 544.7) < 10.4)) // Marie
+      return [63, -angle * Math.PI / 180];
+  }),
   surface: roadway('iles', [
     0.1, 105.1, 179.6, 263.8, 290.6, 358, 418.1, 451.3, 531, 661.5, 687.5,
     853.1, 883, 937.9, 958.1, 1071.1, 1175.3, 1193.8, 1302.1, 1341.1, 1431.4, 1481.8,

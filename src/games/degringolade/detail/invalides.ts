@@ -20,7 +20,7 @@ function lantern(site: Site, y: number, x: number, z: number) {
   const { m } = site, centre = [x, y, z] as const;
   m.use('satin');
   const shell: [number, number][] = [[13.79, 48.86], [13.5, 54], [12.26, 59], [9.91, 64.44], [6.52, 69], [4.48, 71.42]];
-  m.turn((_, i) => i % 4 === 0 || i % 4 === 3 ? darkGold : lead, centre, shell, 64);
+  m.turn((_, i) => i % 4 === 0 || i % 4 === 3 ? gilt : lead, centre, shell, 64);
   row(16, 360, a => {
     const f = frame(site, x, y, z, a);
     for (const [h, d, r] of [[52.56, 13.76, .9], [57.31, 12.96, .82], [61.87, 11.29, .67], [66.27, 8.88, .48]]) {
@@ -67,6 +67,22 @@ function drums(site: Site, y: number, x: number, z: number) {
 
 function portico(site: Site, y: number, x: number, z: number, a: number) {
   const f = frame(site, x, y, z, a);
+  for (const side of sides) {
+    const g = frame(site, x, y, z, a + side * 90);
+    // W5531204. Return bays in the projecting wings.
+    for (const h of [1, 13.25, 25.51]) g.box(trim, side * 9, h, 24.6, 30.52, .65, 1.27);
+    row(5, 29.75, u => {
+      const p = side * 9 + u;
+      for (const h of [3.17, 15.98]) {
+        g.panel(1, p, h, 24.79, 3.42, 7.14);
+        g.box(trim, p, h + 7.35, 24.86, 4.06, .49, .94, 'lrfud');
+        g.box(shade, p, h - .18, 24.84, 3.91, .47, .86, 'lrfud');
+      }
+    });
+    f.box(hex(0x717e3b), side * 24, .07, 73, 27, .14, 82);
+    for (const u of [10.72, 37.23]) f.box(clipped, side * u, .51, 73, 1.04, 1.11, 81);
+    f.box(clipped, side * 24, .51, 113.65, 27, 1.11, 1.04);
+  }
   for (let i = 0; i < 5; i++) f.box(limestone, 0, .17 + i * .29, 28.17 - i * .34, 22.9, .32, 3.17);
   for (const k of sides) {
     for (const h of [3.16, 16.11]) {
@@ -92,9 +108,19 @@ function portico(site: Site, y: number, x: number, z: number, a: number) {
 // W25614885, IV-P and IV-R. A horse facing right, in relief under
 // the round arch. The blank plinth rests on the upper window heads.
 function portal(site: Site, y: number) {
-  const f = frame(site, 20.5, y, 154.15, -175.75);
+  // Clear the old hipped roof at its widest point, 7.6 m from centre.
+  const f = frame(site, 20.75, y, 150.76, -175.75);
   const { m } = site;
-  f.box(limestone, 0, 19.64, 4.72, 20.77, 10.47, .69);
+  f.box(limestone, 0, 19.64, 2.76, 20.77, 10.47, 4.58);
+  for (const k of sides) {
+    f.box(limestone, k * 8.53, 7.32, 2.27, 6.45, 14.71, 4.74);
+    f.panel(1, k * 7.65, 2.19, 4.67, 3.16, 7.3);
+    f.peak(trim, k * 7.65, 9.6, 4.83, 1.83, 1.35);
+    f.box(recess, k * 7.65, 12.78, 4.76, 1.96, 1.97, .26);
+    f.box(trim, k * 7.65, 14.24, 4.92, 8.84, .68, 1.24);
+    f.box(hex(0x758344), k * 39, .03, 50, 36, .1, 73);
+    f.box(clipped, k * 21.4, .49, 50, 1.21, .96, 74);
+  }
   for (const u of [-6.81, 0, 6.81]) {
     f.box(recess, u, 17.85, 5.14, 3.08, 5.07, .14);
     for (const k of sides) f.box(trim, u + k * 1.68, 17.84, 5.26, .31, 5.37, .58);
@@ -110,7 +136,7 @@ function portal(site: Site, y: number) {
   }
   f.box(limestone, 0, 21.96, 5.42, 10.7, 1.48, .63);
   for (const h of [21.1, 22.8]) f.box(trim, 0, h, 5.7, 11.4, .29, .86);
-  const relief = hex(0x83705c);
+  const relief = hex(0x5c493a);
   for (const k of sides) {
     f.bar(relief, k * 1.69, 25.16, 5.72, k * 2.24, 24.12, 5.87, .48);
     f.bar(relief, k * 2.24, 24.12, 5.87, k * 1.97, 22.92, 5.92, .34);
@@ -146,7 +172,9 @@ export default (base: Sites): Sites => ({
   sites: base.sites.map((mark, i) => ({
     ...mark,
     draw(site, y, parts, rings, fronts) {
-      mark.draw(site, y, parts, rings, fronts);
+      // Skip the original high-cost roof ornament underneath the new
+      // gilded cover. Both levels retain the portico and round drums.
+      mark.draw(i === 0 && site.detail > 1 ? { ...site, detail: 1 } : site, y, parts, rings, fronts);
       if (site.detail < 2) return;
       if (i === 0) {
         const [, x, z, , , , , a] = parts[0];

@@ -40,12 +40,14 @@ const meta = { ...game.meta, options: game.meta.options.map(o => o.id === 'circu
 const theme = readTheme(false);
 let ticket = 0, selected, race, lost = false, frame = 0, last;
 const playing = () => race?.session.state.peek().phase === 'playing';
-const pause = get('#pause');
+const pause = get('#pause'), image = get('#image');
+let quality = 'belle';
 function panel(title, message, canResume = false, canRestart = false) {
   get('#title').textContent = title;
   get('#message').textContent = message;
   resume.hidden = !canResume;
   again.hidden = !canRestart;
+  image.hidden = !canResume;
   dialog.hidden = false;
   (canResume ? resume : canRestart ? again : back).focus();
 }
@@ -135,7 +137,7 @@ async function start(button) {
     get('#name').textContent = label + ' · 1 tour';
     stage.hidden = false;
     const renderer = race.renderer = new GLRenderer(canvas, {
-      name: meta.id, view, theme, scene: SceneRenderer, options: session.options(),
+      name: meta.id, view, theme, scene: SceneRenderer, image: quality, options: session.options(),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       onLost() { if (attempt === ticket) { lost = true; wait(); } },
       onRestore(error) {
@@ -157,6 +159,13 @@ async function start(button) {
 }
 buttons.forEach(button => button.onclick = () => start(button));
 pause.onclick = wait;
+image.onclick = () => {
+  quality = quality === 'belle' ? 'auto' : 'belle';
+  image.textContent = quality === 'belle' ? 'Image détaillée' : 'Image automatique';
+  image.setAttribute('aria-pressed', String(quality === 'belle'));
+  race.renderer.setImage(quality);
+  fit();
+};
 back.onclick = leave;
 again.onclick = () => start(selected);
 resume.onclick = () => { race.session.resume(); run(); };

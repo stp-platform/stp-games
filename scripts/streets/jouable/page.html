@@ -47,6 +47,8 @@ aside { position:fixed;inset:0;background:#10242cce;display:grid;place-items:cen
   padding: max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom)) }
 section { text-align:center;display:grid;gap:13px;width:min(360px,100%) }
 section button:first-of-type { background:var(--honey) }
+#image { color:var(--paper);background:#31525c }
+#image:after { content:' ⇄' }
 h2 { font-size:34px }
 footer { color:#c1d6d8;font-size:12px }
 #stage { position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
@@ -110,6 +112,7 @@ canvas { width:100%;height:100%;min-width:0;min-height:0;touch-action:none;displ
 <aside hidden role="dialog" aria-modal="true" aria-labelledby="title">
 <section><h2 id="title"></h2><p id="message" role="status"></p>
 <button id="continue">Reprendre</button><button id="again">Recommencer</button>
+<button id="image" aria-pressed="true">Image détaillée</button>
 <button id="back">Choisir un circuit</button></section>
 </aside>
 <script>/* BUNDLE */</script>

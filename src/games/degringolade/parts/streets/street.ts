@@ -62,7 +62,9 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
     const n = Math.ceil(length / 3.9);
     for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {
       const end = Math.min(right, p + 6.4);
-      strip(dim(road, 1.1), p, end, 0, i * length / n, (i + 1) * length / n);
+      // Keep the road material continuous across LOD and kerb wedges.
+      // The cobbles and their joints are already lit in the atlas.
+      strip(road, p, end, 0, i * length / n, (i + 1) * length / n);
       texture(m, 899, fan ? 166 : 461, Math.min(121, length * 33 / n), (end - p) * 38);
     }
   } else strip(road, left, right, 0);

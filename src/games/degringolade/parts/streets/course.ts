@@ -12,7 +12,7 @@ export interface Course {
 
 // The chooser opens every section through the same checked loader as the
 // other races. A failed download leaves the course unbuilt for the retry.
-export async function course(id: `paris-${string}`, count: number): Promise<Course> {
+export async function course(id: `paris-${string}`, count: number, extra = review?.extra): Promise<Course> {
   await prepareSheet();
   let ready: Part | undefined;
   return {
@@ -27,20 +27,22 @@ export async function course(id: `paris-${string}`, count: number): Promise<Cour
       }
       const base = await read(id + '-sites') as Sites | undefined;
       if (!base) return;
-      const sites = await reviewSites(id, base);
+      const upgrade = extra?.id === id ? extra.load :
+        id === ETOILE && review?.etoile === undefined && !review?.drawing ? star : undefined;
+      const sites = upgrade ? base : await reviewSites(id, base);
       await sites.prepare?.();
       if (ready) return ready;
       const packet = assemble(sections as Sections);
-      const plain = streets(id, packet, undefined, sites);
-      if (id === ETOILE && review?.etoile === undefined && !review?.drawing) {
+      const plain = streets(id, packet, upgrade ? 'B' : undefined, sites);
+      if (upgrade) {
         // Ask only on an actual start. Failed optional files stay retryable
-        // on the next race, independently of the four required sections.
+        // on the next race, independently of the required sections.
         let pending: Promise<Part | undefined> | undefined;
         const load = async () => {
-          const drawing = await star(base, read);
+          const drawing = await upgrade(base, read);
           if (!drawing) return;
           await drawing.prepare?.();
-          const view = streets(id, packet, undefined, drawing);
+          const view = streets(id, packet, 'B', drawing);
           return ready = { ...view, circuit: plain.circuit };
         };
         plain.refine = () => pending ??= load().catch(() => undefined).finally(() => { pending = undefined; });

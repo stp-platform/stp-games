@@ -169,8 +169,8 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
         m.base = [i * 208, ground - 0.16, j * 208];
         m.box(stone, m.base, [208, 0.2, 208], 0, 'u');
       }
-      if (river) return river.far(site);
       sites?.skyline?.(site);
+      if (river) return river.far(site);
       if (sites?.distant) {
         const blocks = sites.distant, tops = neighbours(blocks, blocks.map(b => b.base));
         for (const b of blocks) building({ ...site, detail: 0 }, b, b.base, tops, ground, mode);

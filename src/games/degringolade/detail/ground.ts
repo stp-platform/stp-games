@@ -83,6 +83,17 @@ export function roadway(id: Place, crossings: number[]): Surface {
       band(edge, divider - .073, divider + .073, .018);
     }
     if (detail < 2) return;
+    // V2207. The bicycle chevrons precede the first granite courses.
+    if (id === 'iles' && station > 2199 && station < 2214) {
+      for (const tip of [2207.6, 2208.56]) {
+        const end = tip - start, p = Math.max(0, end - .6), q = Math.min(length, end);
+        if (p >= q) continue;
+        for (const side of [-1, 1]) {
+          const at = (s: number, u: number) => point(s, right - 1.02 + side * (end - s + u), .017);
+          m.face(chalk, up, at(p, 0), at(q, 0), at(q, .18), at(p, .18));
+        }
+      }
+    }
     if (marie) {
       // The bedding drains into a dark joint along each kerbstone.
       band(iron, left + .025, left + .13, .012);

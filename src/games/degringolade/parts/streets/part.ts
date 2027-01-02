@@ -46,6 +46,7 @@ const daylight: Theme = {
 export interface Sites {
   houses?: number;
   grids?: Record<number, number[]>;
+  roofs?: Record<number, [height: number, rise: number]>;
   skyline?: Sites['sites'];
   hazeDensity?: number;
   districtReach?: number;
@@ -79,6 +80,8 @@ export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typ
   const { road, houses, street: objects, monuments, crossings, water, turns, elevations, bridges, returns } = unpack(data);
   // The shared party walls and the roof cap must use the same eaves.
   for (const [index, [height]] of Object.entries(sites?.grids ?? {})) houses[+index].height = height;
+  for (const [index, [height, rise]] of Object.entries(sites?.roofs ?? {}))
+    Object.assign(houses[+index], { height, rise });
   const { path, stations, pace, edge } = measure(road);
   const walks = crossings.map(i => stations[i]);
   const { x, z, high, length, half, wayX, wayZ } = path;

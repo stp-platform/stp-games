@@ -10,7 +10,7 @@ const iron = hex(0x253238), enamel = hex(0x163360), glass = hex(0x333640);
 // QB, SL-BR and SL-29. The two narrow mapped edges over the dark
 // return at No. 1 share a shallow, clipped gable and a short iron bracket.
 export function bourbon(site: Site, y: number) {
-  if (site.detail < 2) return;
+  if (!site.detail) return;
   const { m } = site, f = frame(site, 449.95, y, 151.15, -153.03);
   const stone = hex(0xeee5d4);
   const base = 13.48;
@@ -23,6 +23,18 @@ export function bourbon(site: Site, y: number) {
     for (const h of [4.47, 7.81, 11.12]) {
       f.box(iron, .067 + k * 1.6, h, .415, 1.24, .052, .062, 'fud');
     }
+  }
+  // QB, houses 1 and 3. The new party walls rise behind the clipped
+  // pediment and taper down towards the quay. Keep the caps in tier 1.
+  for (const x of [2.93, 8.11]) {
+    const cap = x < 3 ? 22.5 : 22.01;
+    const at = (u: number, d: number, h: number) => f.at(x + u, h, -d);
+    for (const k of sides) {
+      const p = .165 * k;
+      m.face(stone, [k, 0, 0], at(p, .47, 20.34), at(p, 3.82, 20.34), at(p, 3.82, cap), at(p, 2.46, cap));
+    }
+    m.face(shade, f.out, at(-.165,.47,20.34), at(.165,.47,20.34), at(.165,2.46,cap), at(-.165,2.46,cap));
+    f.box(slate, x, cap, -3.14, .44, .13, 1.47, 'ulrf');
   }
   if (site.detail < 3) return;
   const x = -2.75;

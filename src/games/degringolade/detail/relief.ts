@@ -22,6 +22,7 @@ export interface Elevations {
   bases?: Record<number,number[]>;
   setbacks?: Record<number, Setback>;
   grids?: Sites['grids'];
+  roofs?: Sites['roofs'];
   islands?: Point[][];
   stairs?: number[][];
   fences?: Point[][];
@@ -56,9 +57,9 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   // At La Tour-Maubourg the brick floors sit above two carriage gates
   // separated by a single narrow bay in a pale stone base.
   const twinGates = !!(flags & 1048576);
-  // The district can be next to the driver while the pavilion assigned
-  // to it is still across >53 m of roadway, walks and private garden.
-  const acrossGarden = !!(flags & 524288);
+  // Keep the roof profile across gardens and on bridge approaches.
+  // Only the garden pavilions remain distant as the district passes.
+  const longView = !!(flags & 524288), acrossGarden = longView && !!(flags & 16384);
   const detail = (!street || screened) && !measured ? 0 : acrossGarden && site.detail===3 ? 2 : site.detail;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
@@ -116,7 +117,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
         pane(joinery, u - w, u + w, 0, v, .071);
       }
     }
-    return;
+    if (!longView || !detail) return;
   }
   if (rise > (flush ? 0 : .2)) {
     m.use('satin');
@@ -129,7 +130,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     }
   }
   m.use('matte');
-  if (detail < 2 && (!measured || acrossGarden)) {
+  if (detail < 2 && (!measured || longView)) {
     // Up to three bays by six storeys per distant quad.
     for (let i = 0; i < bays.length; i += 3) for (let j = 0; j < levels.length - 1; j += 6) {
       const end = Math.min(axes.length, i + 3), top = Math.min(levels.length - 1, j + 6);
@@ -371,7 +372,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
       box(iron, x, v + .54, depth-.02, .08, .9, .08);
     }
   }
-  if ((detail < 2 && !acrossGarden) || rise < 1.4) return;
+  if ((detail < 2 && !longView) || rise < 1.4) return;
   axes.forEach(([l, r, u], i) => {
     if (dormers[i] === '-' || r - l < 1.3) return;
     const w = Math.min(1.32, (r - l) * .72), tall = Math.min(1.85, rise - .46);
@@ -489,7 +490,7 @@ export function decorate(data: Elevations, sites: FittedSites,
   const shopWalls = sites.shopfronts && new Set(sites.shopfronts.map(([left, right]) => left + '/' + right));
   // In the cheaper tiers the existing atlas shares stone, slate and glazing
   // across houses. Short returns keep their glazing when the corner passes.
-  return { ...sites, houses: data.rows.length, grids: data.grids,
+  return { ...sites, houses: data.rows.length, grids: data.grids, roofs: data.roofs,
     async prepare() {
       await sites.prepare?.();
       await prepareSheet(paving);

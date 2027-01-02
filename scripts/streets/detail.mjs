@@ -119,7 +119,7 @@ export function compile(dir) {
   const plan = join(out,'premier-plan.json');
   const first = id==='montmartre' && existsSync(plan) ?
     new Set(read(plan).records.map(r => r.id+'/'+r.edge)) : null;
-  const sheets = [], rows = [], colours = [], bases = {}, grids = {}, setbacks = {};
+  const sheets = [], rows = [], colours = [], bases = {}, grids = {}, setbacks = {}, roofs = {};
   const rearWalls = new Map();
   const tinted = id==='etoile' || id==='opera' || edits.finishes === true;
   for(const record of [...ordered,...data.monuments.filter(b=>b.parts?.length)]) {
@@ -138,6 +138,18 @@ export function compile(dir) {
       sheet.evidence=record.evidence;
       sheet.parts=record.parts;
       continue;
+    }
+    if (edit.roofline) {
+      // Street-view estimates can correct a levels × constant estimate,
+      // never a measured height, a monument or a protected building.
+      const [eaves, height, ref] = edit.roofline;
+      assert(!landmark && !excluded && !edit.grid && !edit.setback && record.source?.height === 'estimated');
+      assert(refs[ref] && edit.faces?.some(f=>f.evidence?.includes(ref) && f.levels?.at(-1)===eaves));
+      assert(eaves>3 && height>eaves && height<=b.height && height-eaves<5);
+      sheet.height = b.height = height;
+      sheet.roofline = {eaves,height,ref,source:'estimated'};
+      b.rise = round(height - eaves);
+      roofs[index] = [height, b.rise];
     }
     if(tinted) {
       const palette=finish(record,edit);
@@ -181,6 +193,7 @@ export function compile(dir) {
       } catch (cause) {
         throw new Error(`${id} ${record.id} wall ${edge} (survey edges ${sourceEdges})`,{cause});
       }
+      if (edit.roofline) assert(result.values.levels.at(-1)<b.height,record.id+' floor above corrected roof');
       for(const key of result.evidence) assert(refs[key],record.id+' unknown reference '+key);
       const {bays,openings,levels,heads,balconies,shop,door,dormers,arches,shutters,chimneys}=result.values;
       // In the narrow streets around Vendôme the 55 m envelope included
@@ -193,7 +206,7 @@ export function compile(dir) {
       const approach = !!additions?.approach;
       if (approach) assert(additions.evidence?.length && near.metres < reach);
       const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(approach || near.facesRoad && near.metres<reach) +
-        (result.values.stoneRail && near.metres>53 ? 524288 : 0) +
+        (approach || result.values.stoneRail && near.metres>53 ? 524288 : 0) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
       const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
         (flags & 8) && !first.has(record.id+'/'+edge);
@@ -247,6 +260,7 @@ export function compile(dir) {
     // including when reading a survey from before a parcel was corrected.
     const cut = rearWalls.get(key), edit=edits.buildings?.[key];
     const wall = edge.slice();
+    if (edit?.roofline) wall[5] = edit.roofline[1];
     if (edit?.plain && !edit.grid) wall[6]=3;
     else if (!(wall[6]&1) && wall[5]>13 && edit?.faces?.some(f=>f.shop?.length)) wall[6]|=4;
     if (cut) for (const i of [0,2]) {
@@ -298,6 +312,7 @@ export function compile(dir) {
   });
   const payload = JSON.stringify({version:1,id,rows,horizon,objects,exits,islands,stairs,fences,garden,bases:Object.keys(bases).length?bases:undefined,
     hedges,grids:Object.keys(grids).length?grids:undefined,lap:far?.circuit,sectors:far?.sectors,colours:tinted?colours:undefined,
+    roofs:Object.keys(roofs).length?roofs:undefined,
     setbacks:Object.keys(setbacks).length?setbacks:undefined})+'\n';
   const dest = root+'/detail/data';
   mkdirSync(out,{recursive:true});

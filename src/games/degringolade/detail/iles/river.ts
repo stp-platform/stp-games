@@ -63,6 +63,29 @@ function frontage(site: Site, y: number) {
   };
 }
 
+// SM19. The shop spans the whole parcel. Only its left five bays
+// have half-round fanlights between the awning and the first sill.
+export function fanlights(site: Site, y: number) {
+  const { m, detail } = site;
+  if (!detail) return;
+  const { at, out, span, box } = frontage(site, y)(-379.1, 54.6, -400.3, 45.9);
+  const pitch = span / 6.9, steps = detail === 3 ? 8 : 4;
+  for (let i = 0; i < 5; i++) {
+    const x = -.5 * span + pitch * (i + .5);
+    const arc = (j: number, r: number, d: number) => {
+      const a = j * Math.PI / steps;
+      return at(x + r * Math.cos(a), 3.53 + r * .78 * Math.sin(a), d);
+    };
+    for (let j = 0; j < steps; j++) {
+      m.face(recess, out, at(x, 3.53, .32), arc(j, 1.24, .32), arc(j + 1, 1.24, .32));
+      if (detail < 2) continue;
+      m.face(limestone, out, arc(j, 1.24, .5), arc(j, 1.39, .5), arc(j + 1, 1.39, .5), arc(j + 1, 1.24, .5));
+      m.face(shade, [0, -1, 0], arc(j, 1.24, .5), arc(j + 1, 1.24, .5), arc(j + 1, 1.24, .32), arc(j, 1.24, .32));
+    }
+    if (detail === 3) for (const k of sides) box(trim, x + k * .39, 4.08, .384, .055, .72, .073, 'f');
+  }
+}
+
 // PSJ and SM-W. The red awning and ground-level arches belong to the
 // low corner footprint. The stone balconies sit on the volume behind it.
 export function placeSaintMichel(site: Site, y: number) {

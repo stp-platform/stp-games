@@ -2,7 +2,7 @@ import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { bourbon, palace, theatre, townHall } from './iles/quays';
-import { boxes, canopy, hospital, lemoine, marcheNeuf, placeSaintMichel, saintMichel, tournelle } from './iles/river';
+import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, placeSaintMichel, saintMichel, tournelle } from './iles/river';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
@@ -13,6 +13,7 @@ export default (base: Sites): FittedSites => ({
   ...base,
   districtReach: 198,
   keepDistantBands: true,
+  shopfronts: fronts,
   // Long diagonal to the eastern end of Notre-Dame across the Seine.
   hazeDensity: .00069,
   canopy([x, z]) {
@@ -51,6 +52,8 @@ export default (base: Sites): FittedSites => ({
     shops([add, road], fronts);
     const quay = foot([450, 151.2], road);
     add([450, 151.2], site => bourbon(site, quay));
+    const arcades = foot([-389.7, 50.25], road);
+    add([-389.7, 50.25], site => fanlights(site, arcades));
     const place = foot([-438, 30.5], road);
     add([-438, 30.5], site => placeSaintMichel(site, place));
     const corner = foot([-415, -61.3], road);

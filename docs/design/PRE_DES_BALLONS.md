@@ -14,9 +14,9 @@ The skier, the snow mesh and the shadow all sample the same heights. Keep the la
 
 Keep the same five outfits, four rivals, horns, thumb and keys. Keep the lessons on the glacier. Use peach highlights and cool shadows, banks with patches of thaw, layered ridges, firs, chalets and striped envelopes rising and drifting at different depths. Let the baskets, ropes and envelopes move together. Keep the silhouettes at low quality and calm the motion on request.
 
-## Private tryout and records
+## Public course choice and records
 
-The standalone build opts in by importing `par-les-cornes/private` and mounting `PrivateSelection` with the two dossier pictures. Both choices use `src/carousel`. The catalogue still imports `index.ts`, which accepts only the glacier. La Corne bleue remains the default. Each picture shows the distance, difficulty and fastest time across that run’s three levels, if any. The meadow uses the chosen level on the first visit. At the finish, compare times within the same run and level.
+The course carousel offers both pictured runs. La Corne bleue remains the default and the lesson course. Le pré des ballons downloads as a separate part when selected for play. Each picture shows the distance, difficulty and fastest time across that run’s three levels, if any. The meadow uses the chosen level on the first visit. At the finish, compare times within the same run and level.
 
 V2 is `2;C;Ct;Cv;Cf;B;Bt;Bv;Bf`. C and B count finishes on the glacier and meadow separately (0–99,999). Each triplet holds Tranquille, Vif, Féroce in hundredths (1–999,999, empty if absent). Read v1 by its existing rules into C and its triplet, with B zero and three empty times. Write v2 only on the next finish, updating just that run. Only C opens the tunnel. Validate exact field count before trusting positions, keep each valid field independently, and raise each count to at least its number of valid times. Preserve unknown versions verbatim and never overwrite them. A broken v2 field count also seals the text. The 0.2.217 reader seals v2. The longest encoding uses 55 of the 2,000 characters allowed by `src/shell/saved.ts`.
 

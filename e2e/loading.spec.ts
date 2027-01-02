@@ -235,12 +235,12 @@ test.describe('without a worker', () => {
     await settled(page);
     await play.tap();
     const chooser = page.locator('.cornes-selection');
-    const track = chooser.locator('.carousel__track');
+    const track = chooser.locator('.cornes-rider .carousel__track');
     const title = chooser.locator('h2');
-    const dots = chooser.locator('.carousel__dots button');
+    const dots = chooser.locator('.cornes-rider .carousel__dots button');
     const start = chooser.locator('[data-round-confirm]');
     await expect(title).toHaveText('Sacha');
-    await expect(chooser.locator('.carousel')).toHaveCount(1);
+    await expect(chooser.locator('.carousel')).toHaveCount(2);
     await expect(dots).toHaveCount(5);
     for (const dot of await dots.all()) {
       const size = await dot.boundingBox();
@@ -266,7 +266,7 @@ test.describe('without a worker', () => {
     await expect(dots.last()).toHaveAttribute('aria-current', 'true');
     await page.setViewportSize({ width: 915, height: 412 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await button(page, 'Précédent').tap();
+    await button(page, 'Personnage précédent').tap();
     await expect(title).toHaveText('Banquise');
     const confirm = (await start.boundingBox())!;
     expect(confirm.y + confirm.height).toBeLessThanOrEqual(412);

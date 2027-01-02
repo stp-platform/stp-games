@@ -4,10 +4,11 @@ import { type Model, MODEL_FLOATS } from '../../../gl3d/scene';
 
 /** Degrees to each side of the way of the start, and over and under the eye. */
 export const STRIP_OF_SKY = { side: 115, top: 42, bottom: -30 } as const;
-const DEG = Math.PI / 180, PHOTO = half(-5), [COLUMNS, ROWS, AWAY] = [40, 7, 1400];
+export const HORIZON_PAGE = -5, SPRING_HORIZON_PAGE = -7;
+const DEG = Math.PI / 180, [COLUMNS, ROWS, AWAY] = [40, 7, 1400];
 
 export function band(atlas: ImageBitmap, spring = false): Model {
-  const page = spring ? half(-6) : PHOTO;
+  const page = half(spring ? SPRING_HORIZON_PAGE : HORIZON_PAGE);
   const { side, top, bottom } = STRIP_OF_SKY;
   const vertices = new Float32Array((COLUMNS + 1) * (ROWS + 1) * MODEL_FLOATS), shorts = new Uint16Array(vertices.buffer), indices = new Uint32Array(COLUMNS * ROWS * 6);
   for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLUMNS; i++) {

@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { solo, takeSolo } from './solo';
 
 // The accepted marks are the ids of android/games.json, read when the tests are built
-// (virtual:app-ids, src/shell/build/apps.ts): flipper, degringolade, la-barque-coincee today.
+// The list comes from android/games.json through virtual:app-ids.
 
 afterEach(() => {
   solo.value = null;
@@ -13,8 +13,10 @@ it('takes the mark of the start address when it names an app', () => {
   expect(solo.value).toBe('flipper');
   takeSolo('?app=degringolade');
   expect(solo.value).toBe('degringolade');
+  takeSolo('?app=par-les-cornes');
+  expect(solo.value).toBe('par-les-cornes');
   takeSolo('?app=la-barque-coincee');
-  expect(solo.value).toBe('la-barque-coincee');
+  expect(solo.value).toBeNull();
   takeSolo('?debug=ergo&app=flipper');
   expect(solo.value).toBe('flipper');
 });

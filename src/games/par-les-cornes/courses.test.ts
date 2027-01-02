@@ -1,18 +1,18 @@
 import { expect, it } from 'vitest';
 import { advance, createRecordingRenderer, createTestContext } from '../../core/testing';
+import { withParts } from '../../core/parts';
 import glacier from './index';
 import { recall } from './memory';
-import preview from './private';
+import meadow from './parts/pre-des-ballons';
+
+const publicGame = withParts(glacier, () => meadow);
 import { texts } from './texts';
 
-it('keeps the pictured choice private and the glacier first, even for an unknown run', () => {
-  const publicRuns = glacier.meta.options!.filter(({ id }) => id === 'piste');
-  expect(publicRuns.map(option => option.choices.map(({ value }) => value))).toEqual([['corne-bleue']]);
-  expect(preview.meta.options!.filter(({ id }) => id === 'piste')).toHaveLength(1);
-  const choice = preview.meta.options!.find(({ id }) => id === 'piste')!;
+it('offers both public runs and defaults to the glacier for an unknown run', () => {
+  const choice = publicGame.meta.options!.find(({ id }) => id === 'piste')!;
   expect(choice.default).toBe('corne-bleue');
   expect(choice.choices.map(({ value }) => value)).toEqual(['corne-bleue', 'pre-des-ballons']);
-  for (const [game, piste] of [[glacier, 'pre-des-ballons'], [preview, ''], [preview, 'other']] as const) {
+  for (const [game, piste] of [[publicGame, ''], [publicGame, 'other']] as const) {
     const instance = game.create(createTestContext({ meta: game.meta, options: { piste, niveau: 'vif' } }));
     advance(instance, 125);
     expect(instance.outcome.value).not.toBeNull();
@@ -23,8 +23,8 @@ it('keeps the pictured choice private and the glacier first, even for an unknown
 
 it('finishes the meadow without announcing, changing or counting a glacier record', () => {
   for (const progress of ['', '1;7;9999;9900;9812', '2;8;unknown', '3;8;;3;4;5;6;7;8']) {
-    const ctx = createTestContext({ meta: preview.meta, options: { piste: 'pre-des-ballons', niveau: 'vif' } });
-    const game = preview.create({ ...ctx, progress });
+    const ctx = createTestContext({ meta: publicGame.meta, options: { piste: 'pre-des-ballons', niveau: 'vif' } });
+    const game = publicGame.create({ ...ctx, progress });
     const size = { width: 390, height: 810 };
     game.fit?.({ ...size, wide: false, upright: true, pixels: 1, over: { left: 0, right: 0 } });
     advance(game, 30);
@@ -49,8 +49,8 @@ it('finishes the meadow without announcing, changing or counting a glacier recor
 it('compares a meadow finish only with the previous meadow time at this level', () => {
   for (const improves of [true, false]) {
     const progress = `2;9;6450;7280;6973;3;7950;${improves ? 99999 : 5000};6770`;
-    const ctx = createTestContext({ meta: preview.meta, options: { piste: 'pre-des-ballons', niveau: 'vif' } });
-    const game = preview.create({ ...ctx, progress });
+    const ctx = createTestContext({ meta: publicGame.meta, options: { piste: 'pre-des-ballons', niveau: 'vif' } });
+    const game = publicGame.create({ ...ctx, progress });
     advance(game, 135);
     const saved = game.progress!.value;
     expect(saved).toMatch(/^2;9;6450;7280;6973;4;7950;\d+;6770$/);

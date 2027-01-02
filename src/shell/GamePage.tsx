@@ -94,12 +94,14 @@ export function GamePage({ module, games, takeFocus = false }: GamePageProps) {
   /** The part that these options need. The round starts once it is there. */
   const part = partOf(module, options);
   const isHere = (value: string | undefined) => value === undefined || openings.part(meta.id, value).value === 'open';
-  const isReady = isHere(part);
+  const canStart = module.canStart?.(options) !== false;
+  const isReady = canStart && isHere(part);
   /** The saved round goes on with its own options, so with its own part, whatever the form shows: only its look can be another one. */
   const keptOptions = round && (module.restoreRound?.(round.options, round.position) ?? round.options);
   const left = keptOptions && form.ofKept(keptOptions);
   const leftPart = left && partOf(module, left);
-  const canResume = round ? isHere(leftPart) : isReady;
+  const leftAllowed = !left || module.canStart?.(left) !== false;
+  const canResume = round ? leftAllowed && isHere(leftPart) : isReady;
   const path = meta.levelPaths;
   const plan = planStart(meta, options);
   const levelOption = plan.level;
@@ -118,8 +120,8 @@ export function GamePage({ module, games, takeFocus = false }: GamePageProps) {
       session.start(options);
     }
   };
-  const submit = fresh ? texts.fromStart : round ? texts.resume : texts.play;
-  const opensChooser = selection && !round;
+  const opensChooser = selection && (!round || !(fresh ? canStart : leftAllowed));
+  const submit = opensChooser ? texts.play : fresh ? texts.fromStart : round ? texts.resume : texts.play;
   const launch = () => opensChooser ? openSelection(['vehicle']) : play();
   const { actions, close, start: startSelection } = bindSelection(module.selection, session, form.choose, openSelection);
   const [asksErase, setAsksErase] = useState(false);
@@ -198,7 +200,7 @@ export function GamePage({ module, games, takeFocus = false }: GamePageProps) {
       <HowToPlay
         module={module}
         view={options.vue}
-        part={isHere(explained) ? explained : undefined} // one that is still on its way leaves its place to the first one
+        part={module.canStart?.(own) !== false && isHere(explained) ? explained : undefined}
         skin={isHere(look) ? look : undefined}
         playLabel={inRound ? texts.resume : submit}
         onPlay={() => {
@@ -260,7 +262,7 @@ export function GamePage({ module, games, takeFocus = false }: GamePageProps) {
   const spec = meta.showcase;
   const Showcase = spec && module.createShowcase && exhibit.value?.Showcase;
   if (choosing) return (
-    <selection.Panel key={entry} entry={entry!} options={target?.[1] ?? options} age={age} gamepads={pads}
+    <selection.Panel key={entry} entry={entry!} options={target?.[1] ?? options} age={age} gamepads={pads} progress={profile?.of(meta.id).progress}
       onClose={() => { given.current = true; close(); }} onStart={startSelection} />
   );
   const settingsRows = otherSettings(meta, options, plan, selection && module.selection!.options, Showcase ? spec : undefined);

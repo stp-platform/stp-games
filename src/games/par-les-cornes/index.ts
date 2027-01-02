@@ -30,6 +30,8 @@ const CLOUD = { seconds: .4, color: [.91, .88, .96] } as const;
 export const courses = { 'corne-bleue': CORNE_BLEUE } as const;
 export type Course = keyof typeof courses;
 export const firstCourse: Course = 'corne-bleue';
+export const meadowCourse = 'pre-des-ballons';
+export const courseIds = [firstCourse, meadowCourse] as const;
 export const isCourse = (id: unknown): id is Course => typeof id === 'string' && Object.hasOwn(courses, id);
 const built = new Map<Course, Track>();
 const track = (course: Course) => {
@@ -62,17 +64,17 @@ function tipOf(race: Race): Tip | '' {
   return '';
 }
 
-/** Only the private entry can supply another run. Lessons and the catalogue still use the glacier. */
-export interface TrialRun {
+/** Lessons and the catalogue use the glacier. */
+export interface CourseRun {
   readonly track: () => Track;
   readonly valley: Valley;
   tip(race: Race): Words;
 }
 
-export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
+function descent(ctx: GameContext): GameInstance {
   const level = (ctx.options.niveau in LEVELS ? ctx.options.niveau : 'tranquille') as Level, hero: RiderId = isRider(ctx.options.qui) ? ctx.options.qui : 'sacha';
   const flat = ctx.prepared === COVER, lesson = LESSONS[ctx.prepared ?? ''], memory = recall(ctx.progress);
-  const run = lesson || flat ? undefined : trial;
+  const run = !lesson && !flat && ctx.options.piste === meadowCourse ? ctx.part as CourseRun | undefined : undefined;
   const needsPicture = typeof window !== 'undefined';
   const slope = run ? 'meadow' : 'glacier';
   const races = memory.glacier.races;
@@ -215,15 +217,16 @@ const game: GameModule = {
     energy: 'very-lively',
     // Four dressed rigs, a painted horizon and the code of a mountain: taken when the player asks for it.
     weight: 'large',
+    parts: { option: 'piste', only: [meadowCourse], levels: false },
     // The whole glass is for the thumb; a second finger is not read.
     options: [
       { id: 'qui', label: texts.rider, default: 'sacha', choices: RIDER_IDS.map((value) => ({ value, label: texts.riders[value] })) },
-      { id: 'piste', label: texts.course, default: firstCourse, choices: (Object.keys(courses) as Course[]).map(value => ({ value, label: texts.courses[value] })) },
+      { id: 'piste', label: texts.course, default: firstCourse, choices: courseIds.map(value => ({ value, label: texts.courses[value] })) },
       levelOption,
     ],
     tutorial: Object.keys(LESSONS).map((prepared, i) => ({ ...texts.lessons[i], start: { prepared }, action: prepared })),
   },
-  create: (ctx) => descent(ctx),
+  create: descent,
   selection: { options: ['qui', 'piste', 'niveau'] },
   createShowcase: createShow,
   kept(progress) {

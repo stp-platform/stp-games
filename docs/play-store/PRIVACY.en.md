@@ -1,24 +1,23 @@
 # Privacy policy — the three apps (English)
 
 Text for the Play Console privacy policy field of `ca.senttech.games.flipper`,
-`ca.senttech.games.gommebrulee` and `ca.senttech.games.barque`. The same policy is
-published on the site as `privacy.html` (French: `confidentialite.html`); give the Console that
-URL once the web build carrying it (version 0.2.197) is deployed.
-Facts of the code only; the owner confirms the person in charge.
+`ca.senttech.games.gommebrulee` and `ca.senttech.games.parlescornes`. The same policy is
+published on the site as `privacy.html` (French: `confidentialite.html`). Confirm the live copy
+matches the release before giving the URL to Play Console. The hosted policy includes the
+purchase paragraph only in a billing-enabled build. The owner confirms the person in charge.
 
 ---
 
-# Privacy policy — Storybook Pinball, Burnt Rubber, The Stuck Boat
+# Privacy policy — Storybook Pinball, Burnt Rubber, By the Horns
 
 Published by 16987231 Canada Inc., Montréal, Québec, Canada.
 Contact: contact@sent-tech.ca
 
 This policy covers the site games.sent-tech.ca and its three Android apps, each a window on one
 game: `ca.senttech.games.flipper` (Storybook Pinball), `ca.senttech.games.gommebrulee`
-(Burnt Rubber) and `ca.senttech.games.barque` (The Stuck Boat). An app opens the site
+(Burnt Rubber) and `ca.senttech.games.parlescornes` (By the Horns). An app opens the site
 through the browser of the device (a Trusted Web Activity, or a Custom Tab if no browser trusts
-the origin); it collects nothing by itself, removes the advertising identifier permission and
-disables Android backup.
+the origin). The app removes the advertising identifier permission and disables Android backup.
 
 ## What stays on this device
 
@@ -40,6 +39,8 @@ reload, and prevents repeated reloads for the same update. The mark of an app of
 store site files and downloaded games for offline play.
 
 Anyone who uses the device can read, change or delete this data in the browser.
+
+When purchases are enabled in Storybook Pinball on Google Play, Google Play processes the one-time purchase. The app uses Google Play to check whether the tables have been unlocked and keeps that answer on this device so you can play offline. The publisher’s site receives no purchase token or payment details. Clearing site data removes the device’s copy of the unlock. You can restore it online using the Google Play account that bought it.
 
 ## What goes over the network
 

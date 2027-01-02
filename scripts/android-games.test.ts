@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { ASSET_LINKS, GENERATED, assetLinks, missingGames, readFingerprints, readGames, resFiles, writeAssetLinks, writeRes } from './android-games.mjs';
+import { ASSET_LINKS, GENERATED, assetLinks, missingGames, readFingerprints, readGames, resFiles, selectedGames, writeAssetLinks, writeRes } from './android-games.mjs';
 
 const game = {
   id: 'flipper',
@@ -19,6 +19,13 @@ it('reads the data file of the three apps', () => {
   const { site, games } = readGames(file());
   expect(site).toBe('https://games.sent-tech.ca');
   expect(games).toEqual([game]);
+});
+
+it('selects one registered Android app or keeps all of them for an unsigned trial', () => {
+  const apps = [game, { ...game, id: 'example' }];
+  expect(selectedGames(apps)).toEqual(apps);
+  expect(selectedGames(apps, 'example')).toEqual([apps[1]]);
+  expect(() => selectedGames(apps, ':app:bundleRelease')).toThrow('Unknown Android game');
 });
 
 it('refuses what is not the convention', () => {

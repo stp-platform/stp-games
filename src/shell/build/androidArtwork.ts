@@ -4,7 +4,10 @@ import '../theme/games.css';
 import { drawWorkshopKart, MACHINES } from '../../games/degringolade/kartMachines';
 import { BALLS, flipper, hex, Pen } from '../../games/flipper/kit';
 import { BALL } from '../../games/flipper/steel3d';
-import { vesselModel } from '../../games/la-barque-coincee/boats';
+import { RunRenderer } from '../../games/par-les-cornes/descent/render';
+import { blendPoses, POSES } from '../../games/par-les-cornes/descent/rig';
+import { retainRigs, rigLoadFailed } from '../../games/par-les-cornes/descent/rigs';
+import { wardrobe } from '../../games/par-les-cornes/descent/wardrobe';
 import { GLRenderer } from '../../gl/renderer';
 import { readTheme } from '../../gl/theme';
 import { createPerspectiveCamera } from '../../gl3d/camera';
@@ -18,6 +21,37 @@ class IconRenderer extends SceneRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (camera) this.drawBatches(width, height, place, batches, camera.views);
+  }
+}
+
+/** The ski rider uses the race skinning shader, with the same transparent foreground. */
+class RiderIconRenderer extends RunRenderer {
+  protected override paint(width: number, height: number, place: Placement, { camera, batches }: Recorded = this.scene) {
+    const { gl } = this;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (camera) this.drawBatches(width, height, place, batches, camera.views);
+  }
+}
+
+async function riderIcon() {
+  const release = retainRigs(true);
+  try {
+    const until = performance.now() + 20_000;
+    while (!wardrobe.prepare([['sacha', 'near']])) {
+      if (rigLoadFailed.peek() || performance.now() >= until) throw new Error('The ski rider did not load');
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    const { rig } = wardrobe.copy('sacha', 'near')!;
+    const weights = new Float32Array(POSES);
+    weights[0] = 1;
+    blendPoses(rig.poses, weights, rig.model.joints);
+    return {
+      distance: 4.5, yaw: -2.5, pitch: 0.2, target: [0, 0.85, 0] as Vec3,
+      draw(r: Renderer3D) { r.still('ski-rider', () => rig.model, () => {}, rig.model); },
+    };
+  } finally {
+    release();
   }
 }
 
@@ -50,14 +84,11 @@ const ICONS: Record<string, {
     distance: 7, yaw: 1.16, pitch: 0.31, target: [0, 0.85, 0],
     draw: (r) => drawWorkshopKart(r, 'frelon', MACHINES.frelon.pilot, { action: 'rest', age: 0, clock: 0 }, true),
   },
-  'la-barque-coincee': {
-    distance: 4.5, yaw: -0.18, pitch: 0.48, target: [0, 0.35, 0],
-    draw: (r) => vesselModel('hero').draw3d(r),
-  },
 };
 
-export function icon(id: string): string {
-  const model = ICONS[id];
+export async function icon(id: string): Promise<string> {
+  const ski = id === 'par-les-cornes';
+  const model = ski ? await riderIcon() : ICONS[id];
   if (!model) throw new Error(`No artwork camera for ${id}`);
   const size = 1024;
   const view = { width: size, height: size };
@@ -66,7 +97,7 @@ export function icon(id: string): string {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: true });
   if (!gl) throw new Error('WebGL2 is required to render the icon');
   const renderer = new GLRenderer(canvas, {
-    view, theme: readTheme(false), scene: IconRenderer, reducedMotion: true,
+    view, theme: readTheme(false), scene: ski ? RiderIconRenderer : IconRenderer, reducedMotion: true,
     onLost: () => {}, onRestore: () => {},
   });
   renderer.resize(size, size, 1);

@@ -17,7 +17,7 @@
     <p>This policy covers the site games.sent-tech.ca and its three Android apps, each a window on one game:
       <code>ca.senttech.games.flipper</code> (Storybook Pinball),
       <code>ca.senttech.games.gommebrulee</code> (Burnt Rubber) and
-      <code>ca.senttech.games.barque</code> (The Stuck Boat).
+      <code>ca.senttech.games.parlescornes</code> (By the Horns).
       An app opens the site through the browser of the device (a Trusted Web Activity, or a Custom Tab
       if no browser trusts the origin); it collects nothing by itself, removes the advertising
       identifier permission and disables Android backup.</p>
@@ -35,6 +35,11 @@
       (<code>?app=&lt;id&gt;</code>) stays in the address: the page reads it at each load, and hash navigation and reloads keep it. The service worker uses the browser’s cache to store site files and downloaded games for offline play.</p>
     <p>You can remove a rating on its game page. In “Parent settings”, “Erase everything” removes the code, the settings, the minutes and the play times. To remove all saved data and offline downloads, clear the site data for games.sent-tech.ca in your browser or in the browser that runs the installed app:
       uninstalling an app alone does not erase this data.</p>
+
+    <!-- play-billing -->
+    <h2>Storybook Pinball purchases</h2>
+    <p>When purchases are enabled in the Android app, Google Play uses your Google Play account to process the purchase. The app checks ownership through Google Play and keeps a local record of access to the tables for offline play. The publisher’s site receives no purchase token or payment details. Clearing the site data removes that record. To restore access online, use the Google Play account that made the purchase.</p>
+    <!-- end play-billing -->
 
     <h2>What goes over the network</h2>
     <p>Your browser makes HTTPS requests to games.sent-tech.ca for pages, scripts, styles, fonts, images, game files and update checks. The host receives the requested URL and ordinary connection and request information, such as your IP address and browser headers. File requests can indicate which game or language files your browser loads.</p>

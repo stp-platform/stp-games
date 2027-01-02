@@ -53,8 +53,11 @@ export function street({ m, detail, room }: Site, a: Axis, b: Axis, c: Axis, cro
   m.base = at(0, 0, 0);
   // World-space felt grain has fine aggregate, unaffected by the link length.
   m.use('felt');
-  const fan = paving === 'paris-etoile' && station > 145 && station < 1005;
-  const square = paving === 'paris-opera' && station > 1155 && station < 1345;
+  const fan = (paving === 'paris-etoile' && station > 145 && station < 1005) ||
+    (paving === 'paris-montmartre' && (station < 615 || station > 1270));
+  const square = (paving === 'paris-opera' && station > 1155 && station < 1345) ||
+    (paving === 'paris-montmartre' && station >= 635 && station < 1060) ||
+    (paving === 'paris-invalides' && station > 2510 && station < 2730);
   if (detail > 1 && (fan || square)) {
     const n = Math.ceil(length / 3.9);
     for (let i = 0; i < n; i++) for (let p = left; p < right; p += 6.4) {

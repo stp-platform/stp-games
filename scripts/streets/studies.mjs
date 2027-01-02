@@ -46,6 +46,28 @@ export const studies={
 // Driver still on the centreline, turned to inspect a specific entrance.
 // These supplementary camera positions belong only to the private comparison.
 export const details = {
+  iles: [
+    ['hotel',193,[106.85,348.6],7,1.25,'TL-47'],
+    ['porte',451,[-117.15,217.8],4.2,1.16,'MB-13'],
+    ['saint',835,[-444.2,26.8],6,1.36,'SM-W'],
+    ['scene',1369,[-203.46,-365.83],13,1.22,'GV-T'],
+    ['boites',1895,[253.81,-80.27],.3,.92,'HD-BO'],
+    ['deux',2352,[434.83,183.65],3,1.39,'SL-31'],
+    ['pilier',2565,[333.02,395.75],9,.99,'BR-T'],
+  ],
+  montmartre: [
+    ['cour-lepic',180,[-44.61,-138.14],6,.73,'C66'],
+    ['boutique',491,[205.1,-145.3],2.94,1.56,'C102'],
+    ['fontaine',576,[317.19,-127.4],4.8,.28,'CFont'],
+    ['angle',766,[420.17,8.1],2.45,1.45,'CDre1'],
+    ['abbesses',1196,[168.89,98.18],4.22,1.33,'P1172'],
+  ],
+  invalides: [
+    ['maubourg',480,[-188.3,-82.9],8.8,1.46,'W151524438'],
+    ['fabert',1150,[-83.15,-268.4],6.5,1.37,'W131052376'],
+    ['balcons',1326,[-96.1,-95.9],7.33,1.6,'W122491122'],
+    ['terrasse',1436,[-104,15],6,1.36,'W133906760'],
+  ],
   etoile: [
     ['champs',422,[183.7,72.6],10,1.12,'W173377953'],
     ['tilsitt',468,[148,56],9,1.05,'W52476272'],

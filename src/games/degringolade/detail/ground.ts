@@ -13,7 +13,8 @@ type Place = 'iles' | 'montmartre' | 'invalides';
 export function roadway(id: Place, crossings: number[]): Surface {
   return (site, a, b, c, crossing, station, bridge, kerbs, paving) => {
     const fabert = id === 'invalides' && station > 975 && station < 1442;
-    const fan = fabert || id === 'invalides' && station > 2530 && station < 2657;
+    const fan = fabert || id === 'invalides' &&
+      ((station > 2260 && station < 2365) || (station > 2530 && station < 2657));
     street(site, a, b, c, crossing, station, bridge, kerbs, fan ? 'fan' : paving);
     const { m, detail } = site;
     if (!detail) return;
@@ -50,6 +51,10 @@ export function roadway(id: Place, crossings: number[]): Surface {
       band(edge, divider - .073, divider + .073, .018);
     }
     if (detail < 2) return;
+    if (id === 'montmartre' && station > 784 && station < 817) {
+      for (let p = Math.ceil((start - 1.6) / 5) * 5 - start; p < length; p += 5)
+        band(edge, -.087, .087, .017, Math.max(p, 0), Math.min(p + 1.6, length));
+    }
     // The long white line beside the counterflow lane, interrupted
     // parking marks and the yellow edge at the Palais corner.
     if (id === 'invalides' && station > 280 && station < 830) {

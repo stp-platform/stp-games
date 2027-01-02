@@ -6,7 +6,7 @@ import type { Sites } from '../parts/streets/part';
 import { kerbEnds, prop } from '../parts/streets/street';
 
 type Wall = ReturnType<typeof frame>;
-type Item = 'cross' | 'fence' | 'tree' | 'stall' | 'bin' | 'parapet';
+type Item = 'cross' | 'fence' | 'tree' | 'stall' | 'bin' | 'parapet' | 'rack' | 'timber';
 type Side = -1 | 1;
 export type Run = [what: Item, side: Side, first: number, last: number, interval: number, setback: number, size?: number];
 export type Strip = [first: number, last: number, side: Side, width: number, tint: number, edge?: number];
@@ -20,7 +20,16 @@ function draw(site: Site, kind: Item, f: Wall, size: number) {
   const { m, detail } = site;
   const { at, box, bar } = f;
   m.use('matte');
-  if (kind === 'bin') {
+  if (kind === 'rack') {
+    for (const k of sides) {
+      box(iron, 0, .33, k * .51, .046, .79, .046, 'lrfb');
+      bar(iron, 0, .71, k * .51, 0, .8, k * .41, .042);
+    }
+    box(iron, 0, .8, 0, .046, .046, .83, 'lru');
+  } else if (kind === 'timber') {
+    box(hex(0x4b412f), 0, .25, 0, .21, .56, .21);
+    if (detail > 1) box(joints, 0, .53, 0, .213, .04, .213, 'ulrfb');
+  } else if (kind === 'bin') {
     m.turn(green, at(0, 0), [[.24, -.05], [.29, .89], [.31, .96], [.19, .98]], 7);
     m.turn(iron, at(0, .93), [[.23, 0], [0, 0]], 7);
   } else if (kind === 'stall') {

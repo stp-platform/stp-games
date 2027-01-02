@@ -142,6 +142,20 @@ describe('the lessons', () => {
   });
 });
 
+it('follows touch and keys while the same turn hint is on screen', () => {
+  const game = start();
+  inputKind.value = 'touch';
+  advance(game, 5);
+  expect(drawn(game).texts()).toContain(texts.tips.turn[0]);
+  inputKind.value = 'keys';
+  expect(drawn(game).texts()).toContain(texts.tips.turn[1]);
+  advance(game, .1);
+  expect(game.status.value).toBe(texts.tips.turn[1]);
+  inputKind.value = 'touch';
+  expect(drawn(game).texts()).toContain(texts.tips.turn[0]);
+  game.dispose?.();
+});
+
 it('closes the tunnel in the very first race only, and helps with words in the first three', () => {
   const words = (progress: string) => { inputKind.value = 'touch'; const game = start({ progress }); thumb(game, 'down'); const all = new Set<string>(); for (let i = 0; i < 40; i++) { advance(game, .5); drawn(game).texts().forEach((t) => all.add(t)); } return all; };
   expect(words('').has(texts.tips.hold[0])).toBe(true);

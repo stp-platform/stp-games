@@ -139,7 +139,7 @@ export function Selection({ options, age, onClose, onStart, slopes = publicSlope
       <h1 id="cornes-choose" ref={heading} tabIndex={-1}>{title}</h1>
     </header>
     <section class="cornes-rider">
-      <Carousel label={texts.rider} labels={texts.carousel} items={riders} dots index={initial} instant={usePicture} control={riderCarousel}
+      <Carousel label={texts.rider} labels={slopes.length > 1 ? { ...texts.carousel, ...texts.riderArrows } : texts.carousel} items={riders} dots index={initial} instant={usePicture} control={riderCarousel}
         onSettle={setIndex}
         onPosition={value => { position.current = value; redraw.current?.(); }}
         background={usePicture ? <RiderPicture rider={rider} /> : <RiderStage index={index} position={position} redraw={redraw} onFallback={fallback} />}
@@ -147,7 +147,7 @@ export function Selection({ options, age, onClose, onStart, slopes = publicSlope
       />
     </section>
     <section class="cornes-options">
-      {slopes.length > 1 && <Carousel label={texts.course} labels={texts.carousel} index={slopes.findIndex(item => item.id === course)}
+      {slopes.length > 1 && <Carousel label={texts.course} labels={{ ...texts.carousel, ...texts.courseArrows }} index={slopes.findIndex(item => item.id === course)}
         control={courseCarousel}
         items={slopes.map(item => ({ ...item, content: item.content ?? <p>{item.label}</p> }))}
         onSettle={value => setCourse(slopes[value].id)} />}

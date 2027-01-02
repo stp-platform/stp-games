@@ -97,7 +97,7 @@ for (const [level, config] of Object.entries(LEVELS)) it(`brings all five home b
       if (riders.some(r => r.air && r.way === ahead.way && ahead.s > r.s && ahead.s - r.s < 2)) airbornePairs++;
     }
   };
-  for (let seed = 1; seed <= 12; seed++) {
+  for (let seed = 1; seed <= 48; seed++) {
     for (const [who, style, times] of [['weak', 'steers', child], ['good', 'all', adult], ['good', 'steers', plain]] as const) {
       const { time, race } = raceOfHand(who, style, seed, config, 'sacha', seed % 2 === 0, run, see);
       times.push(time);

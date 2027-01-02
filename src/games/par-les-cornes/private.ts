@@ -1,7 +1,6 @@
 /** Explicit opt-in for the private ski page. The catalogue imports index.ts and has no route to this module. */
 import type { GameModule } from '../../core/contract';
 import { spoken } from '../../core/i18n';
-import { worded } from '../../core/words';
 import { balloons } from './descent/balloons';
 import { meadowDecor, spring } from './descent/spring';
 import game, { descent, firstCourse, type TrialRun } from './index';
@@ -21,13 +20,13 @@ const meadow: TrialRun = {
   tip({ time, riders: [me] }) {
     const { s, air } = me;
     if (me.fall || me.finish !== null) return '';
-    if (time < .6) return worded(texts.tips.hold);
-    if (time > 1.3 && time < 4) return worded(texts.tips.turn);
-    if (s > 118 && s < 185) return worded(texts.tips.bumps);
-    if (s > 280 && s < 346 && !air) return worded(texts.tips.lip);
-    if (s > 346 && s < 426 && air && me.hang > .8) return worded(texts.tips.figure);
+    if (time < .6) return texts.tips.hold;
+    if (time > 1.3 && time < 4) return texts.tips.turn;
+    if (s > 118 && s < 185) return texts.tips.bumps;
+    if (s > 280 && s < 346 && !air) return texts.tips.lip;
+    if (s > 346 && s < 426 && air && me.hang > .8) return texts.tips.figure;
     if (s > MEADOW.fork - 110 && s < MEADOW.fork) return words.fork;
-    if (s > 1240 && s < 1310 && !air && me.gauge > .34 && me.boost <= 0) return worded(texts.tips.blast);
+    if (s > 1240 && s < 1310 && !air && me.gauge > .34 && me.boost <= 0) return texts.tips.blast;
     if (s > MEADOW.first - 90 && s < MEADOW.first) return words.jump;
     return '';
   },

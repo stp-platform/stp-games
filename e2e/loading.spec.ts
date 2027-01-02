@@ -18,7 +18,7 @@ async function readLists(page: Page, language: 'fr' | 'en' = 'fr') {
   return { packs: shares.flatMap(({ packs }) => packs), early: urls(({ early }) => early), scene: urls(({ scene }) => scene), own: urls(({ own }) => own) };
 }
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
-const racingFr = /C’est parti\s*!|Glisse pour tourner|Les flèches pour tourner/;
+const racingFr = /Glisse pour tourner|Les flèches pour tourner/;
 
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 
@@ -359,7 +359,7 @@ test.describe('without a worker', () => {
         cutConnection();
         const problem = page.getByRole('dialog', { name: english ? 'The riders didn’t arrive.' : 'Les personnages ne sont pas arrivés.' });
         const go = page.locator('.play-body .status');
-        const racing = english ? /Go!|Slide to turn|Arrow keys to turn/ : racingFr;
+        const racing = english ? /Slide to turn|Arrow keys to turn/ : racingFr;
         if (scenario === 'fails twice') {
           await expect(go).toHaveText(racing);
           expect(attempts).toBe(3);

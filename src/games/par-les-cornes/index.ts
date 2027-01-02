@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { GameContext, GameInstance, GameModule, GameShape, Outcome } from '../../core/contract';
-import { worded } from '../../core/words';
+import { worded, type Words } from '../../core/words';
 import { box } from './box';
 import { coverPicture } from './picture';
 import { CORNE_BLEUE, MARKS } from './corneBleue';
@@ -66,7 +66,7 @@ function tipOf(race: Race): Tip | '' {
 export interface TrialRun {
   readonly track: () => Track;
   readonly valley: Valley;
-  tip(race: Race): string;
+  tip(race: Race): Words;
 }
 
 export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
@@ -83,7 +83,8 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
   const race = createRace(run?.track() ?? track(course), lesson ? [hero] : [hero, ...others], Math.floor(ctx.random() * 1e9), help), me = race.riders[0];
   const status = signal(texts.ready), outcome = signal<Outcome | null>(null), progress = signal(ctx.progress ?? ''), tension = signal(0);
   const hand = createHand(), own = idle(), commands = race.riders.map((_, i) => (i ? null : own)), sounds = createSounds(ctx), note = { text: '', big: false, age: 99 };
-  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, tip = '', done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
+  let tip: Words = '', lastTip = '';
+  let shape: GameShape = { ...VIEW, wide: false, over: { left: 0, right: 0 } }, done: number | null = null, record = false, taught = false, clock = 0, drawn = 0, cloud = 0, calm = false, skip = false, waits = !!lesson, rank = me.rank;
   let scene: ReturnType<typeof createPlay> | undefined, horizon: ReturnType<typeof createHorizon> | undefined, snowReady = false;
   const releaseRigs = flat ? undefined : retainRigs(true);
   const startError = computed(() => releaseRigs && rigLoadFailed.value ? texts.ridersMissing : '');
@@ -154,8 +155,10 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
       tell();
       tension.value = Math.round(Math.min(1, me.s / race.track.length) * 20) / 20;
       const key = !run && races < HELPED ? tipOf(race) : '';
-      const next = run ? run.tip(race) : key ? worded(texts.tips[key]) : '';
-      if (next !== tip) { tip = next; if (tip) status.value = tip; }
+      tip = run ? run.tip(race) : key ? texts.tips[key] : '';
+      const said = worded(tip);
+      if (said && said !== lastTip) status.value = said;
+      lastTip = said;
       if (me.finish === null) return;
       if (done === null) {
         if (!run) {
@@ -179,7 +182,7 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
       }
       // On a flat screen the page tells the result where the board was.
       if (cloud > 0) r.rect(-shape.width, -shape.height, shape.width * 3, shape.height * 3, [...CLOUD.color, Math.min(1, cloud)]);
-      drawHud(r, race, { seat: 0, note, tip, best: run ? undefined : memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
+      drawHud(r, race, { seat: 0, note, tip: worded(tip), best: run ? undefined : memory.best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
     },
     render3d: flat ? undefined : (r3) => {
       calm = r3.reducedMotion;

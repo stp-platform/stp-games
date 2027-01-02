@@ -144,3 +144,21 @@ it('plants the four lower Tournelle plane trees below the retaining wall', async
   expect(sites.footing?.([269, 394.6], 1)).toBeUndefined();
   expect(sites.footing?.([224, 377], 0)).toBeUndefined();
 });
+
+it('keeps the measured view across the Seine to Notre-Dame clear of skyline walls', async () => {
+  const { horizon } = await drawings['./data/iles.json']();
+  // Montebello, station 514 in studies.mjs. A houseboat extruded from
+  // the upper quay once hid the whole transept behind a five-storey wall.
+  const x = -164.475, z = 175.88, eye = 7.9;
+  const dx = -78 - x, dz = 81 - z;
+  const blockers = horizon!.filter(([a, b, c, d, base, height]) => {
+    const u = c - a, v = d - b;
+    const det = dx * v - dz * u;
+    if (Math.abs(det) < 1e-8) return false;
+    const along = ((a - x) * v - (b - z) * u) / det;
+    const across = ((a - x) * dz - (b - z) * dx) / det;
+    const y = eye + (38 - eye) * along;
+    return along > 0 && along < 1 && across >= 0 && across <= 1 && y >= base && y <= base + height;
+  });
+  expect(blockers).toEqual([]);
+});

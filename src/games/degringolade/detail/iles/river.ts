@@ -1,6 +1,7 @@
 import { hex } from '../../../../cities/mason';
 import type { Site } from '../../../../cities/street';
 import { frame, limestone, recess, row, shade, sides, slate, trim } from '../../parts/streets/architecture';
+import { texture } from '../../parts/streets/surfaces';
 import { prop } from '../../parts/streets/street';
 import { figure } from './tracery';
 
@@ -53,6 +54,60 @@ export function saintMichel(site: Site) {
   quay.box(limestone, 54.9, 6.42, -1.87, 111, .26, 2.03);
   for (const [x, z] of [[-407.36,-41.15], [-413.31,-44.48], [-419.25,-47.6], [-416.65,-69.17], [-411.44,-76.29]])
     prop({ ...site, detail: 0 }, { kind: 0, at: [x, z], angle: 0, height: 12 }, 6.53, true);
+}
+
+// T915 and P15, 15 boulevard du Palais. The two upper walls of
+// w53601012 continue above the shared edges of the low cafe w903951512.
+// The ordinary party-wall pass cannot see either elevation from the bridge.
+export function marcheNeuf(site: Site, y: number) {
+  const { m, detail } = site;
+  const iron = hex(0x292531), wood = hex(0x302928), pane = hex(0x3d464c), cream = hex(0xeee0bd);
+  function wall(x: number, z: number, u: number, v: number) {
+    const f = frame(site, (x + u) / 2, y, (z + v) / 2, Math.atan2(v - z, u - x) * 180 / Math.PI);
+    return { ...f, span: Math.hypot(u - x, v - z) };
+  }
+  for (const f of [wall(-406.7, -72.4, -413.6, -62.3), wall(-413.6, -62.3, -402.3, -56.1)]) {
+    const { box, span, at, out } = f;
+    box(slate, 0, 19.7, .08, span, 3.2, .12, 'f');
+    box(cream, 0, 6.16, .33, span, .23, .77, 'ufd');
+    box(iron, 0, 7.21, .71, span, .105, .11, 'f');
+    if (detail < 2) {
+      for (const k of sides) {
+        box(trim, k * span / 4, 10.69, .035, span / 2, 14.82, .06, 'f');
+        texture(m, 1, 1, 254, 638);
+      }
+      continue;
+    }
+    row(4, span, x => {
+      for (const h of [4.65, 7.64, 10.93, 14.05, 16.86]) {
+        const high = h === 4.65 || h > 16 ? 1.73 : 2.19;
+        box(pane, x, h, .073, 1.29, high, .137, 'f');
+        box(trim, x, h, .164, .072, high, .08, 'f');
+        box(shade, x, h - high / 2, .14, 1.61, .14, .32, 'fud');
+        if (h > 9) box(iron, x, h - high / 2 + .61, .32, 1.39, .105, .06, 'f');
+        if (detail === 3) for (const k of sides) box(trim, x + k * .703, h, .129, .13, high, .25, 'lrf');
+      }
+      m.face(trim, out, at(x - .88, 8.81, .24), at(x + .88, 8.81, .24), at(x, 9.23, .24));
+      box(cream, x, 6.01, .47, .24, .44, .49, 'lrf');
+      box(cream, x, 19.09, .26, 1.49, 1.93, .41, 'ulrf');
+      box(pane, x, 19.05, .48, 1.14, 1.52, .09, 'f');
+    });
+    row(detail === 3 ? 29 : 13, span, x => box(iron, x, 6.73, .711, .054, .96, .045, 'f'));
+  }
+  for (const f of [wall(-408.8, -73.8, -415.5, -63.9), wall(-415.5, -63.9, -415, -61.3),
+    wall(-415, -61.3, -403, -54.8)]) {
+    const { box, span, at, out } = f;
+    box(wood, 0, 1.64, .077, span, 3.32, .13, 'f');
+    if (!detail) continue;
+    const n = Math.max(1, Math.round(span / 2.44)), r = span / 2;
+    row(n, span, x => {
+      box(pane, x, 1.67, .17, span / n - .16, 2.11, .07, 'f');
+      box(shade, x, 2.54, .24, span / n - .2, .117, .12, 'fd');
+    });
+    m.face(wood, [0, 1, 0], at(-r, 3.28, .11), at(r, 3.28, .11), at(r, 2.95, 1.08), at(-r, 2.95, 1.08));
+    box(wood, 0, 2.82, 1.08, span, .35, .1, 'fd');
+    box(cream, 0, 2.64, 1.08, span, .073, .12, 'f');
+  }
 }
 
 // HD-BO. Three groups along the mapped upper quay. No pages, lettering

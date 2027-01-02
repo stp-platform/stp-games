@@ -2,7 +2,7 @@ import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { bourbon, palace, theatre, townHall } from './iles/quays';
-import { boxes, canopy, hospital, lemoine, saintMichel, tournelle } from './iles/river';
+import { boxes, canopy, hospital, lemoine, marcheNeuf, saintMichel, tournelle } from './iles/river';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
@@ -17,6 +17,8 @@ export default (base: Sites): FittedSites => ({
   hazeDensity: .00069,
   canopy([x, z]) {
     // V1003. The two rows almost meet above the boulevard du Palais.
+    // T915. The three trees across the bridge hide much of the cafe.
+    if (x < -397 && x > -424 && z > -60 && z < -37) return 1.67;
     if (x < -312 && z < -29 && z > -238) return 1.41;
     // V296 and V412. Broader trees along the high walk at Montebello.
     if (z > 164 && x < 158 && x > -187) return 1.23;
@@ -49,6 +51,8 @@ export default (base: Sites): FittedSites => ({
     shops([add, road], fronts);
     const quay = foot([450, 151.2], road);
     add([450, 151.2], site => bourbon(site, quay));
+    const corner = foot([-415, -61.3], road);
+    add([-415, -61.3], site => marcheNeuf(site, corner));
     add([333.02, 395.75], tournelle);
     add([253.81, -80.27], boxes);
     add([-78.9, 245.95], terrace);

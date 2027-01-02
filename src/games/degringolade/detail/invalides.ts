@@ -2,6 +2,10 @@ import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { fronts } from './invalidesShops';
+import { pavement, treeBed } from './pavement';
+import { shops } from './shops';
+import { street } from '../parts/streets/street';
 import { returns } from './returns';
 
 type Wall = ReturnType<typeof frame>;
@@ -299,10 +303,68 @@ function doorway(site: Site, [x, z, angle, type]: typeof doors[number]) {
   }
 }
 
+// VM. Varenne has a white globe, three lamps under the lintel and
+// a square railing on a low stone base. The other two accesses use
+// the surveyed plan direction and an estimated version of that railing.
+function entrance(site: Site, x: number, y: number, z: number) {
+  const { m, detail } = site;
+  const f = frame(site, x, y, z, x < -160 || x > 0 ? 94 : 93);
+  const metal = hex(0x163330), ivory = hex(0xfff0b9);
+  const tall = x > 0;
+  f.box(metal, -.01, 1.06, -.59, 2.59, .071, .16, 'urfd');
+  for (const k of sides) {
+    f.box(limestone, k * 1.21, .11, -.82, .23, .39, 4.52);
+    f.box(metal, k * 1.21, .91, -1.69, .064, .091, 2.24);
+    f.box(metal, k * 1.21, .55, -2.81, .096, 1.04, .096);
+  }
+  if (tall) {
+    const p = f.at(-1.29, 0, -2.81);
+    m.turn(metal, p, [[.18, 0], [.12, .57], [.069, .86], [.056, 3.42], [.13, 3.59]], 6);
+    m.turn(ivory, p, [[.12, 3.57], [.24, 3.72], [.19, 3.94], [0, 4]], 8);
+    f.box(metal, -1.29, 3.02, -2.81, 1.37, .56, .19);
+    f.box(hex(0x872331), -1.29, 3.02, -2.81, 1.27, .46, .211);
+  }
+  if (detail < 2) return;
+  for (const k of sides) {
+    row(22, 4.21, u => f.box(metal, k * 1.21, .59, u - .86, .038, .73, .042, 'lrfb'));
+    f.box(metal, k * 1.21, .83, -.75, .054, .049, 4.29);
+    f.box(trim, k * 1.21, .33, -.82, .253, .085, 4.52, 'lrfu');
+  }
+  f.box(iron, 0, .072, -1.71, 2.19, .19, 2.25, 'uf');
+  f.box(shade, 0, .26, -.69, 2.19, .29, .19);
+  for (const u of [-.7, 0, .7]) f.box(ivory, u, .27, -.571, .19, .17, .07);
+  if (detail === 3) for (let j = 0; j < 4; j++)
+    f.box(dim(shade, .45 + j * .12), 0, .17 + j * .024, .59 + j * .2, 2.16, .048, .19, 'uf');
+}
+
 export default (base: Sites): Sites => ({
   ...base,
+  // The small fan setts continue down Fabert. The broad cross street
+  // along the north terrace is asphalt.
+  surface(site, a, b, c, crossing, s, bridge, kerbs, paving) {
+    street(site, a, b, c, crossing, s, bridge, kerbs, s > 975 && s < 1442 || s > 2530 && s < 2657 ? 'fan' : paving);
+  },
+  furniture(site, kind, at, y) {
+    treeBed(site, kind, at, y);
+    if (kind === 10) entrance(site, at[0], y, at[1]);
+  },
   banks(add, road) {
     base.banks?.(add, road);
+    shops([add, road], fronts);
+    pavement([add, road], [
+      // Tour-Maubourg. Cross-braced rails at the two café corners.
+      ['cross', -1, 308, 324, 1.83, .69], ['bin', 1, 123, 123, 1, 1.18],
+      ['cross', 1, 338, 356, 1.82, .91], ['cross', -1, 426, 437, 1.81, .69],
+      ['fence', -1, 710, 721, 2.12, 2.73], ['bin', -1, 721, 721, 1, 1.08],
+      ['bin', -1, 845, 845, 1, .82], ['bin', -1, 1280, 1280, 1, 4.54],
+      // The north terrace, ditch and low wall meet the east walk.
+      ['parapet', 1, 1501, 1551, 2.7, 6.34], ['parapet', 1, 1577, 1632, 2.7, 5.71],
+      ['bin', -1, 1865, 1865, 1, 6.2], ['bin', -1, 2683, 2683, 1, 1.27],
+    ], [
+      [1003, 1395, -1, 4.5, 0x667843, 6.7], [1804, 2207, -1, 3.76, 0x758251, 3.12],
+      [1789, 2229, 1, 4.17, 0x778950, 2.81],
+      [2492, 2655, -1, 3.05, 0x849555, 1.54], [2494, 2661, 1, 3.11, 0x839157, 1.72],
+    ]);
     returns([add, road], [
       [[-226.2, 431.9], [-225.1, 416.8], [0, 4.5, 8.27, 11.86, 15.6, 19.2, 22.44, 25.6], 5, 0, [], 2, [], 0], // PT6
       [[-217, 329.2], [-216.1, 318.2], [0, 4.22, 7.92, 11.49, 14.95, 18], 4, 2, [2, 1, 1], 1, [], 0], // PT5

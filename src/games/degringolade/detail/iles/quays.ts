@@ -7,6 +7,33 @@ import { garden as plant } from './cathedral';
 type Wall = ReturnType<typeof frame>;
 const iron = hex(0x253238), enamel = hex(0x163360), glass = hex(0x333640);
 
+// QB, SL-BR and SL-29. The two narrow mapped edges over the dark
+// return at No. 1 share a shallow, clipped gable and a short iron bracket.
+export function bourbon(site: Site, y: number) {
+  if (site.detail < 2) return;
+  const { m } = site, f = frame(site, 449.95, y, 151.15, -153.03);
+  const stone = hex(0xeee5d4);
+  const base = 13.48;
+  f.box(stone, 0, base + .95, .22, 4.97, 1.9, .48, 'lrf');
+  m.face(stone, f.out, f.at(-2.49, 15.38, .46), f.at(2.49, 15.38, .46),
+    f.at(.97, 16.21, .46), f.at(-.97, 16.21, .46));
+  f.box(slate, 0, 16.21, .29, 2.04, .13, .64);
+  for (const k of sides) {
+    f.bar(slate, k * .96, 16.21, .47, k * 2.53, 15.37, .47, .128);
+    for (const h of [4.47, 7.81, 11.12]) {
+      f.box(iron, .067 + k * 1.6, h, .415, 1.24, .052, .062, 'fud');
+    }
+  }
+  if (site.detail < 3) return;
+  const x = -2.75;
+  f.box(iron, x, 4.2, .32, .07, .87, .073);
+  f.bar(iron, x, 3.95, .32, x, 4.54, .97, .052);
+  f.box(iron, x, 4.54, .78, .058, .068, .97);
+  // A single bare scroll, without a sign.
+  const curl = (a: number) => f.at(x, 4.34 + .19 * Math.cos(a), 1.23 + .18 * Math.sin(a));
+  for (let i = 0; i < 6; i++) m.bar(iron, curl(.8 * i), curl(.8 * (i + 1)), .038);
+}
+
 function wheel(site: Site, f: Wall, u: number, h: number, z: number, r: number, paint: Paint, n: number) {
   const p = (a: number, radius: number, depth: number) => f.at(u + Math.cos(a) * radius, h + Math.sin(a) * radius, depth);
   for (let i = 0; i < n; i++) {

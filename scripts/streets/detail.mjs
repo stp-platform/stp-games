@@ -188,12 +188,16 @@ export function compile(dir) {
       // long sightlines across the squares and all documented returns.
       const reach = near.street==='Place Charles de Gaulle' ? 89 : near.street==='Place Vendôme' ? 80 :
         id==='opera' && near.street!=="Place de l'Opéra" && !face && !additions ? 22 : 55;
-      const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
+      // A quay can face the approaching bridge even when its nearest
+      // projected road point lies beyond the corner, on the island.
+      const approach = !!additions?.approach;
+      if (approach) assert(additions.evidence?.length && near.metres < reach);
+      const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(approach || near.facesRoad && near.metres<reach) +
         (result.values.stoneRail && near.metres>53 ? 524288 : 0) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
       const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
         (flags & 8) && !first.has(record.id+'/'+edge);
-      sheet.faces.push({...header,...result,screened:screened || undefined});
+      sheet.faces.push({...header,...result,approach:approach || undefined,screened:screened || undefined});
       // Keep bit 8 for district ownership and sampling the street slope.
       const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,
         screened ? flags | 2097152 : flags,chimneys];

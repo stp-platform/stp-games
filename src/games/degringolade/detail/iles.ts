@@ -1,12 +1,12 @@
 import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
-import { palace, theatre, townHall } from './iles/quays';
+import { bourbon, palace, theatre, townHall } from './iles/quays';
 import { boxes, canopy, hospital, lemoine, saintMichel, tournelle } from './iles/river';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
-import { shops } from './shops';
+import { foot, shops } from './shops';
 import { pavement, treeBed } from './pavement';
 
 export default (base: Sites): Sites => ({
@@ -45,6 +45,8 @@ export default (base: Sites): Sites => ({
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);
+    const quay = foot([450, 151.2], road);
+    add([450, 151.2], site => bourbon(site, quay));
     add([333.02, 395.75], tournelle);
     add([253.81, -80.27], boxes);
     add([-78.9, 245.95], terrace);

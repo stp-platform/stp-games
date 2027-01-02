@@ -219,6 +219,20 @@ for (const [id, count] of [['iles', 45], ['montmartre', 74], ['invalides', 11]] 
   });
 }
 
+it('opens both halves of the Bourbon corner towards Pont Marie and keeps Anjou plain', async () => {
+  const { rows, bases } = await drawings['./data/iles.json']();
+  const corner = rows[118]!.filter(([i]) => i < 2);
+  expect(corner).toHaveLength(2);
+  for (const face of corner) {
+    expect(face[9] & 8).toBe(8);
+    expect(face[2][0]).toBeGreaterThan(1);
+    expect(face[3]).toHaveLength(5);
+    expect(face[6].length).toBeGreaterThan(0);
+  }
+  expect(rows[112]).toBeNull();
+  expect(bases![112][0]).toBe(3.25);
+});
+
 it('plants the four lower Tournelle plane trees below the retaining wall', async () => {
   const sites = await detail('iles', { objects: [], sites: [] });
   for (const p of [[226.8, 364.4], [220.6, 360.8], [198.6, 351.2], [192.2, 348.2]] as Point[]) {

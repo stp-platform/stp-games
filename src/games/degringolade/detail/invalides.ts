@@ -208,8 +208,80 @@ function fabert(site: Site, y: number) {
   }
 }
 
+// Partial photographic records can describe a doorway without supplying
+// a repeated floor plan. Keep these separately placed on the flat boulevard.
+const doors = [
+  [-215.793, 314.393, -85.7, 'brick'], // W81661178
+  [-197.815, 78.078, -86.8, 'deep'], // W122284740
+  [-169.036, 29.259, 93.1, 'oak'], // W102986446
+  [-98, -70.95, -84.7, 'lamp'], // W130111039
+] as const;
+
+function doorway(site: Site, [x, z, angle, type]: typeof doors[number]) {
+  if (site.detail === 0) return;
+  const f = frame(site, x, 0, z, angle);
+  const brick = type === 'brick', oak = type === 'oak', lamp = type === 'lamp';
+  const r = brick ? .57 : lamp ? .79 : 1.26;
+  const h = brick ? 2.7 : lamp ? 2.92 : oak ? 4.38 : 3.76;
+  const d = type === 'deep' ? .85 : .44;
+  const joinery = oak ? hex(0x935638) : lamp ? hex(0x475d60) : brick ? hex(0x55382c) : recess;
+  f.box(joinery, 0, h / 2, .083, 2 * r, h, .14);
+  for (const k of sides) f.box(limestone, k * (r + .17), h / 2, d / 2, .36, h, d);
+  f.box(trim, 0, h + .41, d / 2, 2 * r + .89, .88, d);
+  f.box(trim, 0, h + .88, d * .63, 2 * r + 1.16, .18, d * 1.31, 'fud');
+  if (brick) for (const k of sides) {
+    const u = 1.73 * k;
+    f.box(hex(0xa24b2e), u, 2.25, .11, 1.72, 2.55, .17);
+    f.box(trim, u, 2.22, .23, 1.16, 1.55, .3);
+    f.box(iron, u, 2.22, .39, .79, 1.19, .045, 'f');
+    row(4, .72, p => f.box(ochre, u + p, 2.22, .44, .025, 1.17, .08, 'f'));
+    f.bar(trim, k * .92, h + .11, .53, 0, h + .85, .53, .124);
+  }
+  if (site.detail < 2) return;
+  if (oak || brick) {
+    const rise = oak ? .95 : .21;
+    const arc = (j: number) => f.at(r * Math.cos(j * Math.PI / 12), h - rise + rise * Math.sin(j * Math.PI / 12), d + .04);
+    for (let i = 0; i < 12; i++) {
+      site.m.face(joinery, f.out, f.at(0, h - rise, .16), arc(i), arc(i + 1));
+      site.m.bar(trim, arc(i), arc(i + 1), .093);
+    }
+  }
+  if (oak) {
+    f.box(hex(0x8297a8), 0, 3.64, .21, 1.23, .86, .15, 'f');
+    row(9, 1.23, u => f.box(iron, u, 3.64, .31, .021, .86, .051, 'f'));
+    f.box(ochre, 0, 1.59, .21, .083, 3.16, .19);
+    for (const k of sides) {
+      const u = k * .62;
+      for (const v of [.19, 1.38, 2.95]) f.box(ochre, u, v, .21, 1.01, .08, .16);
+      for (let i = 0; i < 16; i++) {
+        const p = (j: number) => f.at(u + .33 * Math.cos(j * Math.PI / 8), 2.17 + .64 * Math.sin(j * Math.PI / 8), .19);
+        site.m.face(iron, f.out, f.at(u, 2.17, .19), p(i), p(i + 1));
+        site.m.bar(ochre, p(i), p(i + 1), .047);
+      }
+    }
+  }
+  if (lamp) {
+    f.box(iron, 0, 2.48, .17, 1.23, .45, .1);
+    f.bar(iron, 1.12, 3.64, .18, 1.12, 3.64, 1.11, .064);
+    site.m.turn(trim, f.at(1.12, 3.12, 1.04), [[.11, 0], [.23, .36]], 4);
+    site.m.turn(iron, f.at(1.12, 3.48, 1.04), [[.28, 0], [.03, .16]], 4);
+    for (const k of sides) f.bar(iron, k * .87, 4.11, .37, -k * .87, 4.84, .37, .037);
+  }
+  row(11, 2 * r + .63, u => f.box(ochre, u, h + .72, d, .085, .126, .12, 'lrfd'));
+  for (const k of sides) {
+    const u = k * (r + .19);
+    f.box(trim, u, .24, d / 2, .47, .48, d + .28);
+    f.box(ochre, u, h + .33, d, .31, .69, .29);
+    if (type === 'deep') row(10, h, p => f.box(shade, u * 1.52, h / 2 + p, .19, 1.02, .043, .38));
+  }
+}
+
 export default (base: Sites): Sites => ({
   ...base,
+  banks(add, road) {
+    base.banks?.(add, road);
+    for (const door of doors) add([door[0], door[1]], site => doorway(site, door));
+  },
   sites: [...base.sites.map((mark, i): Sites['sites'][number] => ({
     ...mark,
     draw(site, y, parts, rings, fronts) {

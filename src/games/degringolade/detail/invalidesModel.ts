@@ -563,6 +563,8 @@ export default (base: Sites,
   canopy([x, z]) {
     // V20, V1770 and V2590. Wide crowns on the long double rows.
     if (z > 485 || x > 146 && z > 80) return 1.53;
+    // The slender crowns of V553 leave a gap above the corner awning.
+    if (x < -174 && x > -184 && z > -187 && z < -122) return [.96, 14.5];
     if (x < -130 && z > -388 && z < 398) return 1.34;
     if (z < -92 && x > -113 && x < -37) return 1.19;
     return 1;
@@ -612,6 +614,7 @@ export default (base: Sites,
       ['rack', 1, 2299, 2307, 1.42, 1.64],
       ['bin', -1, 1865, 1865, 1, 6.2], ['bin', -1, 2683, 2683, 1, 1.27],
     ], [
+      [540, 581, -1, 1.42, 0x787572, .16],
       [1003, 1395, -1, 4.5, 0x667843, 6.7],
       [1761, 1922, 1, 3.66, 0x938862, .84], [1936, 2093, 1, 3.66, 0x92815f, .84],
       [1761, 1922, 1, 5.45, 0x626164, 4.57], [1936, 2093, 1, 5.45, 0x626164, 4.57],

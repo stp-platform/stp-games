@@ -162,19 +162,39 @@ export const grenelle: NonNullable<Sites['envelope']> = (site, index, b, y, grou
   return true;
 };
 
-// V553. Only the two short corner bays need an extra canopy. The
-// surveyed shop already projects over the long side on the boulevard.
+// V553. One continuous return over the cut corner. The uprights and
+// valance follow the bisectors so the three panes of cloth meet.
 export function dominique(site: Site) {
   const corner: Point[] = [[-188.5,-163.2], [-185.5,-163.3], [-183.4,-165.8], [-182.9,-174.1]];
+  const normals = [[.033, 1], [.479, .985], [.977, .389], [.998, .06]];
+  const p = (i: number, d: number, h: number) =>
+    [corner[i][0] + d * normals[i][0], h, corner[i][1] + d * normals[i][1]] as const;
+  const { m } = site;
+  const cloth = hex(0xc42735), deep = hex(0x891b2b);
   const foliage = hex(0x3e5231), petals = [0xc87594,0xf4d79d,0x8b557c].map(hex);
   for (let i = 0; i < 3; i++) {
     const f = wall(site, corner[i], corner[i+1]);
     if (i < 2) {
       f.box(dark, 0, 1.62, .22, f.span, 3.26, .34, 'f');
       f.box(glass, 0, 1.64, .41, f.span - .34, 2.56, .17, 'f');
-      canvas(site, f, 3.82, red, 1.82);
     }
+    const a = p(i, 2.73, 3.05), b = p(i+1, 2.73, 3.05);
+    m.use('felt');
+    m.face(cloth, [0, 1, 0], p(i, .27, 3.88), p(i+1, .27, 3.88), b, a);
+    m.face(deep, [0,-1,0], a, b, p(i+1, .27, 3.88), p(i, .27, 3.88));
+    m.face(cloth, f.out, a, b, p(i+1, 2.73, 2.64), p(i, 2.73, 2.64));
     if (!site.detail) continue;
+    if (site.detail > 1) {
+      m.bar(iron, p(i, 2.56, 0), p(i, 2.56, 3.15), .05);
+      m.bar(iron, p(i, .42, 2.24), p(i, 2.56, 3.15), .052);
+      m.use('satin', .83);
+      const count = Math.ceil(f.span / .55);
+      for (let j = 0; j < count; j++) {
+        const t = (j + .5) / count;
+        m.box(hex(0xffd190), [a[0] + t * (b[0] - a[0]), 2.58, a[2] + t * (b[2] - a[2])], [.1,.097,.101], 0, 'rfld');
+      }
+      m.use('matte');
+    }
     f.box(dark, 0, 4.03, .53, f.span + .15, .36, .85, 'fdu');
     f.box(foliage, 0, 4.31, .69, f.span + .1, .32, .59, 'fdu');
     if (site.detail < 2) continue;
@@ -184,4 +204,10 @@ export function dominique(site: Site) {
       if (site.detail === 3) f.box(foliage, u + .083, h + .27, .82, .31, .34, .26, 'lruf');
     });
   }
+  if (site.detail < 1) return;
+  const mast = [-179.4, 0, -164.49] as const;
+  m.base = mast;
+  m.box(iron, [-179.4, 1.16, -164.49], [.065, 2.42, .065]);
+  m.use('felt');
+  m.turn((i, j) => i && j % 2 ? cloth : deep, mast, [[1.28,2.11],[1.28,2.23],[0,2.54]], 8);
 }

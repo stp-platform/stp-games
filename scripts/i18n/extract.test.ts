@@ -288,7 +288,7 @@ describe('extract.mjs', () => {
       { id: 'index.html::notice.retry', zh: '重试' },
       { id: 'android/games.json::flipper.title', zh: '故事弹珠台' },
       { id: 'android/games.json::degringolade.title', zh: '极速卡丁车' },
-      { id: 'android/games.json::la-barque-coincee.title', zh: '被困的小船' },
+      { id: 'android/games.json::par-les-cornes.title', zh: '山羊滑雪' },
     ];
     expect(checkBatch(sourceRecords, okTranslated, glossary).ok).toBe(true);
 

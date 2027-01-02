@@ -85,13 +85,31 @@ export function petitPont(site: Site) {
   box(trim, 9.43, 4.29, middle + 1.09, .26, .24, .18, 'lrfbd');
 }
 
-// SM-E / V687. A second, recessed profile across the water fills the
+// BR-S / V687. A second, recessed profile across the water fills the
 // interval before the bridge's own districts are loaded.
 export function saintMichel(site: Site) {
   const f = frame(site, -455.25, -1, -1.91, -55.6);
-  f.box(shade, 24.6, 7.02, 0, 49.2, 2.15, 2.5);
+  f.box(shade, 24.6, 7.51, 0, 49.2, .68, 2.5);
   f.box(limestone, 24.6, 8.21, 0, 49.2, .72, 2.62);
-  row(4, 39.5, u => f.box(shade, u + 24.4, 3.45, 0, 2.86, 6.64, 2.29));
+  for (let i = 0; i < 4; i++) {
+    f.box(limestone, i * 16.4, 3.82, -.91, 1.72, 6.74, 4.24, 'lrf');
+    if (i === 0 || i === 3) continue;
+    f.box(shade, i * 16.4, 3.34, 1.36, 2.19, .27, .42, 'lrfu');
+  }
+  // Keep the spring and crown at the elevations of the near model.
+  for (const centre of [8.2, 24.6, 41]) {
+    const section = (a: number) => {
+      const u = centre + 7.34 * Math.cos(a), h = 2.4 + 4.2 * Math.sin(a);
+      return { arch: f.at(u, h, 1.21), back: f.at(u, h, -3.03), top: f.at(u, 7.17, 1.21) };
+    };
+    let left = section(0);
+    for (let i = 1; i <= 8; i++) {
+      const right = section(i * Math.PI / 8);
+      site.m.face(limestone, f.out, left.arch, right.arch, right.top, left.top);
+      site.m.face(recess, [0, -1, 0], left.arch, right.arch, right.back, left.back);
+      left = right;
+    }
+  }
   const quay = frame(site, -421.28, 0, -43.44, 29.39);
   quay.box(shade, 54.9, 3.2, -1.9, 111, 6.4, 1.95);
   quay.box(limestone, 54.9, 6.42, -1.87, 111, .26, 2.03);

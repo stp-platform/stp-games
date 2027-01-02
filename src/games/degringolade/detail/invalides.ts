@@ -261,6 +261,11 @@ function doorway(site: Site, [x, z, angle, type]: typeof doors[number]) {
     }
   }
   if (lamp) {
+    f.box(lead, 0, 5.14, .11, 1.64, 2.46, .18, 'lrf');
+    f.box(trim, 0, 5.14, .23, .072, 2.46, .08);
+    for (const k of sides) f.box(trim, k * .89, 5.14, .18, .18, 2.49, .34);
+    for (const v of [4.04, 4.88]) f.box(iron, 0, v, .36, 1.84, .065, .093);
+    f.box(trim, 0, 6.44, .23, 2.13, .17, .58);
     f.box(iron, 0, 2.48, .17, 1.23, .45, .1);
     f.bar(iron, 1.12, 3.64, .18, 1.12, 3.64, 1.11, .064);
     site.m.turn(trim, f.at(1.12, 3.12, 1.04), [[.11, 0], [.23, .36]], 4);

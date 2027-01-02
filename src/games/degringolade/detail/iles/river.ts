@@ -20,6 +20,8 @@ export function boxes(site: Site) {
       const lip = open ? 1.45 : .49, top = open ? 2.4 : 1.45;
       m.face(open ? green : sky, [0, 1, 0], f.at(u - 1.02, 1.53, -.44), f.at(u + 1.02, 1.53, -.44),
         f.at(u + 1.02, top, lip), f.at(u - 1.02, top, lip));
+      if (open) m.face(green, [0, -1, 0], f.at(u - 1.02, 1.53, -.44), f.at(u + 1.02, 1.53, -.44),
+        f.at(u + 1.02, top, lip), f.at(u - 1.02, top, lip));
       f.box(edge, u, top, lip, 2.05, .052, .046);
       for (const k of sides) f.box(edge, u + k * .88, .86, .43, .06, .75, .084);
       if (!open) return;

@@ -1,4 +1,4 @@
-import { dim, hex, type Paint } from '../../../cities/mason';
+import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
@@ -338,5 +338,42 @@ export default (base: Sites): Sites => ({
         pavilion(site, y, -38.29, 502.38);
       } else if (i === 1) portal(site, y);
     },
-  })), { at: [-80, -319], reach: 215, detailedTo: 128, draw: fabert }],
+  })), { at: [-80, -319], reach: 215, detailedTo: 128, draw: fabert },
+  { at: [-157.8, 70.04], reach: 108, detailedTo: 65, draw: basin }],
 });
+
+// W81661175, AL-2. The stone bowl is pierced above the spouts.
+// OSM n262275726 locates the centre. The radii and levels are estimates.
+function basin(site: Site, y: number) {
+  const { m, detail } = site;
+  const origin: V = [-157.8, y, 70.04];
+  const close = detail > 1, n = close ? 32 : 12;
+  m.base = origin;
+  m.use('matte');
+  m.turn(hex(0x576438), origin, [[8.7, -.24], [8.7, .1], [5.62, .1]], n);
+  m.turn(limestone, origin, [[5.69, .09], [5.55, .34], [5.19, .34], [5.09, .13]], n);
+  m.turn(hex(0x3b5939), origin, [[5.13, .18], [0, .18]], n);
+  m.turn(r => r === 1 || r === 3 ? shade : limestone, origin,
+    [[.92, .15], [.74, .36], [.4, 1.34], [1.46, 1.4], [1.51, 1.52], [1.51, 1.65], [.41, 1.67],
+      [.39, 1.99], [.23, 2.36], [.32, 2.47], [.19, 2.57], [.21, 3.14], [.27, 3.25], [0, 3.25]], close ? 16 : 8);
+  if (!close) return;
+  for (let k = 0; k < 4; k++) {
+    const f = frame(site, origin[0], y, origin[2], k * 90 + 22);
+    f.box(shade, 0, .33, .81, .49, .31, .63);
+    m.turn(limestone, f.at(0, 0, .83), [[.21, .47], [.16, .93], [.24, 1.29], [.15, 1.43]], 6);
+    for (const side of sides) {
+      f.bar(trim, side * .11, .46, 1.05, side * .12, 1, .98, .098);
+      f.bar(limestone, side * .08, .72, .85, side * .23, 1.29, .62, .16);
+      f.box(trim, side * .12, .5, 1.07, .12, .1, .19);
+    }
+    m.turn(trim, f.at(0, 0, .21), [[.05, 2.62], [.17, 2.87], [.13, 3.04], [.041, 3.11]], 6);
+  }
+  for (let i = 0; i < 24; i++) {
+    const f = frame(site, origin[0], y, origin[2], i * 15);
+    for (const s of sides) f.bar(trim, s * .18, 1.65, 1.45, -s * .14, 1.93, 1.51, .053);
+    f.box(limestone, 0, 1.93, 1.51, .32, .06, .12, 'lrfu');
+    if (i % 2) continue;
+    f.box(trim, 0, 1.53, 1.55, .19, .18, .17);
+    f.box(ochre, 0, 1.48, 1.66, .066, .07, .064);
+  }
+}

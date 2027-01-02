@@ -4,6 +4,7 @@ import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '
 import type { Sites } from '../parts/streets/part';
 import { prop } from '../parts/streets/street';
 import { texture } from '../parts/streets/surfaces';
+import { dominique, grenelle } from './grenelle';
 import { roadway } from './ground';
 import { fronts } from './invalidesShops';
 import { pavement, placement, treeBed } from './pavement';
@@ -512,6 +513,7 @@ export default (base: Sites): FittedSites => ({
   districtReach: 198,
   keepDistantBands: true,
   shopfronts: fronts,
+  envelope: grenelle,
   canopy([x, z]) {
     // V20, V1770 and V2590. Wide crowns on the long double rows.
     if (z > 485 || x > 146 && z > 80) return 1.53;
@@ -545,13 +547,15 @@ export default (base: Sites): FittedSites => ({
   },
   banks(add, road) {
     base.banks?.(add, road);
+    add([-184.4, -164.5], placement('furniture', dominique));
     add([-152.2, -465.2], placement('furniture', pontDesInvalides));
     add([-217.05, 505.48], placement('kerb', tourvilleOuest));
     shops([add, road], fronts);
     pavement([add, road], [
       // Tour-Maubourg. Cross-braced rails at the two café corners.
       ['cross', -1, 308, 324, 1.83, .69], ['bin', 1, 123, 123, 1, 1.18],
-      ['cross', 1, 338, 356, 1.82, .91], ['cross', -1, 426, 437, 1.81, .69],
+      ['cross', -1, 327, 341, 1.82, .69],
+      ['cross', 1, 332, 343, 1.82, .91], ['cross', -1, 426, 437, 1.81, .69],
       ['fence', -1, 710, 721, 2.12, 2.73], ['bin', -1, 721, 721, 1, 1.08],
       ['bin', -1, 845, 845, 1, .82], ['bin', -1, 1280, 1280, 1, 4.54],
       // The north terrace, ditch and low wall meet the east walk.

@@ -43,6 +43,18 @@ export function lepic(add: Banks[0], road: Banks[1], foot: Tools['foot'], placem
     f.box(soot, 0, 3.18, .61, 2.62, .37, .38, 'lrfud');
     for (let i = 0; i < 12; i++)
       f.box(hex(0x42403c), 0, .16 + i * .242, .586, 2.23, .049, .062, 'fd');
+    // V525. The low planter projects beyond the shutter, still inside
+    // the 1.8 m walk. Keep the near jamb clear of the mapped lamp.
+    const trough = hex(0x52524b);
+    f.box(trough, -1.97, .41, 1.02, 1.42, .48, .55, 'flru');
+    f.box(dim(trough, 1.34), -1.97, .65, 1.02, 1.47, .08, .59, 'flru');
+    for (const [u, h, radius] of [[-1.62, .93, .39], [-2.19, 1.16, .51], [-2.58, .87, .32]]) {
+      const pos = f.at(u, h, 1.06);
+      site.m.use('leaf');
+      site.m.turn(j => dim(pine, .88 + .22 * j), pos,
+        [[0, -radius], [radius, -.11], [radius * .84, radius * .55], [0, radius]], 5);
+    }
+    site.m.use('matte');
     for (const k of [-1, 1]) {
       f.box(soot, k * 1.19, 1.55, .67, .103, 3.14, .11, 'lrf');
       for (let j = 0; j < 8; j++) {

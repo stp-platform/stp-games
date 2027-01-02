@@ -2,6 +2,7 @@ import { dim, hex, type Paint, type V } from '../../../cities/mason';
 import type { Site } from '../../../cities/street';
 import { frame, gilt, limestone, recess, row, shade, sides, slate, trim } from '../parts/streets/architecture';
 import type { Sites } from '../parts/streets/part';
+import { prop } from '../parts/streets/street';
 import { texture } from '../parts/streets/surfaces';
 import { roadway } from './ground';
 import { fronts } from './invalidesShops';
@@ -338,6 +339,40 @@ function entrance(site: Site, x: number, y: number, z: number) {
     f.box(dim(shade, .45 + j * .12), 0, .17 + j * .024, .59 + j * .2, 2.16, .048, .19, 'uf');
 }
 
+// V845, V846. The bridge passes straight ahead when the race turns
+// right. OSM way 183618971, southern abutment to the Cours la Reine.
+function pontDesInvalides(site: Site) {
+  const { m, detail } = site, f = frame(site, -153.04, 0, -490, -91.71);
+  f.box(hex(0x57565a), 74.4, -.16, 0, 149, .46, 18.75, 'ulrfb');
+  for (const side of sides) {
+    f.box(shade, 74.4, .14, side * 7.68, 149, .13, 3.36);
+    f.box(limestone, 74.4, .63, side * 9.23, 149, 1.04, .34, 'lrfb');
+    f.box(trim, 74.4, 1.21, side * 9.23, 149, .16, .43, 'ulrfb');
+  }
+  if (!detail) return;
+  for (let i = 0; i < 16; i++) f.box(limestone, 4 + 9 * i, .081, 0, 2.84, .012, .17, 'u');
+  // Measured positions. Keep a simple silhouette across the water.
+  const lamps = [
+    [-167, -468.9], [-135.7, -470.2], [-162.3, -499.7], [-143.8, -500.3],
+    [-163.1, -518.6], [-144.5, -519.2], [-163.6, -536.3], [-145.2, -537],
+    [-164.3, -555.3], [-145.8, -555.8], [-164.9, -573], [-146.4, -574],
+    [-165.3, -591.8], [-146.9, -592.3], [-166, -609.5], [-147.4, -610], [-165.6, -627.3], [-147.9, -628.5],
+  ];
+  m.use('satin');
+  for (const [x, z] of lamps) {
+    if (detail === 1 && z < -550) continue;
+    m.box(iron, [x, 3, z], [.17, 6.1, .17], 0, 'flr');
+    m.turn(j => j === 1 ? trim : iron, [x, 6, z], [[.12, 0], [.17, .19], [.3, .64], [0, .93]], 5);
+    if (z > -491) {
+      m.box(iron, [x, 5.66, z], [1.84, .089, .1], 0);
+      for (const k of sides) m.box(iron, [x + .84 * k, 5.51, z], [.32, .24, .3], 0);
+    }
+  }
+  const far: Site = { ...site, detail: 0 };
+  for (const x of [-231,-226,-220.9,-216.2,-211.3,-206.7,-202.1,-196.8,-123.6,-118.1,-110.5,-102.7,-95.5,-88])
+    prop(far, { kind: 0, at: [x, -651.5 - .037 * (x + 124)], height: 12 + 2 * Math.sin(x), angle: 0 }, 0, true);
+}
+
 export default (base: Sites): Sites => ({
   ...base,
   surface: roadway('invalides', [
@@ -365,6 +400,7 @@ export default (base: Sites): Sites => ({
   },
   banks(add, road) {
     base.banks?.(add, road);
+    add([-152.2, -465.2], pontDesInvalides);
     shops([add, road], fronts);
     pavement([add, road], [
       // Tour-Maubourg. Cross-braced rails at the two café corners.

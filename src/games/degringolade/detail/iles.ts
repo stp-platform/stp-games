@@ -2,7 +2,7 @@ import type { Sites } from '../parts/streets/part';
 import { cathedral, chevet } from './iles/cathedral';
 import { lights, terrace } from './iles/montebello';
 import { bourbon, palace, theatre, townHall } from './iles/quays';
-import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, placeSaintMichel, saintMichel, tournelle } from './iles/river';
+import { boxes, canopy, fanlights, hospital, lemoine, marcheNeuf, placeSaintMichel, saintMichel, tournelle, tournelleFronts } from './iles/river';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
 import { fronts } from './ilesShops';
@@ -59,6 +59,8 @@ export default (base: Sites): FittedSites => ({
     const corner = foot([-415, -61.3], road);
     add([-415, -61.3], site => marcheNeuf(site, corner));
     add([333.02, 395.75], tournelle);
+    const entrance = foot([229.45, 401.9], road);
+    add([229.45, 401.9], site => tournelleFronts(site, entrance));
     add([253.81, -80.27], boxes);
     add([-78.9, 245.95], terrace);
     add([-170.45, 179.6], lights);

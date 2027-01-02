@@ -63,6 +63,35 @@ function frontage(site: Site, y: number) {
   };
 }
 
+// TL23. Four window boxes below the first row at 23. Two carved
+// brackets carry the balcony above the coach entrance at 27.
+export function tournelleFronts(site: Site, y: number) {
+  if (site.detail < 2) return;
+  const wall = frontage(site, y);
+  const boxes = wall(261.6, 417.3, 249.6, 411.6);
+  for (const t of [.104, .353, .645, .896]) {
+    const u = (t - .5) * boxes.span;
+    boxes.box(recess, u, 4.43, .48, 1.37, .25, .36, 'flr');
+    boxes.box(hex(0x46502f), u, 4.71, .51, 1.33, .41, .42, 'flru');
+  }
+
+  const f = wall(241.5, 407.8, 217.4, 396);
+  const blue = hex(0x455258), blueLight = hex(0x59656a);
+  f.box(blue, 0, 2.66, .63, 2.97, 5.38, .137, 'flr');
+  f.box(recess, 0, 4.46, .72, 2.35, .96, .08, 'f');
+  f.box(blueLight, 0, 3.89, .75, 2.79, .19, .21, 'fd');
+  f.box(limestone, 0, 5.48, .8, 4.31, .25, 1.12, 'ufd');
+  for (const k of sides) {
+    f.box(limestone, k * 1.56, 2.57, .63, .32, 5.19, .48, 'lrf');
+    f.box(shade, k * 1.51, 4.99, .91, .58, .76, .85, 'lrfd');
+    f.bar(limestone, k * 1.51, 4.29, .76, k * 1.51, 5.28, 1.35, .41);
+    if (site.detail === 3) {
+      for (const h of [1.02, 2.87]) f.box(blueLight, k * .69, h, .74, 1.13, 1.51, .13, 'flru');
+      f.box(blueLight, k * .4, 4.46, .797, .078, .99, .081, 'flr');
+    }
+  }
+}
+
 // SM19. The shop spans the whole parcel. Only its left five bays
 // have half-round fanlights between the awning and the first sill.
 export function fanlights(site: Site, y: number) {

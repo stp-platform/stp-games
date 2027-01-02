@@ -44,6 +44,7 @@ const daylight: Theme = {
 
 export interface Sites {
   houses?: number;
+  grids?: Record<number, number[]>;
   skyline?: Sites['sites'];
   hazeDensity?: number;
   surface?(...args: [...Parameters<typeof street>, number[]]): void;
@@ -72,6 +73,8 @@ export interface Sites {
  * is still generated once. The existing city cache does frustum and budget selection. */
 export function streets(id: `paris-${string}`, data: Pack, mode: Treatment = typicalWindows(id) ? 'B' : 'A', sites?: Sites): Part {
   const { road, houses, street: objects, monuments, crossings, water, turns, elevations, bridges, returns } = unpack(data);
+  // The shared party walls and the roof cap must use the same eaves.
+  for (const [index, [height]] of Object.entries(sites?.grids ?? {})) houses[+index].height = height;
   const { path, stations, pace, edge } = measure(road);
   const walks = crossings.map(i => stations[i]);
   const { x, z, high, length, half, wayX, wayZ } = path;

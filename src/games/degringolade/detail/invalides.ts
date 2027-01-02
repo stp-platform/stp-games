@@ -375,6 +375,13 @@ function pontDesInvalides(site: Site) {
 
 export default (base: Sites): Sites => ({
   ...base,
+  canopy([x, z]) {
+    // V20, V1770 and V2590. Wide crowns on the long double rows.
+    if (z > 485 || x > 146 && z > 80) return 1.53;
+    if (x < -130 && z > -388 && z < 398) return 1.34;
+    if (z < -92 && x > -113 && x < -37) return 1.19;
+    return 1;
+  },
   surface: roadway('invalides', [
     171.8, 240.7, 281.9, 341.3, 362.1, 551.2, 569.8, 682.3, 700.5, 830.7, 871,
     962, 999.6, 1127.5, 1142.1, 1259, 1272.5, 1418.9, 1509.2, 1620, 1706.5, 1751.7,

@@ -326,6 +326,8 @@ export default (base: Sites): Sites => ({
     1347, 1367.3, 1385.5,
   ]),
   furniture: treeBed,
+  // V700. The crowns project over the wall of the garden.
+  canopy: ([x, z]) => x > 360 && z < -13 ? 1.32 : 1,
   banks(add, road) {
     base.banks?.(add, road);
     shops([add, road], fronts);

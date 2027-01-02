@@ -12,6 +12,13 @@ export default (base: Sites): Sites => ({
   ...base,
   // Long diagonal to the eastern end of Notre-Dame across the Seine.
   hazeDensity: .00069,
+  canopy([x, z]) {
+    // V1003. The two rows almost meet above the boulevard du Palais.
+    if (x < -312 && z < -29 && z > -238) return 1.41;
+    // V296 and V412. Broader trees along the high walk at Montebello.
+    if (z > 164 && x < 158 && x > -187) return 1.23;
+    return 1;
+  },
   surface: roadway('iles', [
     0.1, 105.1, 179.6, 263.8, 290.6, 358, 418.1, 451.3, 531, 661.5, 687.5,
     853.1, 883, 937.9, 958.1, 1071.1, 1175.3, 1193.8, 1302.1, 1341.1, 1431.4, 1481.8,

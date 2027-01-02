@@ -34,6 +34,34 @@ for (const id of ['iles', 'montmartre', 'invalides'] as const) {
   });
 }
 
+it('joins both roofs and the six brick bays round the Lepic bend', async () => {
+  const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
+  const { houses } = unpack(assemble(sections as Sections));
+  const sites = await detail('montmartre', { objects: [], sites: [] });
+  const brick = houses[90], stone = houses[91];
+  expect(brick.rings[0][15]).toEqual(stone.rings[0][12]);
+  expect(brick.rings[0][15][0]).toBeCloseTo(-28.632, 2);
+  const { horizon } = await drawings['./data/montmartre.json']();
+  const far = horizon!.filter(([x,z]) => x > -26 && x < -11 && z < -214 && z > -216);
+  for (const [index, bays] of [[90, 6], [91, 5]]) {
+    for (const tier of [0, 1, 2, 3] as const) {
+      const m = new Mason();
+      expect(sites.envelope!({ m, detail: tier } as Site, index, houses[index], 15, -2)).toBe(true);
+      const { vertices } = m.model();
+      let top = -Infinity, sills = 0;
+      for (let i = 0; i < vertices.length; i += MODEL_FLOATS) {
+        const y = vertices[i + 1];
+        top = Math.max(top, y);
+        // Two bottom corners of the glass per opening above the balcony.
+        if (Math.abs(y - 23.175) < .001) sills++;
+      }
+      expect(top).toBeCloseTo(35.56, 2);
+      if (tier >= 2) expect(sills).toBe(bays * 2);
+    }
+  }
+  expect(far.filter(([, , , , base, h]) => Math.abs(base + h - 35.56) < .1)).toHaveLength(6);
+});
+
 it('leaves the cobbled start of Lepic clear between the two branches of the fork', async () => {
   const sections = await Promise.all([0, 1, 2].map(i => section('paris-montmartre-' + i)));
   const { road } = unpack(assemble(sections as Sections));
@@ -203,7 +231,7 @@ for (const id of ['montmartre', 'invalides'] as const) {
   });
 }
 
-for (const [id, count] of [['iles', 45], ['montmartre', 75], ['invalides', 11]] as const) {
+for (const [id, count] of [['iles', 45], ['montmartre', 76], ['invalides', 11]] as const) {
   it(`keeps the ${id} shopfronts on their walls and all fixtures off the roadway`, async () => {
     const blocks = id === 'montmartre' ? [0, 1, 2] : [0, 1];
     const sections = await Promise.all(blocks.map(i => section('paris-' + id + '-' + i)));

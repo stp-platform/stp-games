@@ -4,6 +4,7 @@ import { frame, limestone, recess, row, shade, sides, slate, trim } from '../par
 import type { Sites } from '../parts/streets/part';
 import { fixtures } from './fixtures';
 import { roadway } from './ground';
+import { lepicBend } from './lepicBend';
 import { maistre, slopingFork } from './maistre';
 import { fronts } from './montmartreShops';
 import { pavement, placement, treeBed } from './pavement';
@@ -359,6 +360,7 @@ export default (base: Sites): FittedSites => ({
   districtReach: 198,
   shopfronts: fronts,
   junctions: slopingFork,
+  envelope: lepicBend,
   paving(station) {
     if (station < 615 || station > 1270) return 'fan';
     if (station >= 635 && station < 1060) return 'square';

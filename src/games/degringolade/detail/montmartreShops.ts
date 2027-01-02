@@ -4,7 +4,8 @@ import type { Shop } from './shops';
 // canopies are estimates except where identified in the survey.
 export const fronts: Shop[] = [
   // Rue Lepic. Dark joinery turns around the bend below the brick bays.
-  [[-22.508, -214.864], [-18.65, -215.465], 3, '2d1', 3, 4],
+  [[-25.28, -214.23], [-22.508, -214.864], 2.98, '1d2', 3, 4],
+  [[-22.508, -214.864], [-18.65, -215.465], 3, '2d1', 3],
   [[-15.269, -215.687], [-11.888, -215.665], 3, '1d2', 0, 0],
   // V525. Dark shutter and windows beside the planted boxes.
   [[237.933, -121.728], [233.526, -124.897], 3.08, '2d1', 3],

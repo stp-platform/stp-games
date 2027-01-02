@@ -17,11 +17,12 @@
 .cornes-run figcaption {
   align-self: end;
   padding: 1.5rem .85rem .55rem;
-  background: linear-gradient(transparent, #1e0c41eb 55%);
+  background: linear-gradient(transparent, #1e0c41eb 2rem);
   line-height: 1.25;
   font-size: .95rem;
 }
 .cornes-run strong { display: block; font-size: 1.2rem; }
+.cornes-run figcaption span { display: block; color: #ffd36b; font-variant-numeric: tabular-nums; }
 .carousel__item[inert] .cornes-run { opacity: .55; }
 .carousel__item[inert] .cornes-run figcaption { visibility: hidden; }
 @media (orientation: landscape) and (min-width: 540px) {

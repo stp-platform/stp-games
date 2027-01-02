@@ -14,8 +14,8 @@ import {assemble, unpack} from '../../src/games/degringolade/parts/streets/layou
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const round = v => Math.round(v * 100) / 100;
 const features = ['upperArch','awning','canopy','medallion','doubleShop','pilasters','gallery','walnut','blue','burgundy','stoneRail','court','darkShop','planters','blinds'];
-// 524288 is set only by the visibility survey. The next drawing flag
-// belongs to the paired carriage entrances on La Tour-Maubourg.
+// After the optional features come the distant garden (524288),
+// paired carriage gates (1048576) and a screened courtyard (2097152).
 const fields = ['bays','openings','levels','heads','balconies','shop','door','dormers','shutters','chimneys','arches','cornice','iron','statues','roof','materials',...features,'twinGates'];
 const origin = (source, key) => source?.[key] ?? 'estimated';
 
@@ -189,13 +189,14 @@ export function compile(dir) {
       const reach = near.street==='Place Charles de Gaulle' ? 89 : near.street==='Place Vendôme' ? 80 :
         id==='opera' && near.street!=="Place de l'Opéra" && !face && !additions ? 22 : 55;
       const flags = (result.values.twinGates ? 1048576 : 0) + Number(!!arches) + 2*Number(!!shutters) + 4*Number(!!(face||additions)) + 8*Number(near.facesRoad && near.metres<reach) +
+        (result.values.stoneRail && near.metres>53 ? 524288 : 0) +
         features.reduce((v,key,i)=>v+(result.values[key] ? 16 << i : 0),0);
       const screened = first && !face && !additions && !shop.length && near.metres>=12 &&
         (flags & 8) && !first.has(record.id+'/'+edge);
       sheet.faces.push({...header,...result,screened:screened || undefined});
       // Keep bit 8 for district ownership and sampling the street slope.
       const drawing=[edge,bays,openings,levels,heads.map(h=>h==='panel'?'a':h[0]).join(''),balconies,shop,door,dormers,
-        screened ? flags | 524288 : flags,chimneys];
+        screened ? flags | 2097152 : flags,chimneys];
       if (additions?.fronts) {
         assert.equal(additions.fronts.length,shop.length,record.id+' store divisions');
         const fronts=additions.fronts.map(([trim,cover])=>{

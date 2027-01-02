@@ -79,7 +79,7 @@ it('leaves the modern theatre and the plain Fabert block as envelopes', async ()
 
 it('keeps the relief of surveyed walls and shops when simplifying the courtyards of Montmartre', async () => {
   const { rows } = await drawings['./data/montmartre.json']();
-  const screened = rows.flatMap(row => row?.filter(f => f[9] & 524288) ?? []);
+  const screened = rows.flatMap(row => row?.filter(f => f[9] & 2097152) ?? []);
   expect(screened.length).toBeGreaterThan(0);
   for (const f of screened) {
     expect(f[9] & 8).toBe(8); // still follows the street elevation

@@ -53,11 +53,14 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   const measured = !!(flags & 4), street = !!(flags & 8);
   // The street flag still anchors this building on the slope. Behind the
   // first row, retain the roof profile and use the shared glazing atlas.
-  const screened = !!(flags & 524288);
+  const screened = !!(flags & 2097152);
   // At La Tour-Maubourg the brick floors sit above two carriage gates
   // separated by a single narrow bay in a pale stone base.
   const twinGates = !!(flags & 1048576);
-  const detail = measured || (street && !screened) ? site.detail : 0;
+  // The district can be next to the driver while the pavilion assigned
+  // to it is still across >53 m of roadway, walks and private garden.
+  const acrossGarden = !!(flags & 524288);
+  const detail = (!street || screened) && !measured ? 0 : acrossGarden && site.detail===3 ? 2 : site.detail;
   const close = detail === 3, marble = finish ? hex(b.wall) : mix(hex(b.wall), white, .1 + .3 * chance(...ring[0]));
   const light = mix(marble, white, .64), shadow = dim(marble, finish ? .48 : .65), roof = hex(b.roof);
   const joinery = finish ? hex(finish[2]) : iron;
@@ -85,7 +88,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
   };
   // Keep the base and the projecting silhouette of the awning in the
   // middle distance, even if the triangle budget drops a district a tier.
-  if (finish && site.detail < 2) {
+  if (finish && site.detail < 2 && !acrossGarden) {
     if (!street || (!shop.length && door < 0)) return;
     m.use('matte');
     const v = levels[1] * .83;
@@ -126,7 +129,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
     }
   }
   m.use('matte');
-  if (detail < 2 && !measured) {
+  if (detail < 2 && (!measured || acrossGarden)) {
     // Up to three bays by six storeys per distant quad.
     for (let i = 0; i < bays.length; i += 3) for (let j = 0; j < levels.length - 1; j += 6) {
       const end = Math.min(axes.length, i + 3), top = Math.min(levels.length - 1, j + 6);
@@ -359,7 +362,7 @@ export function facade(site: Site, b: Building, y: number, f: Drawing, finish?: 
       box(iron, x, v + .54, depth-.02, .08, .9, .08);
     }
   }
-  if (detail < 2 || rise < 1.4) return;
+  if ((detail < 2 && !acrossGarden) || rise < 1.4) return;
   axes.forEach(([l, r, u], i) => {
     if (dormers[i] === '-' || r - l < 1.3) return;
     const w = Math.min(1.32, (r - l) * .72), tall = Math.min(1.85, rise - .46);
@@ -537,7 +540,7 @@ export function decorate(data: Elevations, sites: Sites): Sites {
         const simplify = data.id === 'opera' || data.id === 'montmartre';
         const shell = simplify && site.detail ? { ...site, detail: 0 as const } : site;
         building(shell, { ...b, ordinary: true, fronts: undefined }, y, tops, ground, 'B');
-        if (finish) for (const f of faces) if ((f[9] & 8) && (f[6].length || f[7] >= 0))
+        if (finish) for (const f of faces) if ((f[9] & 8) && (f[6].length || f[7] >= 0 || (site.detail && (f[9] & 524288))))
           facade(site,b,y,f,finish);
         return;
       }

@@ -137,11 +137,28 @@ function casting(kind: number) {
   } else if (kind === 24) {
     m.turn(i=>i===0 ? metal : i===1 ? hex(0x9a9891) : chalk,
       [0,0,0],[[.14,-.026],[.12,.065],[.109,.405],[0,.413]],6);
-  } else if (kind === 34) {
+  } else if (kind === 63) {
     // V1210, V877, T2253. Keep each mapped lamp at distance. The
     // flared iron foot, collars and upper finial appear on approach.
     m.turn(metal,[0,0,0],[[.32,-.11],[.32,.15],[.27,.22],[.25,.7],[.17,.8],[.14,.98],[.081,1.11]],8);
     m.turn(metal,[0,0,0],[[.087,6.49],[.074,6.66],[.1,6.72],[0,6.95]],6);
+  } else if (kind===34 || kind===35) {
+    // Stationary, faceless silhouettes. Two poses share the same scale
+    // as the café chairs. A soft dark base anchors the feet to the walk.
+    const tall = kind===34, jacket=hex(tall ? 0xa35136 : 0xe2caa1);
+    const trousers=hex(tall ? 0x273a4a : 0x42576c), h=tall ? 1.48 : 1.37;
+    m.use('matte');
+    box(hex(0x69635e),0,.009,0,.52,.012,.35,'u');
+    for (const sign of [-1,1]) {
+      const x=sign*.114, z=sign*(tall?.039:.083);
+      m.bar(trousers,[x,.05,z],[sign*.09,.91,0],.144);
+      box(metal,x,.06,z+.04,.151,.12,.26,'ufblr');
+      m.bar(jacket,[sign*.195,h-.117,0],[sign*.24,h-.622,sign<0?.11:.03],.113);
+    }
+    box(jacket,0,h-.345,0,.389,.658,.286,'ufblr');
+    if (!tall) box(bronze,-.231,.918,.069,.165,.26,.297,'ufblr');
+    m.turn(i=>i<2 ? hex(tall ? 0x996944 : 0xcb9874) : metal,[0,h,0],
+      [[.087,-.042],[.142,.12],[.137,.229],[.093,.3],[0,.317]],5);
   } else if (kind === 27) {
     // The mapped standard carries the higher central light. Its four
     // neighbours sit on short flared branches, lower than the crown.
@@ -257,7 +274,7 @@ export function fixtures(id: string): NonNullable<Sites['fixtures']> {
       // Vary the colour within each row without adding a mesh per car.
       const parked = o.kind===25 || o.kind===26;
       const variation = Math.floor(Math.abs(2*x+z)) % 7;
-      const kind = bridge ? 34 : crown ? 27 : walk ? 28 : plaza ? 32 : clock ? 33 : parked && variation<3 ? o.kind+5 : o.kind;
+      const kind = bridge ? 63 : crown ? 27 : walk ? 28 : plaza ? 32 : clock ? 33 : parked && variation<3 ? o.kind+5 : o.kind;
       const turn = crown ? -.583 : walk ? -Math.atan(.49) : plaza || clock ? .276 : -o.angle*Math.PI/180;
       return [{ x,y,z,kind,turn,dist:0 }];
     });

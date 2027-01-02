@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122c36">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Paris en kart · Quatre parcours</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#122c36; --paper:#fff7e9; --honey:#ffdb84;
+  --st-semantic-surface-default:#fbf3e3; --st-semantic-surface-subtle:#f1e4ca;
+  --st-semantic-surface-raised:#fffaf0; --st-semantic-surface-inverse:#2c1a0f;
+  --st-semantic-text-primary:#2c1a0f; --st-semantic-text-secondary:#63432a;
+  --st-semantic-text-muted:#75553a; --st-semantic-text-inverse:#fffaf0;
+  --st-semantic-border-subtle:#dcc79c; --st-semantic-border-strong:#93692f;
+  --st-semantic-action-primary:#8a4b0c; --st-semantic-action-primaryText:#fffaf0;
+  --st-semantic-feedback-success:#2c6b34; --st-semantic-feedback-warning:#8a4b0c;
+  --st-semantic-feedback-error:#a5281b; --st-semantic-feedback-info:#1d5c86;
+  --st-semantic-data-category1:#1f66a3; --st-semantic-data-category2:#b23a22;
+  --st-semantic-data-category3:#2f7a45; --st-semantic-data-category4:#6d4a9e;
+  --st-semantic-data-category5:#b13468; --st-semantic-data-category6:#9a6206;
+  --st-semantic-data-category7:#1c7577; --st-semantic-data-category8:#7c4526;
+  --st-font-sans:system-ui,sans-serif; --st-semantic-game-font-label:system-ui,sans-serif;
+  --st-semantic-game-font-display:Georgia,serif;
+}
+* { box-sizing:border-box; }
+[hidden] { display:none!important }
+body,h1,h2,p { margin:0 }
+body { background:var(--ink);color:var(--paper);font:16px/1.4 system-ui,sans-serif;overscroll-behavior:none }
+button { font:inherit;font-weight:650;cursor:pointer;min-height:46px;background:var(--paper);color:var(--ink);
+  border:0;border-radius:16px;padding:11px 18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent }
+button:active { transform:scale(.98) }
+button:focus-visible { outline:3px solid white;outline-offset:4px }
+main { margin:auto;max-width:760px;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:clamp(15px,3vh,30px) }
+h1,h2,b { font:600 clamp(40px,9vw,64px)/1.07 Georgia,serif;letter-spacing:-.04em }
+header { display:flex;align-items:center;justify-content:space-between;gap:10px }
+small { color:var(--honey);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700 }
+nav { display:grid;gap:clamp(10px,2vw,18px);grid-template-columns:repeat(2,minmax(0,1fr)) }
+nav button { padding:0;display:flex;flex-direction:column;text-align:left;overflow:hidden;align-items:stretch }
+svg { width:100%;height:clamp(80px,16vh,162px);display:block;fill:var(--ink) }
+b { font-size:clamp(20px,5.2vw,32px);padding:13px 12px 4px }
+nav span { padding:0 12px 14px;font-size:clamp(12px,3.3vw,15px);font-weight:500 }
+aside { position:fixed;inset:0;background:#10242cce;display:grid;place-items:center;z-index:3;overflow:auto;
+  padding: max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom)) }
+section { text-align:center;display:grid;gap:13px;width:min(360px,100%) }
+section button:first-of-type { background:var(--honey) }
+h2 { font-size:34px }
+footer { color:#c1d6d8;font-size:12px }
+#stage { position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none }
+#stage header { padding:0 8px 0 14px;font-size:14px;font-weight:650 }
+#pause { background:none;color:inherit;padding:7px 10px }
+canvas { width:100%;height:100%;min-width:0;min-height:0;touch-action:none;display:block }
+@media(orientation:landscape) and (max-height:560px) {
+  main { min-height:100dvh;gap:11px;padding-block:12px } h1{font-size:34px}
+  nav { grid-template-columns:repeat(4,minmax(0,1fr));gap:8px } b{font-size:20px;padding:9px 8px 4px}
+  nav span{padding:0 8px 10px;font-size:12px} main p{font-size:14px} svg{height:24vh}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Paris en kart</h1><small>Un tour</small></header>
+<nav aria-label="Choisir un circuit">
+<button data-id="opera">
+<svg aria-hidden="true" viewBox="0 0 200 110" style="background:#edab88">
+<circle cx="140" cy="36" r="24" fill="#ffe6ad"/>
+<path d="M16 99V55H9L39 44H60Q61 23 100 23T140 44H161L191 55H184V99H200V110H0V99Z"/>
+<path fill="#8eafa2" d="M62 44Q69 15 100 16Q131 15 138 44Z"/>
+<path fill="#ffdb84" d="M96 22L99 6H102L105 22M31 46L28 29L37 36L46 29L43 46M157 46L154 29L163 36L172 29L169 46M52 54H148V58H52Z"/>
+<path stroke="#edab88" stroke-width="6" d="M59 62v18m14 0V62m14 0v18m14 0V62m14 0v18m14 0V62m14 0v18M29 65v13m12 0V65m119 0v13m12 0V65"/>
+<path stroke="#ffdb84" stroke-width="2" d="M19 85H181M54 94H146"/></svg>
+<b>Opéra</b><span>Palais Garnier</span></button>
+<button data-id="iles">
+<svg aria-hidden="true" viewBox="0 0 200 110" style="background:#96ccdc">
+<circle cx="58" cy="38" r="26" fill="#fff0bd"/>
+<path d="M5 93V75L27 60H49V32H70V45H80V31H100V53H116L123 9L129 55L163 71V88H200V110H0V93Z"/>
+<path stroke="#96ccdc" stroke-width="3" d="M55 37v15m8 0V37m23 0v15m7 0V37M106 63L100 83m18-19-6 19m18-16-5 16m17-12-5 12"/>
+<path fill="#427785" d="M0 89H200V110H0Z"/>
+<path stroke="#d6f0e8" stroke-width="2" d="M14 96h65m20 5h66M47 106h34m61-12h44"/>
+</svg><b>Les Îles</b><span>Notre-Dame</span></button>
+<button data-id="montmartre">
+<svg aria-hidden="true" viewBox="0 0 200 110" style="background:#f4ce78">
+<circle cx="141" cy="35" r="25" fill="#fff3cc"/>
+<path fill="#618573" d="M0 65Q28 37 72 66Q101 44 127 72Q161 40 200 67V110H0Z"/>
+<path d="M0 98L40 88V69L62 62L97 65L105 49L105 38L124 24L143 38L150 74L200 63V110H0Z"/>
+<path stroke="#b9452e" stroke-width="7" d="M93 12L154 71M154 12L93 71"/>
+<circle cx="124" cy="42" r="5" fill="#ffe9ae"/>
+<path stroke="#f4ce78" stroke-width="5" d="M53 74v8m13-8v8m13-8v8m43-23v9"/>
+</svg><b>Montmartre</b><span>Rue Lepic</span></button>
+<button data-id="invalides">
+<svg aria-hidden="true" viewBox="0 0 200 110" style="background:#9abfb1">
+<circle cx="50" cy="41" r="24" fill="#ffe6ad"/>
+<path d="M0 108V78H60V68H68V57H132V68H140V78H200V110H0Z"/>
+<path fill="#d69638" d="M67 57Q69 31 92 24V16L99 10V4H101V10L108 16V24Q131 31 133 57Z"/>
+<path fill="none" stroke="#ffe5a4" stroke-width="3" d="M82 56Q85 20 100 25Q115 20 118 56M100 25V56M65 56H135"/>
+<path stroke="#9abfb1" stroke-width="5" d="M80 63v9m10 0v-9m10 0v9m10 0v-9m10 0v9M9 86h45m92 0h45M73 86v15m53 0V86"/>
+</svg><b>Invalides</b><span>Rue Fabert</span></button>
+</nav>
+<p>Glissez le pouce à gauche ou à droite pour tourner. Le kart accélère tout seul.</p>
+<footer>Essai privé · Paris · Données © les contributeurs d’OpenStreetMap, ODbL</footer>
+<noscript>Ouvrez ce fichier dans un navigateur avec JavaScript et WebGL 2.</noscript>
+</main>
+<div id="stage" hidden><header><span id="name"></span><button id="pause">Ⅱ &nbsp; Pause</button></header>
+<canvas aria-label="Course en kart"></canvas></div>
+<aside hidden role="dialog" aria-modal="true" aria-labelledby="title">
+<section><h2 id="title"></h2><p id="message" role="status"></p>
+<button id="continue">Reprendre</button><button id="again">Recommencer</button>
+<button id="back">Choisir un circuit</button></section>
+</aside>
+<script>/* BUNDLE */</script>
+</body></html>

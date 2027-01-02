@@ -117,11 +117,13 @@ jobs:
           STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
         run: |
           set -euo pipefail
           # Keep the Actions secret bindings out of child process environments.
           export -n KEYSTORE STORE_PASS KEY_PASS KEY_ALIAS
           [[ "$KEY_ALIAS" == upload ]] || { echo '::error::Unexpected Android upload alias'; exit 1; }
+          [[ "$UPLOAD_CERT_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo '::error::Missing or invalid upload certificate fingerprint'; exit 1; }
           unset KEY_ALIAS
           export JAVA_HOME="${JAVA_HOME_21_X64}"
           export PATH="${JAVA_HOME}/bin:${PATH}"
@@ -142,8 +144,12 @@ jobs:
           jarsigner -storetype PKCS12 -keystore "$store" -storepass:file /dev/fd/3 -keypass:file /dev/fd/4 \
             -signedjar "signed/${name}-signed.aab" "$aab" upload \
             3< <(builtin printf '%s\n' "$STORE_PASS") 4< <(builtin printf '%s\n' "$KEY_PASS")
+          rm -f -- "$store"
           unset STORE_PASS KEY_PASS
           jarsigner -verify "signed/${name}-signed.aab"
+          signer=$(keytool -J-Duser.language=en -printcert -jarfile "signed/${name}-signed.aab" |
+            awk '$1 == "SHA256:" { gsub(/:/, "", $2); print tolower($2) }')
+          [[ "$signer" == "$UPLOAD_CERT_SHA256" ]] || { echo '::error::Unexpected Android bundle signer'; exit 1; }
           sha256sum "signed/${name}-signed.aab"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

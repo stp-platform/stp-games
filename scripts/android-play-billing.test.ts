@@ -48,11 +48,15 @@ it('signs only an explicitly selected and audited app on main through the protec
   expect(signing?.run).toContain('export -n KEYSTORE STORE_PASS KEY_PASS KEY_ALIAS');
   expect(signing?.run).toContain('-storetype PKCS12');
   expect(signing?.run).toContain('-storepass:file /dev/fd/3 -keypass:file /dev/fd/4');
+  expect(signing?.run).toMatch(/jarsigner -storetype PKCS12[\s\S]*?\nrm -f -- "\$store"\nunset STORE_PASS KEY_PASS\njarsigner -verify/);
+  expect(signing?.run).toContain('keytool -J-Duser.language=en -printcert -jarfile');
+  expect(signing?.run).toContain('[[ "$signer" == "$UPLOAD_CERT_SHA256" ]]');
   expect(signing?.env).toEqual({
     KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}',
     STORE_PASS: '${{ secrets.ANDROID_STORE_PASSWORD }}',
     KEY_PASS: '${{ secrets.ANDROID_KEY_PASSWORD }}',
     KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}',
+    UPLOAD_CERT_SHA256: '${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}',
   });
 });
 

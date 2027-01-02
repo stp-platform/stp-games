@@ -27,55 +27,51 @@ required_reviewers() { api "$env_api" --jq '.protection_rules[] | select(.type =
 custom_branches() {
   api "$env_api" --jq '.deployment_branch_policy | .protected_branches == false and .custom_branch_policies == true';
 }
-require_main() {
+main_only() {
   local policy branches
-  policy=$(custom_branches) && branches=$(branch_policies) || fail 'Cannot read back the deployment protection.'
-  [[ $policy == true && $branches == $'main\tbranch' ]] || fail 'The environment must allow exactly the main branch and no tags.'
+  policy=$(custom_branches) && branches=$(branch_policies) || return 1
+  [[ $policy == true && $branches == $'main\tbranch' ]]
 }
+require_main() { main_only || fail 'The environment must allow exactly the main branch and no tags.'; }
 
 create_environment() {
-  local existing owner_type owner_login owner_id owners reviewer config reply rules branches
+  local existing owner_type owner_login owner_id owners reviewer='' config rules='' branches prior_rules='' observed
+  if [[ $# == 2 && $1 == --reviewer ]]; then
+    IFS=$'\t' read -r owner_type owner_login owner_id < <(api "$repo_api" --jq '[.owner.type,.owner.login,.owner.id] | @tsv') ||
+      fail 'Cannot identify the repository owner.'
+    if [[ $owner_type == Organization ]]; then
+      owners=$(api --paginate "orgs/$owner_login/members?role=admin" --jq '.[] | [.login,.id] | @tsv') ||
+        fail 'Cannot verify the organization owners.'
+      reviewer=$(awk -F '\t' -v login="$2" '$1 == login { print $2 }' < <(printf '%s\n' "$owners"))
+    elif [[ $owner_type == User && $2 == "$owner_login" ]]; then
+      reviewer=$owner_id
+    fi
+    [[ $reviewer =~ ^[0-9]+$ ]] || fail 'The reviewer must be a verified repository owner.'
+  elif [[ $# != 1 || $1 != --no-reviewer ]]; then
+    fail 'The owner must explicitly choose environment --reviewer LOGIN or environment --no-reviewer.'
+  fi
   existing=$(environment_names) || fail 'Cannot list repository environments.'
-  rules=''
   if contains "$environment" "$existing"; then
     [[ $(custom_branches) == true ]] || fail 'The existing environment must limit deployment to exactly the main branch.'
     branches=$(branch_policies) || fail 'Cannot read the existing deployment branch policies.'
     [[ -z $branches || $branches == $'main\tbranch' ]] || fail 'The environment must allow exactly the main branch and no tags.'
-    rules=$(required_reviewers) || fail 'Cannot read the existing required reviewers.'
+    prior_rules=$(required_reviewers) || fail 'Cannot read the existing reviewer policy.'
   fi
-  IFS=$'\t' read -r owner_type owner_login owner_id < <(api "$repo_api" --jq '[.owner.type,.owner.login,.owner.id] | @tsv') ||
-    fail 'Cannot identify the repository owner.'
-  reviewer=$owner_id
-  if [[ $owner_type == Organization ]]; then
-    owners=$(api --paginate "orgs/$owner_login/members?role=admin" --jq '.[] | [.login,.id] | @tsv') ||
-      fail 'Cannot verify the organization owners.'
-    if [[ $# == 2 ]]; then
-      [[ $1 == --reviewer ]] || fail 'Expected --reviewer ORGANIZATION_OWNER_LOGIN.'
-      reviewer=$(awk -F '\t' -v login="$2" '$1 == login { print $2 }' < <(printf '%s\n' "$owners"))
-    else
-      [[ $# == 0 && $owners != *$'\n'* ]] || fail 'Choose an organization owner with --reviewer ORGANIZATION_OWNER_LOGIN.'
-      reviewer=${owners#*$'\t'}
-    fi
-  elif [[ $owner_type != User || $# != 0 ]]; then
-    fail 'The reviewer must be the repository owner.'
+  config='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}'
+  if [[ -n $reviewer ]]; then
+    printf '{%s,"reviewers":[{"type":"User","id":%s}]}' "$config" "$reviewer" |
+      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused the required reviewer. Setup stopped.'
+    rules=$'User\t'"$reviewer"
+  elif [[ -n $prior_rules ]]; then
+    # An empty reviewer list is explicit, including when reconfiguring an existing environment.
+    printf '{%s,"reviewers":[]}' "$config" |
+      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused the environment without a reviewer.'
+  elif ! contains "$environment" "$existing"; then
+    printf '{%s}' "$config" |
+      api --method PUT "$env_api" --input - --silent || fail 'GitHub refused to create the environment.'
   fi
-  [[ $reviewer =~ ^[0-9]+$ ]] || fail 'Cannot verify the selected reviewer as a repository owner.'
-  if ! contains "User"$'\t'"$reviewer" "$rules"; then
-    [[ -z $rules ]] || fail 'A different required reviewer is configured. Review the environment in GitHub.'
-    config='"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}'
-    if ! reply=$(printf '{%s,"reviewers":[{"type":"User","id":%s}]}' "$config" "$reviewer" |
-      gh api --hostname github.com --method PUT "$env_api" --input - 2>&1); then
-      if ! grep -Eiq '(plan|unsupported|not supported|not available|upgrade)' < <(printf '%s\n' "$reply"); then
-        fail 'GitHub refused the environment with its required reviewer. No signing material was sent.'
-      fi
-      printf '{%s}' "$config" | api --method PUT "$env_api" --input - --silent ||
-        fail 'GitHub refused to create the environment. No signing material was sent.'
-      printf '%s\n' 'GitHub did not support required reviewers. The workflow still requires main and explicit dispatch.'
-    else
-      rules=$(required_reviewers) || fail 'Cannot read back the required reviewer. No signing material was sent.'
-      contains "User"$'\t'"$reviewer" "$rules" || fail 'The required owner reviewer was missing on read-back.'
-    fi
-  fi
+  observed=$(required_reviewers) || fail 'Cannot read back the reviewer policy.'
+  [[ $observed == "$rules" ]] || fail 'The requested reviewer policy was missing on read-back.'
   [[ $(custom_branches) == true ]] || fail 'GitHub did not record a custom deployment branch policy.'
   branches=$(branch_policies) || fail 'Cannot read the existing deployment branch policies.'
   if [[ -z $branches ]]; then
@@ -109,23 +105,30 @@ private_file() {
 
 ram_dir=''
 pending_backup=''
+unverified_backup=''
 callback_pid=''
 backup_saved=false
 installing=false
 archive_entries=(android-upload-format upload.p12 key-alias store-password key-password)
 archive_version=stp-android-upload-v2
 
+stop_callback() {
+  if [[ -n $callback_pid ]]; then
+    # With job control off, setsid makes this child the leader of its own group.
+    kill -KILL -- "-$callback_pid" 2>/dev/null || {
+      if [[ $1 == running ]]; then kill -KILL "$callback_pid" 2>/dev/null || :; fi
+    }
+    if [[ $1 == running ]]; then wait "$callback_pid" 2>/dev/null || :; fi
+    callback_pid=''
+  fi
+}
+
 cleanup() {
   local result=$? present name
-  if [[ -n $callback_pid ]]; then
-    kill -KILL "$callback_pid" 2>/dev/null || :
-    wait "$callback_pid" 2>/dev/null || :
-  fi
+  stop_callback running
   if [[ -n $ram_dir ]]; then rm -rf -- "$ram_dir"; fi
-  if [[ -n $pending_backup ]]; then
-    if [[ ! -e $pending_backup ]] && private_file "$backup"; then backup_saved=true; fi
-    rm -f -- "$pending_backup"
-  fi
+  if [[ -n $pending_backup ]]; then rm -f -- "$pending_backup"; fi
+  if [[ -n $unverified_backup && $backup_saved != true ]]; then rm -f -- "$unverified_backup"; fi
   if (( result == 0 )) || [[ $installing != true ]]; then return; fi
   if [[ $backup_saved != true ]]; then
     printf '%s\n' 'No credentials were sent. If an empty owner directory remains, remove it before retrying setup.' >&2
@@ -162,7 +165,7 @@ swap_blocked_by_cgroup() {
 }
 
 open_ram() {
-  local filesystem options script
+  local filesystem options script leftover
   filesystem=$(stat -f -c '%T' -- /dev/shm 2>/dev/null) || fail 'A memory-backed /dev/shm is required.'
   [[ -d /dev/shm && ! -L /dev/shm && ( $filesystem == tmpfs || $filesystem == ramfs ) ]] ||
     fail 'A memory-backed /dev/shm is required.'
@@ -180,9 +183,21 @@ open_ram() {
       exit 1
     fi
   fi
+  if [[ $1 == setup ]]; then
+    for leftover in /dev/shm/stp-android-upload.*; do
+      if [[ -d $leftover && -O $leftover ]]; then
+        fail "Existing upload-key RAM directory: $leftover. Confirm no run is active before removing it."
+      fi
+    done
+  fi
   trap cleanup EXIT
   trap 'exit 129' HUP
   trap 'exit 130' INT
+  trap 'exit 131' QUIT
+  trap 'exit 138' USR1
+  trap 'exit 140' USR2
+  trap 'exit 141' PIPE
+  trap 'exit 142' ALRM
   trap 'exit 143' TERM
   ram_dir=$(mktemp -d /dev/shm/stp-android-upload.XXXXXXXXXX 2>/dev/null) ||
     fail 'Cannot create a private directory in /dev/shm.'
@@ -192,11 +207,13 @@ open_ram() {
 }
 
 run_callback() {
-  "$callback" "$1" "$2" </dev/null >/dev/null 2>&1 &
+  set +m
+  setsid timeout --signal=KILL 120s env -i HOME="$ram_dir" PATH=/usr/local/bin:/usr/bin:/bin \
+    TMPDIR="$ram_dir" "$1" "$2" "$3" </dev/null >/dev/null 2>&1 &
   callback_pid=$!
   local result=0
   wait "$callback_pid" || result=$?
-  callback_pid=''
+  stop_callback finished
   return "$result"
 }
 
@@ -238,21 +255,41 @@ check_ciphertext() {
   else
     [[ $? == 1 ]] || fail 'Cannot check the backup for clear markers.'
   fi
+  cmp -s -n 4 -- "$encrypted" <(printf SAE1) || fail 'Backup output is missing the SAE1 header.'
+}
+
+compare_restored() {
+  local encrypted=$1 expected=$2 restored
+  restored=$(mktemp -d "$ram_dir/restore.XXXXXXXX")/credentials.tar || fail 'Cannot stage backup read-back.'
+  run_callback "$restore_command" "$encrypted" "$restored" || fail 'The restore command could not authenticate the backup read-back.'
+  [[ $(openssl dgst -sha256 < "$archive") == "$expected" ]] || fail 'The restore command changed the source archive.'
+  private_file "$restored" && cmp -s -- "$archive" "$restored" ||
+    fail 'The restored backup differs from the original archive.'
+  rm -- "$restored"
 }
 
 save_backup() {
-  local candidate=$ram_dir/upload-backup.sae1 expected actual
+  local candidate=$ram_dir/upload-backup.sae1 snapshot expected actual sealed
   expected=$(openssl dgst -sha256 < "$archive") || fail 'Cannot read the recovery archive.'
   printf '%s\n' 'Waiting for the backup command to encrypt the recovery archive and verify its own copy.'
-  run_callback "$archive" "$candidate" || fail 'The backup command failed. No credentials were sent.'
+  run_callback "$backup_command" "$archive" "$candidate" || fail 'The backup command failed or timed out. No credentials were sent.'
   actual=$(openssl dgst -sha256 < "$archive") || fail 'The backup command removed the recovery archive.'
   [[ $expected == "$actual" ]] || fail 'The backup command changed the recovery archive.'
+  private_file "$candidate" || fail 'Backup output must be a nonempty, owner-owned regular file with mode 0600.'
+  snapshot=$(mktemp "$ram_dir/sealed.XXXXXXXX") || fail 'Cannot stage the backup candidate.'
+  cat -- "$candidate" > "$snapshot" || fail 'Cannot copy the backup candidate.'
   load_archive
-  check_ciphertext "$candidate"
+  check_ciphertext "$snapshot"
+  sealed=$(openssl dgst -sha256 < "$snapshot") || fail 'Cannot digest the encrypted backup.'
+  compare_restored "$snapshot" "$expected"
+  [[ $(openssl dgst -sha256 < "$snapshot") == "$sealed" ]] || fail 'The restore command changed the backup candidate.'
   pending_backup=$(mktemp "$directory/.upload-backup.XXXXXXXX") || fail 'Cannot stage the encrypted backup.'
-  cat -- "$candidate" > "$pending_backup" || fail 'Cannot copy the encrypted backup.'
-  cmp -s -- "$candidate" "$pending_backup" || fail 'The saved backup differs from the verified output.'
+  cat -- "$snapshot" > "$pending_backup" || fail 'Cannot copy the encrypted backup.'
+  cmp -s -- "$snapshot" "$pending_backup" || fail 'The saved backup differs from the verified output.'
+  unverified_backup=$backup
   mv -T -- "$pending_backup" "$backup" || fail 'Cannot save the encrypted backup.'
+  compare_restored "$backup" "$expected"
+  [[ $(openssl dgst -sha256 < "$backup") == "$sealed" ]] || fail 'The restore command changed the final backup.'
   backup_saved=true
   pending_backup=''
 }
@@ -281,16 +318,23 @@ restore_backup() {
   private_file "$backup" || fail 'The original encrypted backup is missing or does not have mode 0600.'
   backup_saved=true
   printf '%s\n' 'Waiting for the restore command to authenticate and recover the archive into RAM.'
-  run_callback "$backup" "$archive" || fail 'The restore command failed to authenticate or recover the backup.'
+  run_callback "$restore_command" "$backup" "$archive" || fail 'The restore command failed to authenticate or recover the backup.'
   load_archive
   check_ciphertext "$backup"
 }
 
 write_or_check_certificate() {
-  if [[ -e $certificate_file || -L $certificate_file || $1 == enable ]]; then
+  fingerprint=$(openssl x509 -in "$ram_dir/certificate.pem" -outform DER | sha256sum | cut -d ' ' -f 1) ||
+    fail 'Cannot fingerprint the upload certificate.'
+  if [[ -n $expected_fingerprint && $fingerprint != "$expected_fingerprint" ]]; then
+    fail 'The restored certificate does not match the expected SHA-256 fingerprint.'
+  fi
+  if [[ -e $certificate_file || -L $certificate_file ]]; then
     [[ -f $certificate_file && ! -L $certificate_file ]] && cmp -s -- "$ram_dir/certificate.pem" "$certificate_file" ||
-      fail 'The public certificate is missing or does not match this backup. Resume can restore a missing certificate.'
+      fail 'The public certificate does not match this backup.'
   else
+    [[ $1 == setup || ( $1 == resume && -n $expected_fingerprint ) ]] ||
+      fail 'The public certificate is missing. Resume requires --expected-cert-sha256 FINGERPRINT.'
     (set -C; cat -- "$ram_dir/certificate.pem" > "$certificate_file") ||
       fail 'Cannot save the public certificate.'
   fi
@@ -302,29 +346,59 @@ set_secret() {
     fail "Could not set $name."
 }
 
+require_executable() {
+  [[ $1 == /* && -f $1 && -x $1 ]] || fail 'The callback must be an absolute path to an executable file.'
+}
+
 credentials() {
-  local flag=$1
+  local mode=$1
   shift
-  [[ $# == 3 && $2 == "$flag" ]] || fail "Expected DIRECTORY $flag /absolute/path/to/executable."
-  need openssl; need git; need tar
-  [[ $3 == /* && -f $3 && -x $3 ]] || fail 'The callback must be an absolute path to an executable file.'
-  callback=$3
+  [[ $# -ge 3 ]] || fail 'Expected DIRECTORY and callback options.'
+  need openssl; need git; need tar; need setsid; need timeout
   directory=$(private_path "$1") || exit 1
+  shift
+  expected_fingerprint=''
+  if [[ $mode == setup ]]; then
+    [[ $# == 4 && $1 == --backup-command ]] || fail 'Setup requires --backup-command EXECUTABLE and --restore-command EXECUTABLE.'
+    require_executable "$2"
+    backup_command=$2
+    shift 2
+  fi
+  [[ $1 == --restore-command ]] || fail 'Expected --restore-command EXECUTABLE.'
+  require_executable "$2"
+  restore_command=$2
+  shift 2
+  if [[ $# != 0 ]]; then
+    [[ $mode == resume && $# == 2 && $1 == --expected-cert-sha256 && $2 =~ ^[a-fA-F0-9]{64}$ ]] ||
+      fail 'Only resume accepts --expected-cert-sha256 with a 64-digit hexadecimal fingerprint.'
+    expected_fingerprint=${2,,}
+  fi
   backup=$directory/upload-backup.sae1
   certificate_file=$directory/upload-certificate.pem
 }
 
-require_signing_disabled() {
+signing_disabled() {
   local variables
-  variables=$(variable_names) || fail 'Cannot check the signing variable.'
-  ! contains ANDROID_SIGNING "$variables" || fail 'ANDROID_SIGNING already exists. Resolve it before installing signing material.'
+  variables=$(variable_names) || return 1
+  ! contains ANDROID_SIGNING "$variables"
+}
+require_signing_disabled() {
+  signing_disabled || fail 'ANDROID_SIGNING already exists or its absence cannot be verified.'
+}
+
+rollback_secrets() {
+  local name failed=false
+  for name in "${secret_names[@]}"; do
+    api --method DELETE "$env_api/secrets/$name" --silent || failed=true
+  done
+  [[ $failed == false ]] || fail 'Signing checks changed. Some newly written secrets could not be removed. Run status and undo.'
+  fail 'Signing checks changed. Removed the four secrets just written.'
 }
 
 install_credentials() {
-  local mode=$1 flag=--restore-command existing name
+  local mode=$1 existing name
   shift
-  if [[ $mode == setup ]]; then flag=--backup-command; fi
-  credentials "$flag" "$@"
+  credentials "$mode" "$@"
   require_main
   require_signing_disabled
   if [[ $mode == setup ]]; then
@@ -334,6 +408,8 @@ install_credentials() {
     done
   else
     private_directory
+    [[ -e $certificate_file || -L $certificate_file || -n $expected_fingerprint ]] ||
+      fail 'The public certificate is missing. Resume requires --expected-cert-sha256 FINGERPRINT.'
   fi
   open_ram "$mode" "$@"
   installing=true
@@ -341,6 +417,7 @@ install_credentials() {
     mkdir -m 700 -- "$directory" || fail 'Setup requires a new private directory.'
     make_archive
     save_backup
+    load_archive
   else
     restore_backup
   fi
@@ -351,12 +428,23 @@ install_credentials() {
   set_secret ANDROID_STORE_PASSWORD < "$ram_dir/store-password"
   set_secret ANDROID_KEY_ALIAS < "$ram_dir/key-alias"
   set_secret ANDROID_KEY_PASSWORD < "$ram_dir/key-password"
-  printf '%s\n' "Encrypted backup: $backup" "Public certificate: $certificate_file" 'Four protected secrets set. Signing still requires enable.'
+  if ! main_only || ! signing_disabled; then rollback_secrets; fi
+  printf '%s\n' "Encrypted backup: $backup" "Public certificate: $certificate_file" \
+    "Upload certificate SHA-256: $fingerprint" 'Four protected secrets set. Signing still requires enable.'
+}
+
+rollback_variables() {
+  local name failed=false
+  for name in "$@"; do
+    api --method DELETE "$repo_api/actions/variables/$name" --silent || failed=true
+  done
+  [[ $failed == false ]] || fail 'Could not confirm signing policy. Some newly written variables could not be removed. Run status and undo.'
+  fail 'Could not confirm signing policy. Removed the signing variables just written.'
 }
 
 enable() {
-  local existing name
-  credentials --restore-command "$@"
+  local existing name variables
+  credentials enable "$@"
   require_main
   private_directory
   open_ram enable "$@"
@@ -365,20 +453,35 @@ enable() {
   existing=$(secret_names_present) || fail 'Cannot list the environment secrets.'
   for name in "${secret_names[@]}"; do contains "$name" "$existing" || fail "Missing $name."; done
   require_main
-  printf '%s' enabled | gh variable set ANDROID_SIGNING --repo "github.com/$repo" >/dev/null 2>&1 ||
-    fail 'Could not enable signing. The encrypted backup and the four secrets remain.'
+  require_signing_disabled
+  variables=$(variable_names) || fail 'Cannot inspect existing signing variables.'
+  ! contains ANDROID_UPLOAD_CERT_SHA256 "$variables" || fail 'ANDROID_UPLOAD_CERT_SHA256 already exists. Resolve it before enabling signing.'
+  printf '%s' "$fingerprint" | gh variable set ANDROID_UPLOAD_CERT_SHA256 --repo "github.com/$repo" >/dev/null 2>&1 ||
+    fail 'Could not publish the upload certificate fingerprint.'
+  if ! main_only || ! signing_disabled; then rollback_variables ANDROID_UPLOAD_CERT_SHA256; fi
+  if ! printf '%s' enabled | gh variable set ANDROID_SIGNING --repo "github.com/$repo" >/dev/null 2>&1; then
+    rollback_variables ANDROID_UPLOAD_CERT_SHA256
+  fi
+  if ! main_only ||
+    [[ $(api "$repo_api/actions/variables/ANDROID_SIGNING" --jq '.value') != enabled ]] ||
+    [[ $(api "$repo_api/actions/variables/ANDROID_UPLOAD_CERT_SHA256" --jq '.value') != "$fingerprint" ]]; then
+    rollback_variables ANDROID_SIGNING ANDROID_UPLOAD_CERT_SHA256
+  fi
   printf '%s\n' 'Signing enabled for manual single-app dispatches on main.'
 }
 
 status() {
-  local existing
+  local existing reviewers
   existing=$(environment_names) || fail 'Cannot list repository environments.'
   if contains "$environment" "$existing"; then
     api "$env_api" --jq '[.name,.created_at,.updated_at] | @tsv' || fail 'Cannot read environment metadata.'
+    reviewers=$(api "$env_api" --jq '.protection_rules[] | select(.type == "required_reviewers") | .reviewers[] | .reviewer | (.login // .slug // (.id | tostring))') ||
+      fail 'Cannot read reviewer policy.'
+    printf 'Required reviewers: %s\n' "${reviewers:-none}"
     api --paginate "$env_api/secrets" --jq '.secrets[] | select(.name | IN("ANDROID_KEYSTORE","ANDROID_STORE_PASSWORD","ANDROID_KEY_ALIAS","ANDROID_KEY_PASSWORD")) | [.name,.created_at,.updated_at] | @tsv' ||
       fail 'Cannot read secret metadata.'
   fi
-  api --paginate "$repo_api/actions/variables" --jq '.variables[] | select(.name == "ANDROID_SIGNING") | [.name,.created_at,.updated_at] | @tsv' ||
+  api --paginate "$repo_api/actions/variables" --jq '.variables[] | select(.name | IN("ANDROID_SIGNING","ANDROID_UPLOAD_CERT_SHA256")) | [.name,.created_at,.updated_at] | @tsv' ||
     fail 'Cannot read variable metadata.'
 }
 
@@ -387,6 +490,9 @@ undo() {
   environments=$(environment_names) && variables=$(variable_names) || fail 'Cannot read the current GitHub settings.'
   if contains ANDROID_SIGNING "$variables"; then
     api --method DELETE "$repo_api/actions/variables/ANDROID_SIGNING" --silent || fail 'Could not remove ANDROID_SIGNING.'
+  fi
+  if contains ANDROID_UPLOAD_CERT_SHA256 "$variables"; then
+    api --method DELETE "$repo_api/actions/variables/ANDROID_UPLOAD_CERT_SHA256" --silent || fail 'Could not remove the certificate fingerprint variable.'
   fi
   if contains "$environment" "$environments"; then
     existing=$(secret_names_present) && other=$(api --paginate "$env_api/variables" --jq '.variables[].name') ||
@@ -401,7 +507,8 @@ undo() {
     api --method DELETE "$env_api" --silent || fail 'Could not remove the environment. Run status and retry undo.'
   fi
   environments=$(environment_names) && variables=$(variable_names) || fail 'Could not verify removal.'
-  ! contains "$environment" "$environments" && ! contains ANDROID_SIGNING "$variables" || fail 'Some signing settings still exist.'
+  ! contains "$environment" "$environments" && ! contains ANDROID_SIGNING "$variables" &&
+    ! contains ANDROID_UPLOAD_CERT_SHA256 "$variables" || fail 'Some signing settings still exist.'
   printf '%s\n' 'Signing settings removed. This does not cancel runs, recall signed artifacts, unregister a Play key, or erase local backups.'
 }
 
@@ -411,5 +518,5 @@ case ${1:-} in
   setup|resume) install_credentials "$@" ;;
   enable) shift; enable "$@" ;;
   status|undo) [[ $# == 1 ]] || fail 'Unexpected argument.'; "$1" ;;
-  *) fail 'Usage: android-upload-key.sh environment | setup DIRECTORY --backup-command EXECUTABLE | resume|enable DIRECTORY --restore-command EXECUTABLE | status | undo' ;;
+  *) fail 'Usage: android-upload-key.sh environment --reviewer LOGIN|--no-reviewer | setup DIRECTORY --backup-command EXECUTABLE --restore-command EXECUTABLE | resume|enable DIRECTORY --restore-command EXECUTABLE | status | undo' ;;
 esac

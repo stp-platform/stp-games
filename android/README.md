@@ -96,10 +96,11 @@ two artifacts, kept 7 days:
 
 **Signing.** A **manual dispatch on `main`** with a single `game` and repository Actions variable
 `ANDROID_SIGNING=enabled` can sign the one audited bundle. The owner restricts `games-android` to
-`main` and sets required reviewers. Following approval, the job makes `android-signed` with one
-AAB. Actions supplies the protected secrets to the signing step. The step removes their export
-before launching tools, passes passwords to jarsigner through file descriptors, and removes the
-decoded PKCS12 store on exit. It also refuses
+`main` and chooses whether approval is required. The job publishes `android-signed` with one
+AAB that matches `ANDROID_UPLOAD_CERT_SHA256`. Actions supplies the protected secrets to the
+signing step. The step removes their export before launching tools, passes passwords to jarsigner
+through file descriptors, and deletes the decoded PKCS12 as soon as jarsigner returns, with a trap
+for errors. It also refuses
 while `CONTACT_EMAIL` is empty in `src/pwa/privacy.ts`
 (`node scripts/android-contact.mjs`): the store listings need the privacy policy URL, and the
 pages and their links stay hidden without a contact. For the first Flipper upload, select `flipper`,
@@ -120,63 +121,75 @@ requires an RSA upload key of at least 2048 bits, and JDK 21 `jarsigner` reads P
 Run from the checkout. The commands below use a systemd user unit with swap and core dumps
 disabled. The script checks its own cgroup v2 and accepts a readable `memory.swap.max` of `0`
 there or in an ancestor. This allows the existing `/dev/shm` tmpfs with active host swap.
-A writable `noswap` tmpfs or ramfs also works. Supply the absolute paths to swarm’s backup
-and restore executables.
+A writable `noswap` tmpfs or ramfs also works. The owner must choose one reviewer command.
+GitHub refusal of a required reviewer stops setup. `status` shows the active reviewer policy.
 
 ```sh
 KEY_SCRIPT="$(realpath scripts/android-upload-key.sh)"
-bash "$KEY_SCRIPT" environment --reviewer rhanka
+KEY_DIR=/home/antoinefa/archives/android-upload-2701
+BACKUP=/home/antoinefa/src/ubuntu/janitor/sae1-copie.sh
+RESTORE=/home/antoinefa/src/ubuntu/janitor/sae1-restauration.sh
+# Run exactly one after the owner decides.
+bash "$KEY_SCRIPT" environment --reviewer OWNER_LOGIN
+bash "$KEY_SCRIPT" environment --no-reviewer
+```
+
+```sh
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
-  bash "$KEY_SCRIPT" setup "$HOME/.stp-android-upload" --backup-command /absolute/path/to/sae1-backup
+  bash "$KEY_SCRIPT" setup "$KEY_DIR" --backup-command "$BACKUP" --restore-command "$RESTORE"
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
-  bash "$KEY_SCRIPT" enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+  bash "$KEY_SCRIPT" enable "$KEY_DIR" --restore-command "$RESTORE"
 ```
 
 1. `environment` configures the exact `main` branch policy and reads it back. The selected reviewer
-   must be a verified repository owner. GitHub plan restrictions on required reviewers are reported.
+   must be a verified repository owner.
 2. `setup` creates the key, password and recovery tar in a fresh `0700` directory under `/dev/shm`.
    It calls the backup executable directly and waits for it to finish. On success, `setup` saves
    `upload-backup.sae1` and the public `upload-certificate.pem` in the new owner directory outside
-   Git and `/tmp`, both `0600`. Then it sends the four GitHub secrets over standard input. Both
-   password secrets carry the generated PKCS12 password. The RAM files are removed on exit,
-   including on error, interrupt, hangup or termination.
+   Git and `/tmp`, both `0600`. It restores a private RAM copy of the candidate and the final backup separately
+   and compares both results byte for byte with the source archive before sending the four secrets
+   over standard input. Both password secrets carry the generated PKCS12 password. Keep the public
+   SHA-256 fingerprint printed by setup in a separate release record.
 3. `status` prints names and dates. Copy the encrypted backup to separate owner-controlled
    storage and keep access to swarm’s decryption key. The public certificate is for Play
    upload-key registration and recovery.
 4. `enable` authenticates and recovers the original backup into RAM, checks the public certificate,
-   confirms the four secret names and checks the exact `main` policy before setting
-   `ANDROID_SIGNING=enabled`. The workflow requires a manual dispatch on `main` with one app.
+   confirms the four secret names and publishes `ANDROID_UPLOAD_CERT_SHA256` before setting
+   `ANDROID_SIGNING=enabled`. The script checks the policy again after writing secrets or enabling
+   signing and rolls back those writes if the checks fail. The workflow requires a manual dispatch
+   on `main` with one app and verifies the bundle signer against the fingerprint.
 
 The backup executable receives two arguments in order, the clear tar path and a fresh ciphertext
-destination. Both are in the private RAM directory. It must write the encrypted archive with mode
-`0600`, authenticate and read it back itself, and exit successfully only after checking that the
-original tar is recoverable. The script checks that the output is present, nonempty, differs from the
-tar, has mode `0600`, and contains no clear archive markers. Authentication is the adapter’s
-responsibility. Swarm’s `janitor/archive-stream.mjs` takes four arguments and streams to object
-storage, so swarm supplies an executable with this two-path contract. The restore executable receives
-the saved ciphertext path and a fresh RAM destination for the original tar bytes. It authenticates
-the ciphertext before returning a `0600` tar there. The executables must keep clear data within
-the supplied RAM directory and keep secrets out of logs. Their standard output and error are suppressed
-by the script. The script sets `TMPDIR` to the RAM directory.
+destination. Both are in the private RAM directory. The restore executable receives a ciphertext
+path and a fresh destination in RAM for the authenticated `0600` tar. Each adapter runs in its
+own process group with a 120-second limit. It receives a fixed `PATH` and RAM-backed `HOME`
+and `TMPDIR`, with output suppressed. Use the reviewed adapters. They run as the owner and
+must keep clear data in the supplied RAM directory.
 
-If secret installation fails after the backup is saved, keep the original directory and use these
-commands. `resume` installs the same four secrets and recreates a missing public certificate.
+Normal exit, errors, interrupt, hangup and termination remove the RAM files. SIGKILL can leave
+the private directory in RAM until it is manually removed or the machine reboots. Power loss
+clears RAM. Setup reports and refuses an existing upload-key RAM directory owned by the caller.
+Confirm no run is active before removing a reported directory.
+
+If secret installation fails after the backup is saved, keep the original directory and use
+`resume` to install the same four secrets. If the public certificate is missing, append
+`--expected-cert-sha256 FINGERPRINT` using the fingerprint kept in the release record.
 
 ```sh
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
-  bash "$KEY_SCRIPT" resume "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+  bash "$KEY_SCRIPT" resume "$KEY_DIR" --restore-command "$RESTORE"
 bash "$KEY_SCRIPT" status
 systemd-run --user --pipe --wait --collect -p MemorySwapMax=0 -p LimitCORE=0 \
-  bash "$KEY_SCRIPT" enable "$HOME/.stp-android-upload" --restore-command /absolute/path/to/sae1-restore
+  bash "$KEY_SCRIPT" enable "$KEY_DIR" --restore-command "$RESTORE"
 ```
 
 If the backup check fails, the script sends no secrets. Retry with a new directory or remove the
 empty owner directory before retrying.
 
 To disable signing and remove the GitHub setup, run `bash scripts/android-upload-key.sh undo`.
-It removes the repository variable first, then the four secrets and the dedicated environment.
+It removes the signing switch, the public fingerprint variable, the four secrets and the dedicated environment.
 It leaves unrelated environment settings alone and reports them. It cannot recall artifacts,
 cancel existing runs, change the upload key registered in Play, or erase backup copies.
 

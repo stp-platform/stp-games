@@ -99,13 +99,13 @@ type SelectionProps = ComponentProps<GameSelection['Panel']> & {
   title?: string;
 };
 
-export function Selection({ options, onClose, onStart, slopes = publicSlopes, title = texts.selection }: SelectionProps) {
+export function Selection({ options, age, onClose, onStart, slopes = publicSlopes, title = texts.selection }: SelectionProps) {
   const initial = RIDER_IDS.indexOf(isRider(options.qui) ? options.qui : 'sacha');
   const [index, setIndex] = useState(initial);
   const start = Math.max(0, slopes.findIndex(item => item.id === options.piste));
   const course = useRef(start);
   const slopePosition = useRef(start);
-  const [level, setLevel] = useState(options.niveau ?? levelOption.default);
+  const [level, setLevel] = useState(age === '7-10' ? levelOption.default : options.niveau ?? levelOption.default);
   const [flat, setFlat] = useState(options.vue === '2d');
   const [moving, setMoving] = useState(false);
   const selected = useRef(initial);

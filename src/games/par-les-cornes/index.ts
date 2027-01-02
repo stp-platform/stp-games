@@ -199,6 +199,7 @@ const game: GameModule = {
   meta: {
     id: 'par-les-cornes',
     title: texts.title,
+    boxLabel: texts.boxLabel,
     summary: texts.summary,
     learning: texts.learning,
     rules: texts.rules,

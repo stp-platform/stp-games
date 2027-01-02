@@ -46,7 +46,7 @@ it('shows the letters of the language on the boxes that have some', async () => 
 /** Parts that only some choices of an option need: they are chosen among the usual words (startPlan.ts), without pictures. */
 const WITHOUT_PICTURE = ['bocaux-de-sable-cols', 'bocaux-de-sable-dunes', 'bocaux-de-sable-hauts', 'bocaux-de-sable-secrets', 'echecs-apprendre', 'echecs-emo', 'echecs-salon', 'la-barque-coincee-jour', 'degringolade-paris-cartes', ...new Set(streetIds.flatMap(id => [
   ...(id === 'paris-etoile' ? [] : [id, ...simpleStreetSections(id)]), ...streetFinishes(id),
-]).map(name => 'degringolade-' + name)), 'labyrinthe-foret', 'petit-saut-marche', 'petit-saut-midi', 'petit-saut-port', 'petit-saut-toits', 'petit-saut-vallee', 'petit-saut-village', 'ponts-et-ilots-bay', 'ponts-et-ilots-doubles', 'ponts-et-ilots-straits'];
+]).map(name => 'degringolade-' + name)), 'labyrinthe-foret', 'par-les-cornes-pre-des-ballons', 'petit-saut-marche', 'petit-saut-midi', 'petit-saut-port', 'petit-saut-toits', 'petit-saut-vallee', 'petit-saut-village', 'ponts-et-ilots-bay', 'ponts-et-ilots-doubles', 'ponts-et-ilots-straits'];
 
 it('has a picture for each part of a game, the same in both lights, and no other', () => {
   expect(parts.length).toBeGreaterThan(1);

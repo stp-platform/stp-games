@@ -25,17 +25,25 @@ function speaker(seed: number) {
   return (words: number) => Array.from({ length: words }, word).join(' ').replace(/^./, (letter) => letter.toUpperCase());
 }
 
-/** A small game, with its texts in both languages, its look, and a part for one in ten. */
+/** A small game with texts in both languages. Some bring their first part, others download a part when chosen. */
 function writeGame(directory: string, index: number) {
   const id = `made-up-${index}`;
   const say = speaker(index);
   const texts = () => JSON.stringify({ title: say(3), summary: `${say(9)}.`, learning: `${say(8)}.`, rules: [`${say(10)}.`] });
   const parts = index % 10 === 0;
+  const optional = index % 20 === 0;
+  const story = parts ? {
+    parts: { option: 'story', ...(optional ? { only: ['two'] } : { first: 'one' }) },
+    options: [{
+      id: 'story', label: 'Story', default: 'one',
+      choices: [{ value: 'one', label: 'One' }, { value: 'two', label: 'Two' }],
+    }],
+  } : {};
   // As dark as the colours of real boxes.
   const band = [31, 53, 71].map((step) => (16 + ((index * step) % 112)).toString(16)).join('');
   mkdirSync(join(directory, id, 'parts'), { recursive: true });
   writeFileSync(join(directory, id, 'look.ts'), `export const look = { band: '#${band}', music: 'jardin', ages: ['7-10', '11-14', '15'] };\n`);
-  if (parts) for (const value of ['one', 'two']) writeFileSync(join(directory, id, 'parts', `${value}.ts`), `export default ${JSON.stringify(say(40))};\n`);
+  if (parts) for (const value of optional ? ['two'] : ['one', 'two']) writeFileSync(join(directory, id, 'parts', `${value}.ts`), `export default ${JSON.stringify(say(40))};\n`);
   writeFileSync(join(directory, id, 'index.ts'), `
 import { signal } from '@preact/signals';
 import type { GameModule } from '../../core/contract';
@@ -44,7 +52,7 @@ const { rules, ...texts } = spoken({ fr: ${texts()}, en: ${texts()} });
 const module: GameModule = {
   meta: {
     id: '${id}', ...texts, rules, players: ${index % 3 ? 1 : 2}, view: { width: 360, height: 360 }, categories: ['${SHELVES[index % SHELVES.length]}'],
-    ${parts ? "parts: { option: 'story', first: 'one' }, options: [{ id: 'story', label: 'Story', default: 'one', choices: [{ value: 'one', label: 'One' }, { value: 'two', label: 'Two' }] }]," : ''}
+    ...${JSON.stringify(story)},
   },
   create: () => ({
     status: signal(''), score: signal(null), outcome: signal(null), input() {}, update() {}, dispose() {},

@@ -11,12 +11,13 @@
  *   1.15 m inside the lip. A climb that only just reaches the lip still gets a hop of `RULES.hop` m/s: a first wall never ends in a scrape.
  * - A figure is finished by itself near the snow; up to 66 degrees of error in each way still land. A landing gives back a part of its shock as speed.
  *   At the first level it is finished even under a thumb that still slides, in the last `catches` seconds.
+ * - On a double jump the first lip aims at the rising face of the second. A tailwind at both lips keeps the slowest rider in the air.
  * - From 34 m/s on the wind is stronger than in life.
  */
 import { type Award, judge } from './tricks';
 import { createMinds, type Mind, paceOf, think } from './minds';
 import {
-  clamp, type Cross, crossAt, type Frame, frameAt, isGap, type Kick, type Lift, liftAt, newCross, newFrame, newLift, nextWay, read, type Track, type Under, underAt, type Way,
+  clamp, type Cross, crossAt, type Frame, frameAt, heightAt, isGap, type Kick, type Lift, liftAt, newCross, newFrame, newLift, nextWay, read, type Track, type Under, underAt, type Way,
 } from './ribbon';
 import { type RiderId, RIDERS, weightOf } from './riders';
 
@@ -223,13 +224,21 @@ function ride(race: Race, seat: number, _cmd: Cmd, pace: number, push: number) {
     // Steering turns the speed and takes none of it, but for what an edge scrapes off.
     const grip = 1 - .42 * iced, loose = r.wobble > 0 ? .35 : 1;
     const most = Math.min(RULES.turn * rider.turn, 34 * grip / speed) * loose;
-    let turn = (r.edge * (.45 + .55 * Math.abs(r.edge)) * most) * DT;
+    // A child can hold the thumb against the side for the entire descent. Ease that outward
+    // turn into a traverse along the bank. A turn back onto the piste always responds fully.
+    let edge = r.edge;
+    if (race.track.spec.easy && edge * r.a > 0) {
+      const room = read(way.flat, at) - Math.abs(r.a);
+      edge *= clamp((room + .25) / 2.5, 0, 1);
+    }
+    let turn = (edge * (.45 + .55 * Math.abs(edge)) * most) * DT;
     const way0 = Math.atan2(r.va, Math.max(.5, r.vs));
-    turn -= clamp(way0 * guide * 2.1 * (1 - Math.abs(r.edge)) * C.c * DT, -.05, .05);
-    const bent = Math.abs(way0 + turn) > 1.15 && Math.sign(turn) === Math.sign(way0) ? 0 : turn;
+    turn -= clamp(way0 * guide * 2.1 * (1 - Math.abs(edge)) * C.c * DT, -.05, .05);
+    const bent = Math.abs(way0 + turn) > (race.track.spec.easy ? .64 : 1.15) && Math.sign(turn) === Math.sign(way0) ? 0 : turn;
     const [c, s] = [Math.cos(bent), Math.sin(bent)];
     [r.vs, r.va] = [r.vs * c - r.va * s, r.vs * s + r.va * c];
-    const wind = (RULES.drag + (RULES.dragLow - RULES.drag) * r.crouch) * (1 - .42 * iced) / (pace * pace * rider.top * rider.top);
+    // The blast skims the wet snow. On a dry piste it makes no difference.
+    const wind = ((r.boost > 0 ? 0 : way.spec.drag ?? 0) + RULES.drag + (RULES.dragLow - RULES.drag) * r.crouch) * (1 - .42 * iced) / (pace * pace * rider.top * rider.top);
     const rough = RULES.roll * (1 - .5 * iced) * clamp(load, 0, 34);
     let brake = rough + wind * speed * speed + RULES.carve * Math.abs(bent / DT) * grip;
     if (speed > 34) brake += (speed - 34) * .85;
@@ -274,7 +283,22 @@ function ride(race: Race, seat: number, _cmd: Cmd, pace: number, push: number) {
   if (kick && r.s > kick.s && r.fall <= 0) {
     world();
     const spring = (RULES.kick + (release ? RULES.kickMore * Math.max(.35, r.charge) * release : 0)) * rider.air;
-    leave(race, seat, nx * spring, ny * spring, nz * spring, kick, 0, release);
+    if (kick.landing || kick.rebound) {
+      // A straight, constant slope. Aim the first flight at the back of the second mound. Only the launch velocity changes.
+      // Solve d = vt + at²/2 along the run, allowing for wind and any remaining blast, then solve for lift normal to it.
+      const speed = clamp(r.vs * e, 22, 37), gravity = AIR_G / rider.air, d = (kick.landing ?? kick.s) - kick.s;
+      const across = clamp(-r.a * .5 + r.va * .12, -6, 6);
+      let up = 12 * rider.air + spring;
+      if (kick.landing) {
+        const thrust = 3.5 * r.power * clamp(r.boost / (d / speed), 0, 1);
+        const accel = -gravity * F.ty - .0011 * speed * speed + thrust;
+        const time = 2 * d / (speed + Math.sqrt(speed * speed + 2 * accel * d));
+        const rise = heightAt(way, kick.landing, 0) - L.h;
+        up = gravity * F.ny * time / 2 + rise / time + .28 * release;
+      }
+      r.vx = F.tx * speed + F.bx * across; r.vy = F.ty * speed; r.vz = F.tz * speed + F.bz * across;
+      leave(race, seat, F.nx * up, F.ny * up, F.nz * up, kick, 0, release);
+    } else leave(race, seat, nx * spring, ny * spring, nz * spring, kick, 0, release);
     return;
   }
   if (C.steep < 3 && Math.abs(r.a) >= C.lip) {
@@ -330,7 +354,7 @@ function forecast(track: Track, r: Rider, shut: string): number {
     const [X, Y] = [(o.x - F.x) * F.bx + (o.y - F.y) * F.by + (o.z - F.z) * F.bz, (o.x - F.x) * F.nx + (o.y - F.y) * F.ny + (o.z - F.z) * F.nz];
     if (isGap(track.ways[o.way], o.s)) continue;
     underAt(track.ways[o.way], o.s, X, Y, U);
-    if (U.d <= 0 && t > .1) return t;
+    if (U.d <= (r.kick?.landing ? heightAt(way, o.s, U.a) : 0) && t > .1) return t;
   }
   return 7;
 }
@@ -358,12 +382,12 @@ function fly(race: Race, seat: number, cmd: Cmd) {
   if (!r.wall) pull = clamp(-(X - clamp(X, -half * .8, half * .8)) * 2.2 - across * (Math.abs(X) > half * .6 ? 1.3 : .35), -11, 11) + F.bend * ahead * ahead * .9;
   if (r.boost > 0) { const k = 3.5 * r.power * DT; r.vx += F.tx * k; r.vy += F.ty * k; r.vz += F.tz * k; }
   r.vx += F.bx * pull * DT; r.vy += (F.by * pull - AIR_G / rider.air) * DT; r.vz += F.bz * pull * DT;
-  const wind = 1 - .0011 * Math.hypot(r.vx, r.vy, r.vz) * DT;
+  const wind = 1 - (.0011 + (r.kick?.big || r.boost > 0 ? 0 : track.spec.wind ?? 0)) * Math.hypot(r.vx, r.vy, r.vz) * DT;
   r.vx *= wind; r.vz *= wind;
   r.x += r.vx * DT; r.y += r.vy * DT; r.z += r.vz * DT;
 
   // Figures. A slanted thumb turns both ways at once.
-  const asked = Math.abs(cmd.spin) + Math.abs(cmd.flip) > .15 && r.hang > (race.help.catches ?? 0);
+  const asked = Math.abs(cmd.spin) + Math.abs(cmd.flip) > .15 && r.hang > (r.kick?.landing ? .55 : race.help.catches ?? 0);
   r.spinV = turnTo(r.spin, r.spinV, cmd.spin, RULES.spin * rider.trick, SNAP, r.hang, asked);
   r.flipV = turnTo(r.flip, r.flipV, cmd.flip, RULES.flip * rider.trick, 2 * Math.PI, r.hang, asked);
   r.spin += r.spinV * DT; r.flip += r.flipV * DT;

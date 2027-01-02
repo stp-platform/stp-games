@@ -9,7 +9,7 @@ import { hex } from '../../solid';
 /** Per-round only. Never use a saved ghost to time a new route. */
 export function dial({ x, z, length }: Line, turns: NonNullable<Circuit['streets']>['turns'], race: Race, seat: number, splits: number[]) {
   const etoile = race.circuit === ETOILE;
-  const french = etoile && language === 'fr';
+  const french = language === 'fr';
   const west = Math.min(...x), north = Math.min(...z);
   const east = Math.max(...x), south = Math.max(...z);
   const scale = 67 / Math.max(east - west, south - north);

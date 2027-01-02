@@ -29,10 +29,21 @@ export interface WaySpec {
   readonly ice?: Keys;
   /** 0 to 1: how much the run brings the rider back along it. Low in a U, where the swing from wall to wall must live. */
   readonly guide?: Keys;
+  /** Extra rolling resistance in wet snow. */
+  readonly drag?: number;
 }
 /** A take-off: its lip at `s`, a ramp of `long` metres that ends `up` metres high, from `a0` to `a1` across. */
-export interface Kick { readonly s: number; readonly long: number; readonly up: number; readonly pow?: number; readonly a0: number; readonly a1: number; readonly way?: string; readonly big?: boolean }
-export interface Bumps { readonly from: number; readonly to: number; readonly long: number; readonly wide: number; readonly high: number; readonly way?: string }
+export interface Kick {
+  readonly s: number; readonly long: number; readonly up: number; readonly pow?: number; readonly a0: number; readonly a1: number; readonly way?: string; readonly big?: boolean;
+  /** A linked pair. The first ramp aims at a point on the second. The second sends the skier through a gate. */
+  readonly landing?: number; readonly rebound?: boolean;
+}
+export interface Bumps {
+  readonly from: number; readonly to: number; readonly long: number; readonly wide: number; readonly high: number; readonly way?: string;
+  /** Optional phase of a file, zero on the crest, and its transverse profile. */
+  readonly phase?: (distance: number, across: number) => number;
+  readonly profile?: (across: number) => number;
+}
 export interface Gap { readonly from: number; readonly to: number; readonly deep: number; readonly way?: string }
 /** A gust on the snow before a leap: whoever crosses it goes at `speed` at least, so that nobody is too slow for the void. */
 export interface Gust { readonly s: number; readonly long: number; readonly a0: number; readonly a1: number; readonly speed: number; readonly way?: string }
@@ -45,6 +56,12 @@ export interface TrackSpec {
   readonly turn: Keys;
   readonly drop: Keys;
   readonly ways: readonly WaySpec[];
+  /** On an easy slope an outward turn follows the bank instead of scraping along the lip. */
+  readonly easy?: boolean;
+  /** Additional headwind over open fields. The sheltered double jump is in the lee of the ridge. */
+  readonly wind?: number;
+  /** Easy fork, open to everyone. Aim points across the piste on approach, in metres. */
+  readonly fork?: { readonly crest: number; readonly bumps: number };
   readonly kicks: readonly Kick[];
   readonly bumps: readonly Bumps[];
   readonly gaps: readonly Gap[];
@@ -212,8 +229,13 @@ export function heightAt(way: Way, s: number, a: number): number {
   }
   for (const b of way.bumps) {
     if (s < b.from || s > b.to) continue;
-    const near = Math.min(1, (s - b.from) / 8, (b.to - s) / 8), u = (.5 + .5 * Math.cos(TAU * (s - b.from) / b.long) * Math.cos(TAU * a / b.wide));
-    h += b.high * near * u ** 1.25;
+    const near = Math.min(1, (s - b.from) / 8, (b.to - s) / 8);
+    if (b.phase && b.profile) {
+      h += b.high * ease(near) * b.profile(a) * (.5 + .5 * Math.cos(TAU * b.phase(s - b.from, a)));
+    } else {
+      const u = .5 + .5 * Math.cos(TAU * (s - b.from) / b.long) * Math.cos(TAU * a / b.wide);
+      h += b.high * near * u ** 1.25;
+    }
   }
   return h;
 }

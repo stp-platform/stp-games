@@ -18,7 +18,7 @@ async function readLists(page: Page, language: 'fr' | 'en' = 'fr') {
   return { packs: shares.flatMap(({ packs }) => packs), early: urls(({ early }) => early), scene: urls(({ scene }) => scene), own: urls(({ own }) => own) };
 }
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
-const racingFr = /C’est parti\s*!|Glisse pour tourner|Les flèches pour tourner/;
+const racingFr = /Glisse pour tourner|Les flèches pour tourner/;
 
 test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 
@@ -235,12 +235,12 @@ test.describe('without a worker', () => {
     await settled(page);
     await play.tap();
     const chooser = page.locator('.cornes-selection');
-    const track = chooser.locator('.carousel__track');
+    const track = chooser.locator('.cornes-rider .carousel__track');
     const title = chooser.locator('h2');
-    const dots = chooser.locator('.carousel__dots button');
+    const dots = chooser.locator('.cornes-rider .carousel__dots button');
     const start = chooser.locator('[data-round-confirm]');
     await expect(title).toHaveText('Sacha');
-    await expect(chooser.locator('.carousel')).toHaveCount(1);
+    await expect(chooser.locator('.carousel')).toHaveCount(2);
     await expect(dots).toHaveCount(5);
     for (const dot of await dots.all()) {
       const size = await dot.boundingBox();
@@ -266,7 +266,7 @@ test.describe('without a worker', () => {
     await expect(dots.last()).toHaveAttribute('aria-current', 'true');
     await page.setViewportSize({ width: 915, height: 412 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await button(page, 'Précédent').tap();
+    await button(page, 'Personnage précédent').tap();
     await expect(title).toHaveText('Banquise');
     const confirm = (await start.boundingBox())!;
     expect(confirm.y + confirm.height).toBeLessThanOrEqual(412);
@@ -360,7 +360,7 @@ test.describe('without a worker', () => {
         cutConnection();
         const problem = page.getByRole('dialog', { name: english ? 'The riders didn’t arrive.' : 'Les personnages ne sont pas arrivés.' });
         const go = page.locator('.play-body .status');
-        const racing = english ? /Go!|Slide to turn|Arrow keys to turn/ : racingFr;
+        const racing = english ? /Slide to turn|Arrow keys to turn/ : racingFr;
         // The countdown advances with the frames drawn: a machine that draws in software needs far more than its three seconds.
         const started = () => expect(go).toHaveText(racing, { timeout: 60_000 });
         if (scenario === 'fails twice') {

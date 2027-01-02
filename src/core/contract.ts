@@ -361,6 +361,7 @@ export interface GameSelection {
     options: RoundOptions;
     age?: Age;
     gamepads?: GamepadChooser;
+    progress?: string;
     onClose(): void;
     onStart(options: RoundOptions): boolean;
   }>;

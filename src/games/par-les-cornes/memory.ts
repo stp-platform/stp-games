@@ -1,34 +1,59 @@
-/**
- * What the device keeps of this game, through the page: `1;races;best;best;best`, how many races were finished, then the best time at each level, in
- * hundredths of a second, empty without one. Accounts keep this text too: a new field asks for a version 2, which still reads version 1.
- */
+/** One finish count and three best times per run. Times are in hundredths, empty until the first finish at that level. */
 import type { Level } from './levels';
 
-export interface Memory {
-  readonly races: number; readonly best: Readonly<Partial<Record<Level, number>>>;
-  /** The text was written by a later version, or is not ours: it is left as it is, and nothing is written over it. */
-  readonly sealed?: true;
+type Run = 'glacier' | 'meadow';
+interface Results {
+  readonly races: number;
+  readonly best: Readonly<Partial<Record<Level, number>>>;
 }
-const ORDER: readonly Level[] = ['tranquille', 'vif', 'feroce'];
-const MOST = 999_999, NUMBER = /^\d{1,6}$/;
-const number = (field = '') => (NUMBER.test(field) ? Number(field) : 0);
+export type Memory = Readonly<Record<Run, Results>> & (
+  { readonly sealed?: false } | { readonly sealed: true; readonly text: string }
+);
 
-/**
- * In a damaged text every field that is certain is kept. A time belongs to a level by its place alone: with a field too many or too few no place is
- * certain, so that no time is believed.
- */
-export function recall(text = ''): Memory {
-  if (!text) return { races: 0, best: {} };
-  const [version, races, ...times] = text.split(';');
-  if (version !== '1') return { races: 0, best: {}, sealed: true };
-  const best = times.length === ORDER.length ? Object.fromEntries(ORDER.flatMap((level, i) => (number(times[i]) ? [[level, number(times[i])]] : []))) : {};
-  // Each best time is a race that was finished.
-  return { races: Math.max(number(races), Object.keys(best).length), best };
+const ORDER: readonly Level[] = ['tranquille', 'vif', 'feroce'];
+const MOST = 999_999, MAX_RACES = 99_999;
+const number = (field = '') => /^\d{1,6}$/.test(field) ? Number(field) : 0;
+
+/** V1 trusted its leading count even with the wrong number of times. Never shift a time into another level. */
+function results([count, ...times]: readonly string[] = [], legacy = false): Results {
+  const best: Partial<Record<Level, number>> = {};
+  if (times.length === ORDER.length) ORDER.forEach((level, i) => {
+    const time = number(times[i]);
+    if (time) best[level] = time;
+  });
+  const races = number(count);
+  return { races: Math.max(legacy || races <= MAX_RACES ? races : 0, Object.keys(best).length), best };
 }
-export const written = ({ races, best }: Memory): string => ['1', Math.min(races, 99_999), ...ORDER.map((level) => best[level] ?? '')].join(';');
-/** After a finished race. `record`: better than a time that was already there. A time that the text has no room for, of almost three hours, is not kept. */
-export function after(memory: Memory, level: Level, seconds: number): { memory: Memory; record: boolean } {
-  const time = Math.round(seconds * 100), old = memory.best[level], races = memory.races + 1;
-  if (!(time > 0 && time <= MOST)) return { memory: { ...memory, races }, record: false };
-  return { memory: { ...memory, races, best: { ...memory.best, [level]: Math.min(old ?? Infinity, time) } }, record: old !== undefined && time < old };
+
+export function recall(text = ''): Memory {
+  if (!text) return { glacier: results(), meadow: results() };
+  const [version, ...fields] = text.split(';');
+  if (version === '1') return { glacier: results(fields, true), meadow: results() };
+  if (version === '2' && fields.length === 8) {
+    return { glacier: results(fields.slice(0, 4)), meadow: results(fields.slice(4)) };
+  }
+  // An unknown version or a broken boundary between runs is never overwritten.
+  return { glacier: results(), meadow: results(), sealed: true, text };
+}
+
+const fieldsOf = ({ races, best }: Results) => [Math.min(races, MAX_RACES), ...ORDER.map(level => best[level] ?? '')];
+/** Written only at a finish. V2 is 2;C;Ct;Cv;Cf;B;Bt;Bv;Bf (at most 55 characters). */
+export function written(memory: Memory): string {
+  return memory.sealed ? memory.text : ['2', ...fieldsOf(memory.glacier), ...fieldsOf(memory.meadow)].join(';');
+}
+
+/** The quickest time on this run across all three levels. */
+export function fastest({ best }: Results): number | undefined {
+  const times = Object.values(best);
+  return times.length ? Math.min(...times) : undefined;
+}
+
+/** A finish counts even if its time will not fit. Only beating an existing time sets a record. */
+export function after(memory: Memory, level: Level, seconds: number, run: Run = 'glacier'): { memory: Memory; record: boolean } {
+  if (memory.sealed) return { memory, record: false };
+  const previous = memory[run], time = Math.round(seconds * 100), old = previous.best[level];
+  const races = Math.min(previous.races + 1, MAX_RACES);
+  const better = time > 0 && time <= MOST && (old === undefined || time < old);
+  const best = better ? { ...previous.best, [level]: time } : previous.best;
+  return { memory: { ...memory, [run]: { races, best } }, record: better && old !== undefined };
 }

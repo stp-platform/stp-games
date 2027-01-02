@@ -262,7 +262,7 @@ export function GamePage({ module, games, takeFocus = false }: GamePageProps) {
   const spec = meta.showcase;
   const Showcase = spec && module.createShowcase && exhibit.value?.Showcase;
   if (choosing) return (
-    <selection.Panel key={entry} entry={entry!} options={target?.[1] ?? options} age={age} gamepads={pads}
+    <selection.Panel key={entry} entry={entry!} options={target?.[1] ?? options} age={age} gamepads={pads} progress={profile?.of(meta.id).progress}
       onClose={() => { given.current = true; close(); }} onStart={startSelection} />
   );
   const settingsRows = otherSettings(meta, options, plan, selection && module.selection!.options, Showcase ? spec : undefined);

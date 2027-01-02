@@ -113,17 +113,28 @@ it('covers sloping paving joints without shading the whole carriageway twice', (
         false, 0, false, [[0, 0], [0, 0]], paving);
       const { vertices, indices } = m.model();
       const spans: number[][] = [];
-      let area = 0;
+      let area = 0, paint = 0;
       for (let i = 0; i < indices.length; i += 3) {
         const corners = [indices[i], indices[i + 1], indices[i + 2]].map(k => k * MODEL_FLOATS);
         const x = corners.map(k => vertices[k]), z = corners.map(k => vertices[k + 2]);
         if (Math.max(...z) <= start + .0001 || Math.min(...z) >= end - .0001) continue;
         const height = corners.map((k, j) => vertices[k + 1] - x[j] / 10);
         expect(Math.min(...height)).toBeGreaterThan(-.0001);
+        // A two-lane link carries one painted dash above the paving. Check
+        // its exact span and slope independently of the bed it overlaps.
+        const centre = (start + end) / 2;
+        if (z.every(d => Math.abs(Math.abs(d - centre) - .062) < .0001)) {
+          for (const h of height) expect(h).toBeCloseTo(.013, 5);
+          expect(Math.min(...x)).toBeCloseTo(length / 2, 5);
+          expect(Math.max(...x)).toBeCloseTo(Math.min(length, length / 2 + 2.8), 5);
+          paint++;
+          continue;
+        }
         expect(Math.max(...height)).toBeLessThan(.004);
         area += Math.abs((x[1] - x[0]) * (z[2] - z[0]) - (z[1] - z[0]) * (x[2] - x[0])) / 2;
         spans.push([Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]);
       }
+      expect(paint).toBe(2);
       expect(area).toBeGreaterThanOrEqual(.999 * length * width);
       expect(area).toBeLessThan(1.09 * length * width);
       for (const s of [0, length / 3 - .002, length / 2, length - .001]) {

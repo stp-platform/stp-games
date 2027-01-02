@@ -502,7 +502,7 @@ export function decorate(data: Elevations, sites: FittedSites,
       if (data.exits) (sites.junctions ?? junctions)(data.exits)((p, draw) => add(p, Object.assign(draw, { kind: 'junction' })), path);
       if (data.islands || data.stairs || data.fences)
         square(add,data.islands ?? [],data.stairs ?? [],data.fences ?? [],data.hedges);
-      if (data.garden) garden(add,data.garden);
+      if (data.garden) garden((p, draw) => add(p, Object.assign(draw, { kind: 'furniture' })), data.garden);
     } : sites.banks,
     surface: data.id === 'etoile' ? road : sites.surface,
     canopy: data.id==='etoile' ? ([x,z])=>{

@@ -4,7 +4,7 @@ import type { Site } from '../../../cities/street';
 import { MODEL_FLOATS } from '../../../gl3d/scene';
 import { assemble, unpack, type Point, type Sections } from '../parts/streets/layout';
 import { street } from '../parts/streets/street';
-import { section } from '../testStreets';
+import { section, streetSite } from '../testStreets';
 import { lights, terrace } from './iles/montebello';
 import { detail } from './load';
 import { decorate, splitParcel, type Elevations } from './stone';
@@ -105,13 +105,13 @@ it('joins both roofs and the six brick bays round the Lepic bend', async () => {
 it('covers sloping paving joints without shading the whole carriageway twice', () => {
   for (const paving of ['granite', 'small']) for (const detail of [1, 2, 3] as const) {
     for (const length of [.01, 10]) {
-      const m = new Mason();
+      const site = streetSite(detail);
       const width = 6.41, start = -3.2, end = width + start;
       // A 10% grade, a short final strip and a joint beside a district boundary.
-      street({ m, detail, room: () => 9 } as Site, [0, 0, width, 0, -start],
+      street(site, [0, 0, width, 0, -start],
         [length, 0, width, length / 10, -start], [12, 0, width, 1.2, -start],
         false, 0, false, [[0, 0], [0, 0]], paving);
-      const { vertices, indices } = m.model();
+      const { vertices, indices } = site.m.model();
       const spans: number[][] = [];
       let area = 0, paint = 0;
       for (let i = 0; i < indices.length; i += 3) {

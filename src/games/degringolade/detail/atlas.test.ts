@@ -6,7 +6,7 @@ import type { Site } from '../../../cities/street';
 import { MATERIALS, MATERIAL_SLOTS, materialIndex } from '../../../gl3d/materials';
 import { assemble, type Sections } from '../parts/streets/layout';
 import { streets, type Sites } from '../parts/streets/part';
-import { section } from '../testStreets';
+import { section, streetSite } from '../testStreets';
 import { buildTrack } from '../track';
 import { detail } from './load';
 
@@ -72,7 +72,7 @@ for (const id of ['etoile', 'opera', 'iles', 'montmartre', 'invalides']) {
     };
     for (const level of [0, 1, 2, 3] as const) {
       for (let i = 0; i < city.count; i++) check(city.build(i, level).model);
-      const make = (): Site => ({ m: new Mason(), detail: level, glows: [], theme } as Site);
+      const make = (): Site => streetSite(level, theme);
       for (const { name, x, y, z } of place.landmarks) {
         const site = make();
         place.monuments[name](site, [x, y, z]);

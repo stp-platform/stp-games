@@ -56,6 +56,8 @@ export interface TrackSpec {
   readonly turn: Keys;
   readonly drop: Keys;
   readonly ways: readonly WaySpec[];
+  /** On an easy slope an outward turn follows the bank instead of scraping along the lip. */
+  readonly easy?: boolean;
   /** Additional headwind over open fields. The sheltered double jump is in the lee of the ridge. */
   readonly wind?: number;
   /** Easy fork, open to everyone. Aim points across the piste on approach, in metres. */

@@ -27,7 +27,7 @@ const wood = { r: 11, angle: [[FORK, 0], [832, 30], [1120, 30], [MEET, 0]], out:
 const wide = { a0: -14, a1: 14 };
 const pair = { a0: -21, a1: 21, way: 'home', big: true };
 export const PRE_DES_BALLONS: TrackSpec = {
-  id: 'pre-des-ballons', length: 1800, after: 130, wind: .0036, fork: { crest: -6, bumps: 8 },
+  id: 'pre-des-ballons', length: 1800, after: 130, easy: true, wind: .0036, fork: { crest: -6, bumps: 8 },
   turn: [[0, 0], [55, 0], [172, -24], [306, 12], [434, 12], [598, 25], [724, 0], [1220, 0], [1325, 28], [1460, -9], [1690, -9], [1780, 12]],
   drop: [[0, 12], [45, 24], [136, 19], [276, 18], [342, 13], [400, 22], [587, 17], [635, 14], [702, 19],
     [778, 20], [942, 17], [1100, 21], [1220, 16], [1330, 24], [1450, 14], [1695, 14], [1792, 12], [1870, 3]],

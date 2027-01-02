@@ -224,10 +224,17 @@ function ride(race: Race, seat: number, _cmd: Cmd, pace: number, push: number) {
     // Steering turns the speed and takes none of it, but for what an edge scrapes off.
     const grip = 1 - .42 * iced, loose = r.wobble > 0 ? .35 : 1;
     const most = Math.min(RULES.turn * rider.turn, 34 * grip / speed) * loose;
-    let turn = (r.edge * (.45 + .55 * Math.abs(r.edge)) * most) * DT;
+    // A child can hold the thumb against the side for the entire descent. Ease that outward
+    // turn into a traverse along the bank. A turn back onto the piste always responds fully.
+    let edge = r.edge;
+    if (race.track.spec.easy && edge * r.a > 0) {
+      const room = read(way.flat, at) - Math.abs(r.a);
+      edge *= clamp((room + .25) / 2.5, 0, 1);
+    }
+    let turn = (edge * (.45 + .55 * Math.abs(edge)) * most) * DT;
     const way0 = Math.atan2(r.va, Math.max(.5, r.vs));
-    turn -= clamp(way0 * guide * 2.1 * (1 - Math.abs(r.edge)) * C.c * DT, -.05, .05);
-    const bent = Math.abs(way0 + turn) > 1.15 && Math.sign(turn) === Math.sign(way0) ? 0 : turn;
+    turn -= clamp(way0 * guide * 2.1 * (1 - Math.abs(edge)) * C.c * DT, -.05, .05);
+    const bent = Math.abs(way0 + turn) > (race.track.spec.easy ? .64 : 1.15) && Math.sign(turn) === Math.sign(way0) ? 0 : turn;
     const [c, s] = [Math.cos(bent), Math.sin(bent)];
     [r.vs, r.va] = [r.vs * c - r.va * s, r.vs * s + r.va * c];
     // The blast skims the wet snow. On a dry piste it makes no difference.

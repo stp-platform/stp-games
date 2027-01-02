@@ -67,6 +67,17 @@ it('lets a faster skier really go by in the air between take-off and landing', (
   expect(race.events).toContainEqual({ id: 'pass', seat: 0, n: 0 });
 });
 
+it('keeps moving with the thumb held all the way to either side', () => {
+  for (const id of RIDER_IDS) for (const steer of [-1, 1]) for (const low of [true, false]) {
+    const race = createRace(run, [id], 1), me = race.riders[0];
+    const held = { ...idle(), low, steer };
+    while (me.finish === null && race.time < 150) step(race, [held]);
+    expect(me.finish, [id, steer, low].join(' ')).not.toBeNull();
+    expect(me.clears).toBe(2);
+    expect(me.rescues).toBe(0);
+  }
+});
+
 const median = (times: number[]) => {
   times.sort((a, b) => a - b);
   return (times[times.length / 2 - 1] + times[times.length / 2]) / 2;
@@ -74,11 +85,17 @@ const median = (times: number[]) => {
 
 for (const [level, config] of Object.entries(LEVELS)) it(`brings all five home by either route and rewards tricks at ${level}`, () => {
   const routes = new Set<string>(), child: number[] = [], adult: number[] = [], plain: number[] = [];
-  let passes = 0;
+  let passes = 0, airbornePairs = 0;
   const see = ({ events, riders }: Race) => {
     const me = riders[0];
     if (me.s > 850 && me.s < 860) routes.add(run.ways[me.way].spec.id);
-    for (const e of events) if (e.id === 'pass' && riders[e.seat].air) passes++;
+    for (const e of events) {
+      if (e.id !== 'pass') continue;
+      const ahead = riders[e.seat];
+      if (!ahead.air) continue;
+      passes++;
+      if (riders.some(r => r.air && r.way === ahead.way && ahead.s > r.s && ahead.s - r.s < 2)) airbornePairs++;
+    }
   };
   for (let seed = 1; seed <= 12; seed++) {
     for (const [who, style, times] of [['weak', 'steers', child], ['good', 'all', adult], ['good', 'steers', plain]] as const) {
@@ -94,6 +111,7 @@ for (const [level, config] of Object.entries(LEVELS)) it(`brings all five home b
   }
   expect(routes).toEqual(new Set(['crest', 'moguls']));
   expect(passes).toBeGreaterThan(0);
+  expect(airbornePairs).toBeGreaterThan(0);
   expect(Math.abs(median(child) - 80)).toBeLessThan(5);
   expect(Math.abs(median(adult) - 65)).toBeLessThan(5);
   expect(median(plain) - median(adult)).toBeGreaterThan(4);

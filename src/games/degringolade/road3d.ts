@@ -18,6 +18,8 @@ export interface RoadPaints {
   /** "Look here": arrows, pads, ramps, and the boxes. */
   readonly ac: Paint;
   readonly bd: Paint;
+  /** Direction arrows of a surveyed street, drawn instead of the barrier. */
+  chevron?(solid: Solid, track: Track, at: Point, s: number, half: number, bend: number): void;
 }
 
 /** Metres of a step of the road. */
@@ -50,7 +52,7 @@ function road(over: boolean, solid: Solid, INK: RoadPaints, track: Track, at: Po
     if (track.pads.length && s < STEP) for (let i = 0; i < 12; i++) { // the finish line
       const w = halfA / 6;
       strip(i % 2 ? WHITE : INK.bd, -halfA + i * w, -halfA + (i + 1) * w);
-    } else if (steep) {
+    } else if (steep && !track.circuit.streets) {
       strip(Math.floor(s / STEP) % 2 ? INK.ac : INK.bd, -halfA, halfA, -halfB, halfB);
     } else if (!over) {
       const dash = Math.floor(s / STEP) % 3 === 0;
@@ -63,6 +65,10 @@ function road(over: boolean, solid: Solid, INK: RoadPaints, track: Track, at: Po
       }
     }
     const bend = read(track.bend, s);
+    if (INK.chevron) {
+      if (s % 9 === 0) INK.chevron(solid, track, at, s, halfA, bend);
+      continue;
+    }
     const kerb = Math.abs(bend) > 1 / 95 && !steep ? 0.8 : 0;
     for (const side of [-1, 1]) {
       if (kerb) strip(INK.kb[Math.floor(s / STEP) % 2], side * halfA, side * (halfA + kerb), side * halfB, side * (halfB + kerb));

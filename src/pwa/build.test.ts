@@ -32,19 +32,67 @@ const plan = (files: Record<string, Output>) => files as unknown as Bundle;
 beforeAll(() => vi.stubEnv('NODE_ENV', 'production')); // otherwise the build is one for development
 afterAll(() => vi.unstubAllEnvs());
 
-it('stores both offline languages for large games and parts and keeps every split word chunk', { timeout: 60_000 }, async () => {
+const original = ['', '-0', '-1', '-sites'].map(suffix => 'degringolade/paris-etoile' + suffix);
+const extras = ['arc', 'facades', 'sol', 'rues0', 'rues1', 'fond0', 'fond1'].map(name => 'degringolade/paris-etoile-' + name);
+const streetPacks = [...original, ...extras].sort();
+const skiPrints = (files: Bundle) => ['descent-light', 'descent-dark', 'turn-light', 'turn-dark'].map((name) => {
+  const paths = Object.keys(files).filter(path => new RegExp(`^assets/place-${name}-[\\w-]{8}\\.webp$`).test(path));
+  expect(paths, name).toHaveLength(1);
+  return paths[0];
+});
+
+/** Check the files served to players, including copied assets, credits and the worker.
+ * Also recognise a renamed or inlined map by a sample from each actual data file. */
+async function checkPublishedStreets(outDir: string, files: Bundle) {
+  const modules = Object.values(files).flatMap(file => file.moduleIds ?? []).map(id => id.replaceAll('\\', '/'));
+  expect(modules.filter(id => /\/degringolade\/(review\/|selection\/texts\.ts|parts\/streets\/(seine\.ts|data\/(?!etoile)))/.test(id))).toEqual([]);
+  const drawings = modules.filter(id => id.includes('/degringolade/detail/'));
+  expect(drawings.filter(id => /\/(?:opera|montmartre|iles|invalides|load)\./.test(id))).toEqual([]);
+  expect(drawings.filter(id => id.includes('/data/')).map(id => id.split('/data/')[1]).sort())
+    .toEqual(['horizon0', 'horizon1', 'map', 'rows0', 'rows1'].map(name => 'etoile/' + name + '.json'));
+  const data = new URL('../games/degringolade/parts/streets/data/', import.meta.url);
+  const samples = new Map<string, string>();
+  for (const name of await readdir(data)) {
+    const raw = await readFile(new URL(name, data), 'utf8');
+    // A coordinate pair for landmarks, a run of the packed stream for roads and buildings.
+    const pattern = name.endsWith('Sites.json') ? /\[-?\d+\.\d+,-?\d+\.\d+[\],]/ : /[^"\\`\n]{32}/;
+    const match = raw.match(pattern);
+    expect(match, name).toBeTruthy();
+    samples.set(name, match![0]);
+  }
+  const found = new Set<string>();
+  const privateContent = /\b(?:opera|iles|montmartre|invalides)\b|__KART_REVIEW__|paris-review|kart-race-night|[?&](?:paris|facade)=|\.get\(["'`](?:paris|facade)["'`]/i;
+  for (const entry of await readdir(outDir, { recursive: true, withFileTypes: true })) {
+    const path = join(entry.parentPath, entry.name);
+    expect(path.slice(outDir.length)).not.toMatch(privateContent);
+    if (!entry.isFile()) continue;
+    const bytes = await readFile(path, 'utf8');
+    expect(bytes.match(privateContent)?.[0], path).toBeUndefined();
+    expect(bytes.match(/Opéra\b|Les Îles|The Islands|Fenêtres types, non relevées|Typical windows, not surveyed/)?.[0], path).toBeUndefined();
+    for (const [name, sample] of samples) if (bytes.includes(sample)) found.add(name);
+  }
+  expect([...found].sort()).toEqual(['etoile0.json', 'etoile1.json', 'etoileSites.json']);
+}
+
+it('excludes private Paris circuits and stores both offline languages with every split word chunk', { timeout: 60_000 }, async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'stp-packs-'));
   try {
     const files = plan(await bundle({}, outDir));
+    await checkPublishedStreets(outDir, files);
     const assets = join(outDir, 'assets');
     const shares = await Promise.all((await readdir(assets)).filter((name) => /^packs-.*\.json$/.test(name))
       .map((name) => readFile(join(assets, name), 'utf8')));
     const [player] = findRecordedPlayer(files);
     const worker = await readFile(join(outDir, 'sw.js'), 'utf8');
+    // The licence link serves the exact source on request, outside every install and game.
+    const database = 'scripts/streets/etoile.json';
+    expect((await readFile(join(outDir, database))).equals(await readFile(database))).toBe(true);
+    expect(worker).not.toContain(database);
     const packs = findPacks(files, games);
     const words = findWords(files);
     for (const language of ['fr', 'en'] as const) {
       const lists = shares.flatMap((share) => readShare(share, language).packs);
+      expect(lists.map(pack => pack.id).filter(id => id.startsWith('degringolade/paris-')).sort(), language).toEqual(streetPacks);
       const pathsOf = (id: string) => lists.find((pack) => pack.id === id)!.files.map(([path]) => decodeURI(path.slice(2)));
       for (const id of ['sudoku', 'ecris-et-hop']) {
         const languages = pathsOf(id).flatMap((path) => /virtual:words-(fr|en)\//.exec(files[path]?.facadeModuleId ?? '')?.[1] ?? []);
@@ -53,7 +101,7 @@ it('stores both offline languages for large games and parts and keeps every spli
       const languages = pathsOf('bac-endormi').flatMap((path) => /\/scenario\.json\?language=(fr|en)$/.exec(files[path]?.facadeModuleId ?? '')?.[1] ?? []);
       expect(languages, `bac-endormi in ${language}`).toEqual([language]);
     }
-    // The catalogue has no large games. Publish the real Sudoku files as a large test pack.
+    // Also exercise a small fixture with the real Sudoku files in a large pack.
     const largeSite: Record<string, string> = { 'index.html': '<head></head>' };
     const largeFiles = new Map([['sudoku', packs.get('sudoku')!]]);
     const largeFs = memory(largeSite);
@@ -87,21 +135,73 @@ it('stores both offline languages for large games and parts and keeps every spli
     }
 
     const downloads = JSON.parse(/const GAMES = (\{.*?\n\});/s.exec(worker)![1]) as Record<string, [string, string][]>;
+    // The two drawings now share one immutable atlas. Only Étoile may
+    // fetch its painter, even when the first race uses the plain grid.
+    const sheet = Object.keys(files).filter(name =>
+      files[name].moduleIds?.some(id => id.replaceAll('\\','/').endsWith('/degringolade/parts/streets/paving.ts')));
+    expect(sheet).toHaveLength(1);
+    expect(packs.get(original[0])).toContain(sheet[0]);
+    for (const [id, paths] of packs) if (!streetPacks.includes(id)) expect(paths).not.toContain(sheet[0]);
+    const drawings = Object.keys(files).filter(name =>
+      files[name].moduleIds?.some(id => /\/degringolade\/detail\/(?!public\.|survey\.)/.test(id.replaceAll('\\','/'))));
+    expect(drawings.length).toBeGreaterThanOrEqual(extras.length);
+    const stored = JSON.parse(/const FILES = (\[.*?\n\]);/s.exec(worker)![1]);
+    const kept = new Set(stored.map(([path]: [string, string]) => path));
+    for (const path of skiPrints(files)) {
+      const url = './' + path;
+      expect(kept.has(url), path).toBe(false);
+      expect(Object.keys(downloads).filter(id => downloads[id].some(([file]) => file === url)), path).toEqual(['par-les-cornes']);
+    }
+    expect(downloads.degringolade).toBeUndefined();
+    for (const path of packs.get('degringolade')!) expect(kept.has('./'+path), path).toBe(true);
+    for (const path of drawings) {
+      expect(kept.has('./'+path), path).toBe(false);
+      const owners = [...packs].filter(([, paths]) => paths.includes(path)).map(([id]) => id);
+      expect(owners.length, path).toBeGreaterThan(0);
+      for (const id of owners) {
+        expect(extras).toContain(id);
+        expect(downloads[id]).toContainEqual(['./'+path, expect.stringMatching(/^sha256-/)]);
+      }
+    }
+    const caches = new FakeCaches(), storage = caches as unknown as CacheStorage;
+    const library = createLibrary();
+    const ids = ['degringolade', ...original];
+    const available = (lang: 'fr' | 'en') => shares.flatMap(share => readShare(share, lang).packs);
+    expect(available('fr').find(pack => pack.id === ids[0])?.large ?? false).toBe(false);
+    // A worker installs both languages of a small game on first visit.
+    const install = await caches.open('first-install');
+    for (const path of packs.get('degringolade')!) await install.put(base + encodeURI(path), new Response(await readFile(join(outDir, path))));
+    await library.open(available('fr'), { base, caches: storage,
+      fetch: async url => new Response(await readFile(join(outDir,decodeURI(String(url).slice(base.length))))) });
+    for (const id of ids) expect(await library.ensure(id),id).toBe(true);
+    for (const path of drawings) expect(await caches.match(base + encodeURI(path))).toBeUndefined();
+    for (const id of extras) expect(await library.ensure(id),id).toBe(true);
+    const noNetwork = vi.fn(async () => new Response(null, { status:503 }));
+    const reopened = createLibrary();
+    await reopened.open(available('en'), { base, caches: storage, fetch: noNetwork });
+    for (const id of [...ids, ...extras]) expect(await reopened.ensure(id),id).toBe(true);
+    const serving = start({ 'sw.js': worker }, base, caches, [], {});
+    for (const path of drawings) expect(await serving.request(base+encodeURI(path))).toBe(await readFile(join(outDir,path),'utf8'));
+    expect(serving.fetch).not.toHaveBeenCalled();
+    expect(noNetwork).not.toHaveBeenCalled();
+    expect(Object.keys(downloads).filter(id => id.startsWith('degringolade/paris-')).sort()).toEqual(streetPacks);
     const offline = downloads['flipper/recorded-loops'];
     expect(offline).toContainEqual([`./${player}`, expect.stringMatching(/^sha256-/)]);
     expect(offline).toContainEqual(['./music/ile-au-tresor.mp3', expect.stringMatching(/^sha256-/)]);
-    const stored = JSON.parse(/const FILES = (\[.*?\n\]);/s.exec(worker)![1]);
-    const kept = new Set(stored.map(([path]: [string, string]) => path));
     const part = new Set(downloads['flipper/tour-du-monde'].map(([path]) => path));
     const tableWords = [...words.keys()].filter((path) => files[path].facadeModuleId?.endsWith('/flipper/tour-du-monde'));
     expect(tableWords.map((path) => words.get(path)).sort()).toEqual(['en', 'fr']);
     for (const path of tableWords) expect(part.has(`./${path}`), path).toBe(true);
     const small = new Set([...findLater(files, packs), ...findKept(files, games)]);
-    const parts = [...packs].filter(([id]) => id.includes('/'));
-    for (const [id, paths] of packs) if (!id.includes('/')) for (const path of paths) small.add(path);
+    // Large games also own language chunks. Check every such chunk
+    // against both the install list and each on-demand owner's list.
+    const heavy = new Set(games.filter(g => g.weight === 'large').map(g => g.id));
+    const optional = (id: string) => id.includes('/') || heavy.has(id);
+    const onDemand = [...packs].filter(([id]) => optional(id));
+    for (const [id, paths] of packs) if (!optional(id)) for (const path of paths) small.add(path);
     for (const path of words.keys()) {
       const url = `./${encodeURI(path)}`;
-      const owners = parts.filter(([, list]) => list.includes(path)).map(([id]) => id);
+      const owners = onDemand.filter(([, list]) => list.includes(path)).map(([id]) => id);
       const inBase = small.has(path) || owners.length === 0;
       expect(kept.has(url), path).toBe(inBase);
       for (const id of owners) expect(downloads[id].some(([file]) => file === url), `${id}: ${path}`).toBe(!inBase);
@@ -205,10 +305,16 @@ it('gives each game a file of its own, within the limits, and none to the page',
   expect(horizons).toHaveLength(1);
   expect(horizons.filter((path) => core.has(path))).toEqual([]);
   expect(owners.get(horizons[0])).toEqual(['par-les-cornes']);
-  const painted = Object.keys(files).filter((path) => path.endsWith('.webp') && !mountain.test(path) && !horizon.test(path));
+  const prints = skiPrints(plan(files));
+  for (const path of prints) {
+    expect(core.has(path), path).toBe(false);
+    expect(later, path).not.toContain(path);
+    expect(owners.get(path), path).toEqual(['par-les-cornes']);
+  }
+  const painted = Object.keys(files).filter((path) => path.endsWith('.webp') && !mountain.test(path) && !horizon.test(path) && !prints.includes(path));
   expect(painted.length).toBeGreaterThan(20);
   expect(painted.filter((path) => core.has(path) || owners.has(path))).toEqual([]);
-  expect(findLater(plan(files), packs)).toEqual(expect.arrayContaining(painted));
+  expect(later).toEqual(expect.arrayContaining(painted));
 
   // Every world of Petit Saut is kept with the app, whole. The parts of the other games wait for the player.
   const kept = findKept(plan(files), games);

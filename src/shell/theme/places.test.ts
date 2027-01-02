@@ -14,14 +14,15 @@ const parts = Object.keys(import.meta.glob('../../games/*/parts/*.ts')).filter((
 const has = (name: string) => names.includes(`${name}.webp`);
 const inBothLights = (name: string) => has(`${name}-light`) && has(`${name}-dark`);
 
-/** The first games have painted boxes. The racing cover ships a render with its drawn fallback. */
-const PAINTED = 26;
+/** The racing covers also ship renders with their drawn fallbacks. */
+const PAINTED = 28;
 
 it('has a painted box for each of the first games, and a drawn one for the others', () => {
   const listed = cards.filter(({ meta }) => !meta.draft).map(({ meta }) => meta.id);
   expect(listed.length).toBeGreaterThan(10);
   expect(has('box-quai-sillage')).toBe(true);
-  expect(listed.filter((id) => id !== 'quai-sillage' && has(`box-${id}`))).toHaveLength(PAINTED);
+  expect(has('box-par-les-cornes')).toBe(true);
+  expect(listed.filter((id) => has(`box-${id}`))).toHaveLength(PAINTED);
   expect(listed.filter((id) => !has(`box-${id}`)).sort()).toEqual(Object.keys(pictures).sort());
   // Nothing is published for a game that is not here.
   expect(names.filter((name) => name.startsWith('box-')).filter((name) => !games.includes(name.slice('box-'.length, -'.webp'.length)))).toEqual(['box-ecris-et-hop-en.webp', 'box-solitaire-en.webp']);
@@ -42,7 +43,7 @@ it('shows the letters of the language on the boxes that have some', async () => 
 });
 
 /** Parts that only some choices of an option need: they are chosen among the usual words (startPlan.ts), without pictures. */
-const WITHOUT_PICTURE = ['bocaux-de-sable-cols', 'bocaux-de-sable-dunes', 'bocaux-de-sable-hauts', 'bocaux-de-sable-secrets', 'echecs-apprendre', 'echecs-emo', 'echecs-salon', 'la-barque-coincee-jour', 'labyrinthe-foret', 'petit-saut-marche', 'petit-saut-midi', 'petit-saut-port', 'petit-saut-toits', 'petit-saut-vallee', 'petit-saut-village', 'ponts-et-ilots-bay', 'ponts-et-ilots-doubles', 'ponts-et-ilots-straits'];
+const WITHOUT_PICTURE = ['bocaux-de-sable-cols', 'bocaux-de-sable-dunes', 'bocaux-de-sable-hauts', 'bocaux-de-sable-secrets', 'echecs-apprendre', 'echecs-emo', 'echecs-salon', 'la-barque-coincee-jour', 'degringolade-paris-etoile-arc', 'degringolade-paris-etoile-facades', 'degringolade-paris-etoile-fond0', 'degringolade-paris-etoile-fond1', 'degringolade-paris-etoile-rues0', 'degringolade-paris-etoile-rues1', 'degringolade-paris-etoile-sol', 'labyrinthe-foret', 'petit-saut-marche', 'petit-saut-midi', 'petit-saut-port', 'petit-saut-toits', 'petit-saut-vallee', 'petit-saut-village', 'ponts-et-ilots-bay', 'ponts-et-ilots-doubles', 'ponts-et-ilots-straits'];
 
 it('has a picture for each part of a game, the same in both lights, and no other', () => {
   expect(parts.length).toBeGreaterThan(1);

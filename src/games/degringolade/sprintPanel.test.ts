@@ -38,8 +38,61 @@ installPage();
 vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
 Object.assign(window, { clearTimeout });
 const { Selection } = await import('./Selection');
+const { default: selection } = await import('./selection');
 const { SPRINT, sprintSeed, sprintVisits } = await import('./sprint');
 const { texts } = await import('./texts');
+const { ETOILE, finishes, streetSections } = await import('./preview');
+
+it('starts optional reads on the settled Étoile card and plays without waiting for them', async () => {
+  const onStart = vi.fn(() => true);
+  const show = (circuit: string) => act(() => render(h(Selection, {
+    key: circuit, entry: 'race', options: { ...SPRINT, circuit, mode: 'classic' }, onClose: () => {}, onStart,
+  }), page.root as unknown as Element));
+  askPart.mockClear();
+  part.value = 'open';
+  askPart.mockImplementation(async (_, value) => {
+    if (finishes.includes(String(value))) return new Promise<void>(() => {});
+  });
+  try {
+    await show('paris');
+    expect(askPart).not.toHaveBeenCalled();
+    await show(ETOILE);
+    expect(askPart.mock.calls.slice(0,4).map(args => args[1])).toEqual([ETOILE,...streetSections]);
+    for (const name of finishes) expect(askPart).toHaveBeenCalledWith('degringolade', name);
+    expect(page.root.textContent).toContain(texts.streets.credit);
+    await act(async () => { click(one('button', texts.sprint.modes.classic)); });
+    expect(onStart).toHaveBeenCalledOnce();
+  } finally {
+    await act(() => render(null, page.root as unknown as Element));
+    askPart.mockImplementation(async () => {});
+    part.value = 'waiting';
+  }
+});
+
+it('shows the failed next race and retries it from the same card', async () => {
+  const options = { ...SPRINT, circuit: 'paris', mode: 'classic' };
+  const next = { ...options, circuit: 'plage' };
+  const onStart = vi.fn(() => true);
+  const open = vi.fn((entry: string, draft: RoundOptions) => {
+    render(h(Selection, { entry, options: draft, onClose: () => {}, onStart }), page.root as unknown as Element);
+  });
+  part.value = 'waiting';
+  askPart.mockRejectedValueOnce(new Error('offline'));
+  await act(() => render(selection.end(options, open, onStart), page.root as unknown as Element));
+  await act(async () => { click(page.root.querySelectorAll('button')[0]); });
+  expect(askPart).toHaveBeenLastCalledWith('degringolade', 'plage');
+  await vi.waitFor(() => expect(open).toHaveBeenCalledWith('retry', next));
+  expect(one('h2').textContent).toBe(texts.circuits.plage);
+  expect(page.root.textContent).toContain(texts.chooser.unavailable);
+  expect(onStart).not.toHaveBeenCalled();
+
+  askPart.mockImplementationOnce(async () => { part.value = 'open'; });
+  await act(async () => { click(one('button', texts.sprint.modes.classic)); });
+  await vi.waitFor(() => expect(onStart).toHaveBeenCalledExactlyOnceWith(next));
+  expect(page.root.textContent).not.toContain(texts.chooser.unavailable);
+  await act(() => render(null, page.root as unknown as Element));
+  part.value = 'waiting';
+});
 
 it('starts the advertised duel from the real chooser button and keeps edited Classic choices', async () => {
   const options = { ...SPRINT, circuit: 'paris', mode: 'classic' };

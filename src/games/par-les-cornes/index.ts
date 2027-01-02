@@ -1,11 +1,11 @@
 import { computed, signal } from '@preact/signals';
 import type { GameContext, GameInstance, GameModule, GameShape, Outcome } from '../../core/contract';
 import { worded, type Words } from '../../core/words';
-import { box } from './box';
+import './poster.css';
 import { coverPicture } from './picture';
 import { CORNE_BLEUE, MARKS } from './corneBleue';
 import { createPlay, type Valley } from './descent/play';
-import { RunRenderer } from './descent/render';
+import { RaceRenderer, RunRenderer } from './descent/render';
 import { createHorizon, retainRigs, rigLoadFailed } from './descent/rigs';
 import { createHand } from './hand';
 import { drawHud } from './hud';
@@ -182,6 +182,7 @@ export function descent(ctx: GameContext, trial?: TrialRun): GameInstance {
       if (cloud > 0) r.rect(-shape.width, -shape.height, shape.width * 3, shape.height * 3, [...CLOUD.color, Math.min(1, cloud)]);
       drawHud(r, race, { seat: 0, note, tip: worded(tip), best: memory[slope].best[level], record, done: shape.wide && outcome.value ? null : done, lesson: !!lesson }, shape, shape.wide ? 0 : 6, clock);
     },
+    sceneRenderer: RaceRenderer,
     render3d: flat ? undefined : (r3) => {
       calm = r3.reducedMotion;
       if (!scene) { scene = createPlay(race, 0, undefined, run?.valley); scene.prime(r3.level === 'low' || r3.level === 'plain'); }
@@ -230,6 +231,6 @@ const game: GameModule = {
     return time === undefined ? '' : texts.kept(texts.clock(time / 100));
   },
   scene: RunRenderer,
-  cover: { prepared: COVER, area: { x: 0, y: 130, size: VIEW.width }, play: () => {}, box },
+  cover: { prepared: COVER, area: { x: 0, y: 130, size: VIEW.width }, play: () => {} },
 };
 export default game;
